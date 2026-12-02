@@ -1,6 +1,6 @@
 // Keeps the app working offline. Network first so new versions show up, cache as the fallback.
-const CACHE = "little-letters-v1";
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.png"];
+const CACHE = "little-letters-v2";
+const FILES = ["./", "./index.html", "./RoadTrip.html", "./manifest.webmanifest", "./icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

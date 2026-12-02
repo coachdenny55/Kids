@@ -990,4 +990,5 @@ function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.
   if(q.has('vehtest')){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#8a8f98';ctx.fillRect(0,0,W,H);CARS.forEach((c,i)=>{ctx.save();ctx.translate(90+(i%8)*140,150+Math.floor(i/8)*300);drawVeh(c[0],c[1],i%3===0,T);ctx.restore()})}}
 requestAnimationFrame(frame);
 window.RT={get segs(){return segs},goto(s){S=s},get S(){return S},get v(){return v},get T(){return T},step(dt){update(dt)},render:render,setScene(i){cfg.scene=i;resetWorld()}};
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 </script></body></html>
