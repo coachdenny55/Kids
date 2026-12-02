@@ -222,15 +222,16 @@ function drawGround(){
     ctx.lineTo(PX[i1]+cos(a1)*R,PY[i1]+sin(a1)*R);ctx.lineTo(PX[i1]-cos(a1)*R,PY[i1]-sin(a1)*R);ctx.fill()}
 }
 /* ---------- sea ---------- */
-function shoreOff(j){const e=sstep(.05,.9,wSea(j));const s=j*DS;
+function shoreOff(j){const e=sstep(.3,.95,wSea(j));const s=j*DS;
   return 96+e*(150+34*sin(TAU*s/1792))+(1-e)*1500}
 function drawSea(t){
   let any=false;for(let j=jA;j<=jB;j+=8)if(wSea(j)>.02){any=true;break}
   if(!any)return;
   const st=2;
   const sandIn=j=>96,sh=j=>shoreOff(j);
-  ctx.fillStyle='#ecdca8';stripPoly(0,0,jA,jB,st,sandIn,sh);ctx.fill();
-  ctx.fillStyle='#d4c48c';stripPoly(0,0,jA,jB,st,j=>sh(j)-26,sh);ctx.fill();
+  const se=j=>{const e=sstep(.3,.95,wSea(j));return 96+e*(150+34*sin(TAU*j*DS/1792))};
+  ctx.fillStyle='#ecdca8';stripPoly(0,0,jA,jB,st,sandIn,se);ctx.fill();
+  ctx.fillStyle='#d4c48c';stripPoly(0,0,jA,jB,st,j=>se(j)-26*sstep(.3,.95,wSea(j)),se);ctx.fill();
   ctx.fillStyle='#7fd0dc';stripPoly(0,0,jA,jB,st,sh,j=>sh(j)+120);ctx.fill();
   ctx.fillStyle='#3f9fd0';stripPoly(0,0,jA,jB,st,j=>sh(j)+120,j=>sh(j)+1400);ctx.fill();
   ctx.fillStyle='#2f86c0';stripPoly(0,0,jA,jB,st,j=>sh(j)+420,j=>sh(j)+1400);ctx.fill();
@@ -410,7 +411,8 @@ D.bldg=(o,t)=>{const W2=o.z[0],Dp=o.z[1],c=SN(o.z[2],.85),side=o.o>0?1:-1;
   ctx.restore()};
 D.park=(o,t)=>{ctx.fillStyle='#74b05a';ctx.fillRect(-30,-o.z/2,60,o.z);ctx.fillStyle='#8bc46c';ctx.fillRect(-26,-o.z/2+4,52,o.z-8);ctx.fillStyle='#d9cfae';ctx.fillRect(-3,-o.z/2,6,o.z)};
 /* fields: world polygons */
-function drawField(o,t){
+function drawField(o,t){if(o.a===undefined)return drawField0(o,t);ctx.save();ctx.globalAlpha=o.a;drawField0(o,t);ctx.restore()}
+function drawField0(o,t){
   const ja=clamp(Math.round(o.s0/DS),jA,jB),jb=clamp(Math.round(o.s1/DS),jA,jB);if(jb-ja<2)return;
   const k=o.v,cols=[['#7fae3c','#5f9028'],['#e0c25a','#c9a63e'],['#6bb04a','#4f9238'],['#8cc060','#7ab04e'],['#8a6a48','#6e5236'],['#7fae3c','#5f9028'],['#8fc06a','#8fc06a']][k];
   ctx.fillStyle=SN(cols[0],.9);stripPoly(o.o0,o.o1,ja,jb,2);ctx.fill();
@@ -604,9 +606,11 @@ D.armad=(o,t)=>{const ph=t*.3+o.v,py=-sin(ph)*34,px=Math.sin(ph*.5)*8;ctx.transl
 const L=[[],[],[]];let curCi=0,curB=0;const LT=[],GL=[],BM=[];
 const XBLK={tree:1,pine:1,bush:1,rock:1,cow:1,turbine:1,house:1,barn:1,silo:1,pole:1,pond:1,drive:1};
 function xing(ci){const k0=KEEP;KEEP=1;add('xing',1,.5,0,0,ci,0);XL2.push({ci:ci,s:ci*CELL+CELL*.5});KEEP=k0}
-let KEEP=1,kcnt=0;
-function add(t,l,u,o,z,v,rot){if(KEEP<1&&hash(curCi,kcnt++,91)>KEEP)return;if(XBLK[t]&&curB<3){const rel=mod(curCi+u,NC[curB]);if(rel>=54&&rel<=57)return}
-  L[l].push({t:t,s:curCi*CELL+u*CELL,o:o,z:z,v:v,r:rot||0})}
+let KEEP=1,kcnt=0,ALPHA=1,FLATONLY=false;
+const FLAT={field:1,blot:1,dblot:1,hill:1,tuft:1,flowers:1,snow:1};
+function addRaw(o){if(ALPHA<.03)return;if(ALPHA<1)o.a=ALPHA;L[0].push(o)}
+function add(t,l,u,o,z,v,rot){const fl=FLAT[t];if(FLATONLY&&!fl)return;if(fl&&ALPHA<.03)return;if(!fl&&KEEP<1&&hash(curCi,kcnt++,91)>KEEP)return;if(XBLK[t]&&curB<3){const rel=mod(curCi+u,NC[curB]);if(rel>=54&&rel<=57)return}
+  const ob={t:t,s:curCi*CELL+u*CELL,o:o,z:z,v:v,r:rot||0};if(fl&&ALPHA<1)ob.a=ALPHA;L[l].push(ob)}
 const pick=(r,a)=>a[(r()*a.length)|0];
 const G=[];
 G[0]=(ci,cm,r)=>{
@@ -616,7 +620,7 @@ G[0]=(ci,cm,r)=>{
   if(cm%8===0){
     for(const side of [-1,1]){
       const h=hash(cm,side+3,1),farm=h<.24,kind=farm?6:[0,1,2,3,4,0,2,1][(h*8)|0];
-      L[0].push({t:'field',s0:ci*CELL+6,s1:ci*CELL+8*CELL-6,o0:side*104,o1:side*(370+hash(cm,side,2)*130),v:kind});
+      addRaw({t:'field',s0:ci*CELL+6,s1:ci*CELL+8*CELL-6,o0:side*104,o1:side*(370+hash(cm,side,2)*130),v:kind});
       if(farm){const o=side*262;
         add('drive',0,3,o,side*180,0);
         add('barn',1,3,o,0,0,0);add('silo',1,2.0,o+side*8,0,0);add('silo',1,2.0,o+side*8+0,0,0);
@@ -699,11 +703,17 @@ function collectObjects(){
   const c0=Math.floor((S-RG)/CELL)-9,c1=Math.ceil((S+RG)/CELL)+4,key=c0+'_'+c1+'_'+worldGen;if(key===lastKey)return;lastKey=key;
   L[0].length=0;L[1].length=0;L[2].length=0;XL2=[];
   for(let ci=c0;ci<=c1;ci++){
-    const sc=ci*CELL+CELL/2;wAt(sc);let seg=gA;KEEP=1;kcnt=0;
-    if(gwB>0){seg=gwB<.5?gA:gB;const e=Math.abs(gwB-.5)*2;KEEP=sstep(.12,.85,e)*(1-.15*(1-e))}
-    if(seg.b===5&&(sc<seg.c0||sc>seg.c1)){continue}
-    curCi=ci;const b=seg.b,cm=mod(ci,NC[b]);curB=b;
-    G[b](ci,cm,mkrng((hash(cm,b,seg.seed)*4294967296)>>>0),seg)}
+    const sc=ci*CELL+CELL/2;wAt(sc);const A0=gA,B0=gB,w=gwB;
+    const passes=[];
+    if(w<=0)passes.push([A0,1,1,false]);
+    else{const aA=1-sstep(0,.5,w),aB=sstep(.5,1,w),e=Math.abs(w-.5)*2,K=sstep(.12,.85,e)*(1-.15*(1-e));
+      if(w<.5){passes.push([A0,aA,K,false]);passes.push([B0,aB,1,true])}else{passes.push([B0,aB,K,false]);passes.push([A0,aA,1,true])}}
+    for(const [seg,al,kp,flatOnly] of passes){
+      if(seg.b===5&&(sc<seg.c0||sc>seg.c1))continue;
+      KEEP=kp;ALPHA=al;FLATONLY=flatOnly;kcnt=0;
+      curCi=ci;const b=seg.b,cm=mod(ci,NC[b]);curB=b;
+      G[b](ci,cm,mkrng((hash(cm,b,seg.seed)*4294967296)>>>0),seg)}
+    KEEP=1;ALPHA=1;FLATONLY=false}
   XL=XL2;
 }
 const NOCURV={dblot:1,tumble:1,runner:1,xing:1,cross:1,stream:1,bridge:1,hill:1,blot:1,field:1,drive:1,flowers:1,tuft:1,snow:1,lake:1,pond:1};
@@ -720,7 +730,7 @@ function drawObjects(l,t){
       if(ty==='lamp'){const dx=o.z>0?-20:20,lx=_x+cos(_t)*dx,ly=_y+sin(_t)*dx;LT.push({x:lx,y:ly,r:125,a:.8});GL.push({x:lx,y:ly,r:70,c:'255,225,150',a:.45})}
       else if(ty==='house'||ty==='cottage'||ty==='barn'){LT.push({x:_x,y:_y,r:110,a:.85});GL.push({x:_x,y:_y,r:46,c:'255,215,140',a:.3})}
       else if(ty==='bldg'&&o.v%4===0){LT.push({x:_x,y:_y,r:85,a:.5});GL.push({x:_x,y:_y,r:55,c:'255,230,170',a:.16})}}
-    ctx.save();ctx.translate(_x,_y);ctx.rotate(_t);
+    ctx.save();if(o.a!==undefined)ctx.globalAlpha=o.a;ctx.translate(_x,_y);ctx.rotate(_t);
     if(o.t==='person'&&l===1){const oo=o.r;o.r=rot;D.person(o,t);o.r=oo}else D[o.t](o,t);
     ctx.restore()}
 }
