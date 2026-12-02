@@ -1,8 +1,8 @@
 {
-  "name": "Little Letters",
-  "short_name": "Little Letters",
-  "start_url": ".",
-  "scope": ".",
+  "name": "Window Seat",
+  "short_name": "Window Seat",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f6f3ee",
