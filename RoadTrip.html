@@ -87,10 +87,9 @@ const SPEEDS=[40,75,115,165,225,300,390];
 const CARS_OLD=[['sedan','#d93a30','Red car','\u{1F697}'],['sedan','#2f6fd6','Blue car','\u{1F699}'],['bus','#f4b81c','School bus','\u{1F68C}'],['fire','#d82a22','Fire truck','\u{1F692}'],['police','#f2f2f2','Police car','\u{1F693}'],['dump','#f08a1a','Dump truck','\u{1F69A}'],['pickup','#3b8a4a','Pickup','\u{1F6FB}'],['sedan','#7a45c4','Purple car','\u{1F698}']];
 const CARS=CARS_OLD.concat([['garbage','#2f8a45','Trash truck','\u{1F5D1}\uFE0F'],['ambulance','#f4f4f4','Ambulance','\u{1F691}'],['taxi','#f4c20d','Taxi','\u{1F695}'],['mail','#f4f4f4','Mail truck','\u{1F4EE}'],['tractor','#3b8a3a','Tractor','\u{1F69C}'],['semi','#c8372d','Big rig','\u{1F69B}'],['race','#d93a30','Race car','\u{1F3CE}\uFE0F']]);
 let cfg={scene:-1,speed:2,car:0,snd:true,wx:-1,tod:0,hide:false,zoom:2,traffic:true,siren:true,kidbar:true,colors:{}};
-/* paint colors; vehicles with iconic paint (bus, fire truck, police, ambulance, taxi, mail) keep their own */
+/* paint colors: every vehicle can be any color (a purple police car is fine, Denny); light bars and stripes stay */
 const PAINT=['#d93a30','#f08a1a','#f4c20d','#3b8a4a','#2a9d9a','#2f6fd6','#7a45c4','#e46aa0','#f2f2f2','#9aa0a8','#33363d'];
-const PAINTABLE={sedan:1,pickup:1,dump:1,garbage:1,tractor:1,semi:1,race:1};
-const canPaint=i=>!!PAINTABLE[CARS[i][0]];
+const canPaint=i=>true;
 function hexd(a,b){let d=0;for(let k=1;k<7;k+=2)d+=Math.abs(parseInt(a.substr(k,2),16)-parseInt(b.substr(k,2),16));return d}
 function paletteFor(i){const own=CARS[i][1];return[own].concat(PAINT.filter(c=>hexd(c,own)>60))}
 function carCol(i){const c=cfg.colors&&cfg.colors[i];return canPaint(i)&&c?c:CARS[i][1]}
