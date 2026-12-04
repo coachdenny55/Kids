@@ -26,8 +26,21 @@ label{display:block;font-size:17px;margin:6px 0}
 #hub{margin-top:10px;width:100%;font-size:17px;padding:12px;border:3px solid #dde;border-radius:18px;background:#f4f6fa;color:#223;font-weight:600}
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.4}
+.sw{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sw button{width:46px;height:46px;border-radius:50%;border:3px solid #dde;padding:0;box-shadow:inset 0 0 0 3px #fff}
+.sw button.sel{border-color:#2a7de1;box-shadow:inset 0 0 0 3px #fff,0 0 0 3px #bcd8ff}
+.sw.off button{opacity:.3;pointer-events:none}
+.note{font-size:13px;color:#889;margin-top:6px}
+#kid{position:fixed;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:16px;z-index:5}
+#kid.hidden{display:none}
+#kid button{width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(20,24,32,.22);padding:0;display:flex;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:opacity .4s}
+#kid button:active{background:rgba(20,24,32,.34)}
+#kid canvas{width:56px;height:56px;pointer-events:none}
+#kCol i{display:block;width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.85);box-sizing:border-box;transition:background-color .4s}
+#kCol.off{opacity:.35}
 </style></head><body>
 <canvas id="c"></canvas>
+<div id="kid" class="hidden"><button id="kVeh" aria-label="Change vehicle"><canvas id="kVehC"></canvas></button><button id="kCol" aria-label="Change color"><i></i></button></div>
 <div id="ring"></div><div id="gear">&#9881;&#65039;</div>
 <div id="menu"><div class="panel">
 <h1>Road Trip &#128663;</h1>
@@ -36,16 +49,17 @@ label{display:block;font-size:17px;margin:6px 0}
 <h2>Time of day</h2><div class="grid" id="todGrid"></div>
 <h2>Speed</h2><input type="range" id="speed" min="0" max="6" step="1"><div class="lab"><span>&#128034; Slow</span><span>Fast &#128007;</span></div>
 <h2>Vehicle</h2><div class="grid" id="carGrid"></div>
+<h2>Color</h2><div class="sw" id="colGrid"></div><div class="note" id="colNote"></div>
 <h2>Zoom</h2><input type="range" id="zoom" min="0" max="5" step="1"><div class="lab"><span>Zoom out: see more scenery</span><span>Zoom in: big roads for toy cars</span></div>
 <h2>Options</h2><label><input type="checkbox" id="traffic"> Oncoming &amp; cross traffic</label>
-<label><input type="checkbox" id="hide"> Toy-car mode: hide the on-screen car</label><label><input type="checkbox" id="snd"> Honk when screen is tapped</label>
+<label><input type="checkbox" id="hide"> Toy-car mode: hide the on-screen car</label><label><input type="checkbox" id="snd"> Honk when screen is tapped</label><label><input type="checkbox" id="siren"> Short siren for police car &amp; ambulance (1 second)</label><label><input type="checkbox" id="kidbar"> Kid buttons on the right edge: change vehicle &amp; color</label>
 <button id="go">Start driving</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
 <div class="tip">The car always stays in the exact center of the screen while the road moves around it. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
 </div></div>
 <script>
 "use strict";
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const cv=document.getElementById('c'),ctx0=cv.getContext('2d');let ctx=ctx0;
 let W=0,H=0,DPR=1;
 const dk=document.createElement('canvas'),dctx=dk.getContext('2d');
 function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);dk.width=cv.width;dk.height=cv.height;}
@@ -68,8 +82,16 @@ function mkrng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Ma
 const SPEEDS=[40,75,115,165,225,300,390];
 const CARS_OLD=[['sedan','#d93a30','Red car','\u{1F697}'],['sedan','#2f6fd6','Blue car','\u{1F699}'],['bus','#f4b81c','School bus','\u{1F68C}'],['fire','#d82a22','Fire truck','\u{1F692}'],['police','#f2f2f2','Police car','\u{1F693}'],['dump','#f08a1a','Dump truck','\u{1F69A}'],['pickup','#3b8a4a','Pickup','\u{1F6FB}'],['sedan','#7a45c4','Purple car','\u{1F698}']];
 const CARS=CARS_OLD.concat([['garbage','#2f8a45','Trash truck','\u{1F5D1}\uFE0F'],['ambulance','#f4f4f4','Ambulance','\u{1F691}'],['taxi','#f4c20d','Taxi','\u{1F695}'],['mail','#f4f4f4','Mail truck','\u{1F4EE}'],['tractor','#3b8a3a','Tractor','\u{1F69C}'],['semi','#c8372d','Big rig','\u{1F69B}'],['race','#d93a30','Race car','\u{1F3CE}\uFE0F']]);
-let cfg={scene:-1,speed:2,car:0,snd:true,wx:-1,tod:0,hide:false,zoom:2,traffic:true};
+let cfg={scene:-1,speed:2,car:0,snd:true,wx:-1,tod:0,hide:false,zoom:2,traffic:true,siren:true,kidbar:true,colors:{}};
+/* paint colors; vehicles with iconic paint (bus, fire truck, police, ambulance, taxi, mail) keep their own */
+const PAINT=['#d93a30','#f08a1a','#f4c20d','#3b8a4a','#2a9d9a','#2f6fd6','#7a45c4','#e46aa0','#f2f2f2','#9aa0a8','#33363d'];
+const PAINTABLE={sedan:1,pickup:1,dump:1,garbage:1,tractor:1,semi:1,race:1};
+const canPaint=i=>!!PAINTABLE[CARS[i][0]];
+function hexd(a,b){let d=0;for(let k=1;k<7;k+=2)d+=Math.abs(parseInt(a.substr(k,2),16)-parseInt(b.substr(k,2),16));return d}
+function paletteFor(i){const own=CARS[i][1];return[own].concat(PAINT.filter(c=>hexd(c,own)>60))}
+function carCol(i){const c=cfg.colors&&cfg.colors[i];return canPaint(i)&&c?c:CARS[i][1]}
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('roadtrip')||'{}'))}catch(e){}
+if(!cfg.colors||typeof cfg.colors!=='object')cfg.colors={};
 function saveCfg(){try{localStorage.setItem('roadtrip',JSON.stringify(cfg))}catch(e){}}
 const q=new URLSearchParams(location.search);
 if(q.has('scene'))cfg.scene=+q.get('scene');
@@ -85,9 +107,15 @@ let wx={rain:0,snow:0,wind:.1,fog:0},cov=0,wet=0,dark=0,warm=0,turbAng=0,waveT=0
 
 /* ---------- world path ---------- */
 const KA=[[[.10,1,0],[.04,3,1.3]],[[.17,2,.5],[.08,5,2]],[[.38,3,0],[.12,6,1]],[[.5,2,1],[.18,5,.4]],[[.15,2,0],[.06,4,2.2]]];
-const PAT=[0,1,-1,0,-1,1,0,0,-1,1,1,-1];
+/* city turns: each downtown stretch has only 1 or 2 turns (Denny, Dec 4 2026); the City-only scenery repeats 2 turns every 12 blocks */
+const PAT=[0,0,0,1,0,0,0,0,0,-1,0,0];
+function cityPat(K){const p=new Array(K).fill(0),d=Math.random()<.5?1:-1;
+  if(K<6||Math.random()<.5)p[1+((Math.random()*(K-2))|0)]=d;
+  else{const a=1+((Math.random()*(K-4))|0),b=a+2+((Math.random()*(K-2-(a+2)))|0);p[a]=d;p[b]=-d}
+  return p}
+function jcode(seg,n){return seg.pat?seg.pat[n]:PAT[mod(n+seg.off,12)]}
 const ARC=PI*CR/2;
-function cityJ(seg,s){const n=Math.round((s-seg.c0)/BLK-.5);if(n<0||n>=seg.K)return null;return{n:n,s:seg.c0+(n+.5)*BLK,code:PAT[mod(n+seg.off,12)]}}
+function cityJ(seg,s){const n=Math.round((s-seg.c0)/BLK-.5);if(n<0||n>=seg.K)return null;return{n:n,s:seg.c0+(n+.5)*BLK,code:jcode(seg,n)}}
 function kap(b,s,seg){
   if(b<5||b===6){let k=0;const a=b===6?KD:KA[b];for(let i=0;i<a.length;i++){const w=TAU*a[i][1]/PERIOD[b];k-=a[i][0]*w*sin(w*s+a[i][2])}return k}
   const j=cityJ(seg,s);if(j&&j.code&&Math.abs(s-j.s)<ARC/2)return j.code/CR;return 0}
@@ -95,7 +123,7 @@ let mode='random',fixedSeg=null,segs=[];
 function newSeg(prev,startAt){let b;do{b=(Math.random()*7)|0}while(prev&&b===prev.b);
   const c0=prev?prev.c1+TRANS:startAt;let len,K=0;
   if(b===5){K=6+((Math.random()*4)|0);len=K*BLK}else len=3000+Math.random()*2400;
-  return{b:b,c0:c0,c1:c0+len,seed:1+((Math.random()*1e6)|0),K:K,off:(Math.random()*12)|0}}
+  return{b:b,c0:c0,c1:c0+len,seed:1+((Math.random()*1e6)|0),K:K,off:(Math.random()*12)|0,pat:b===5?cityPat(K):null}}
 function ensureSegs(s){while(segs[segs.length-1].c1<s+4500)segs.push(newSeg(segs[segs.length-1]));
   while(segs.length>3&&segs[1].c1<s-5000)segs.shift()}
 let gA=null,gB=null,gwB=0;
@@ -278,7 +306,7 @@ function crossT(id,t){const ph=mod(t+hash(id,5,9)*CYC,CYC);return ph-6.5}
 function junctions(sa,sb){const out=[];const L=mode==='random'?segs:[fixedSeg];
   for(const g of L){if(g.b!==5)continue;
     const n0=Math.max(0,Math.ceil((sa-g.c0)/BLK-.5)),n1=Math.min(g.K-1,Math.floor((sb-g.c0)/BLK-.5));
-    for(let n=n0;n<=n1;n++)out.push({n:n,s:g.c0+(n+.5)*BLK,code:PAT[mod(n+g.off,12)],id:g.seed*64+(n%12)})}
+    for(let n=n0;n<=n1;n++)out.push({n:n,s:g.c0+(n+.5)*BLK,code:jcode(g,n),id:g.seed*64+(n%12)})}
   return out}
 /* ---------- extra vehicles ---------- */
 Object.assign(VD,{garbage:[60,150],ambulance:[58,114],taxi:[54,108],mail:[58,112],tractor:[52,92],semi:[58,226],race:[46,104]});
@@ -687,7 +715,7 @@ G[4]=(ci,cm,r)=>{
 const BCOL=['#c8b8a0','#b0b8c4','#c4a090','#a8b4a0','#d0c8b8','#9aa4b8','#c0a8b4','#b8c4cc','#d4a878','#a0b0c0'];
 G[5]=(ci,cm,r,seg)=>{
   const sc=ci*CELL+CELL/2,jn=cityJ(seg,sc),dj=jn?Math.abs(sc-jn.s):1e9;
-  const pn=Math.floor((sc-seg.c0)/BLK-.5),jp=(pn>=0&&pn<seg.K)?{s:seg.c0+(pn+.5)*BLK,code:PAT[mod(pn+seg.off,12)]}:null;
+  const pn=Math.floor((sc-seg.c0)/BLK-.5),jp=(pn>=0&&pn<seg.K)?{s:seg.c0+(pn+.5)*BLK,code:jcode(seg,pn)}:null;
   for(const side of [-1,1]){
     const inside=jp&&jp.code===side&&sc>jp.s&&sc-jp.s<340,nearJ=dj<150;
     if(!nearJ&&!inside){
@@ -825,21 +853,30 @@ function drawFX(cx,cy){
     const gr=ctx.createRadialGradient(cx,cy,50,cx,cy,Math.min(W,H)*.8);gr.addColorStop(0,'rgba('+fc+',0)');gr.addColorStop(.4,'rgba('+fc+','+(a*.38).toFixed(3)+')');gr.addColorStop(1,'rgba('+fc+','+(a*.93).toFixed(3)+')');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H)}
 }
 /* ---------- city junctions ---------- */
-let Jx=0,Jy=0,Jth=0,Jleg=0;const AL=720,HW2=ROAD/2+46;
+let Jx=0,Jy=0,Jth=0,Jleg=0,AL=720;const HW2=ROAD/2+46;
 function jFrame(J){pt(J.s,0);
   if(!J.code){Jx=_x;Jy=_y;Jth=_t;Jleg=J.s}
   else{const thm=_t,k=-J.code*.414*CR;Jth=thm-J.code*PI/4;Jx=_x+cos(thm)*k;Jy=_y+sin(thm)*k;Jleg=J.s+CR*(1-PI/4)}}
 function armsOf(J){return J.code?[0,-J.code*PI/2]:[PI/2,-PI/2]}
 let JL=[];
+/* Cross streets run until they leave the screen, or until they leave downtown (then they end in a round cul-de-sac),
+   so no cut-off road ends are ever visible. J.al = length of each arm, J.cap = arm stops inside the view. */
+function armLengths(){
+  for(const J of JL){jFrame(J);const need=Math.hypot(Jx,Jy)+RR+120;J.al=[];J.cap=[];
+    for(const a of armsOf(J)){const dx=sin(Jth+a),dy=-cos(Jth+a);let L=need,cap=false;
+      for(let t=300;t<need;t+=120){const x=Jx+dx*t,y=Jy+dy*t;let bd=1e18,bj=jA;
+        for(let j=jA;j<=jB;j+=4){const i=j-jA,ex=PX[i]-x,ey=PY[i]-y,d=ex*ex+ey*ey;if(d<bd){bd=d;bj=j}}
+        if(wCity(bj)<.5){L=Math.max(300,t-120);cap=true;break}}
+      J.al.push(L);J.cap.push(cap)}}}
 function junctionSidewalks(){ctx.fillStyle=SWK;
   for(const J of JL){jFrame(J);ctx.save();ctx.translate(Jx,Jy);ctx.rotate(Jth);ctx.fillRect(-HW2,-HW2,2*HW2,2*HW2);
-    for(const a of armsOf(J)){ctx.save();ctx.rotate(a);ctx.fillRect(-HW2,-AL,2*HW2,AL);ctx.restore()}ctx.restore()}}
+    armsOf(J).forEach((a,k)=>{const AL=J.al[k];ctx.save();ctx.rotate(a);ctx.fillRect(-HW2,-AL,2*HW2,AL);if(J.cap[k]){circ(0,-AL,HW2);ctx.fill()}ctx.restore()});ctx.restore()}}
 function junctionAsphalt(){
   for(const J of JL){jFrame(J);ctx.save();ctx.translate(Jx,Jy);ctx.rotate(Jth);
     ctx.fillStyle=ASPH;ctx.fillRect(-ROAD/2-1,-ROAD/2-1,ROAD+2,ROAD+2);
-    for(const a of armsOf(J)){ctx.save();ctx.rotate(a);ctx.fillStyle=ASPH;ctx.fillRect(-ROAD/2,-AL,ROAD,AL);
+    armsOf(J).forEach((a,k)=>{const AL0=J.al[k],AL=J.cap[k]?AL0-ROAD/2:AL0;ctx.save();ctx.rotate(a);ctx.fillStyle=ASPH;ctx.fillRect(-ROAD/2,-AL0,ROAD,AL0);if(J.cap[k]){circ(0,-AL0,ROAD/2);ctx.fill()}
       ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-ROAD/2+8,-ROAD/2-34);ctx.lineTo(-ROAD/2+8,-AL);ctx.moveTo(ROAD/2-8,-ROAD/2-34);ctx.lineTo(ROAD/2-8,-AL);ctx.stroke();
-      ctx.strokeStyle='#f2c230';ctx.lineWidth=5;ctx.setLineDash([32,38]);ctx.beginPath();ctx.moveTo(0,-ROAD/2-34);ctx.lineTo(0,-AL);ctx.stroke();ctx.setLineDash([]);ctx.restore()}
+      ctx.strokeStyle='#f2c230';ctx.lineWidth=5;ctx.setLineDash([32,38]);ctx.beginPath();ctx.moveTo(0,-ROAD/2-34);ctx.lineTo(0,-AL);ctx.stroke();ctx.setLineDash([]);ctx.restore()});
     ctx.restore()}}
 const LC=['#3ddc6a','#ffd23a','#ff4040'],XC=['#d93a30','#2f6fd6','#f2f2f2','#e8c43a','#3b8a4a'];
 const pedObj={v:0,r:0};
@@ -904,7 +941,7 @@ function drawBirds(t){
     ctx.fillStyle=mixc(d[2],b.b===4?-.3:.3);circ(0,-sz*.78,sz*.28);ctx.fill();ctx.fillStyle='#e8a32a';ctx.beginPath();ctx.moveTo(-1.5,-sz*1.02);ctx.lineTo(1.5,-sz*1.02);ctx.lineTo(0,-sz*1.3);ctx.fill();
     ctx.restore()}}
 /* ---------- main loop ---------- */
-let T=0,v=0,target=0,braking=false,honk=0,lastTs=0;
+let T=0,v=0,target=0,braking=false,honk=0,lastTs=0,swapT=0,swapFrom=null;const SWAP=.45;
 function update(dt){
   T+=dt;const cruise=SPEEDS[cfg.speed];target=cruise;
   const far=S+RG+100;JL=junctions(S-RG-150,far);
@@ -924,13 +961,13 @@ function render(){
   const cx=W/2,cy=H/2;Z=clamp(Math.min(W,H)/820,.5,1)*ZM[cfg.zoom];const hc=Math.hypot(Math.max(cx,W-cx),Math.max(cy,H-cy));RR=hc/Z+70;RG=Math.max(RR,hc/(clamp(Math.min(W,H)/820,.5,1)*ZM[0])+70)*2.2+250;
   NIGHT=dark>.05;LT.length=GL.length=BM.length=0;
   ASPH=cov>.04?mixc('#4b4e55',cov*.38):wet>.05?mixc('#4b4e55',-.2*wet):'#4b4e55';SWK=SN('#c9ccd0',.8);
-  buildPath();collectObjects();JL=junctions(S-RG-150,S+RG+150).filter(J=>{pt(J.s,0);return Math.hypot(_x,_y)<RR+520});
+  buildPath();collectObjects();JL=junctions((jA+2)*DS,(jB-2)*DS);armLengths();
   ctx.save();ctx.translate(cx,cy);ctx.scale(Z,Z);ctx.rotate(-carTh);
   drawGround();drawSea(waveT);drawCreek(T);drawObjects(0,T);
   drawRoadBase(JL.length?junctionSidewalks:null);drawRoadMarks();
   if(JL.length){junctionAsphalt();junctionTop(T)}
   drawObjects(1,T);drawTraffic(T);
-  ctx.save();ctx.rotate(carTh);if(honk>0){const k=1+.12*sin(honk*PI/.5);ctx.scale(k,k)}if(!cfg.hide)drawVeh(CARS[cfg.car][0],CARS[cfg.car][1],braking,T);ctx.restore();
+  ctx.save();ctx.rotate(carTh);if(honk>0){const k=1+.12*sin(honk*PI/.5);ctx.scale(k,k)}if(!cfg.hide){if(swapT>0&&swapFrom){ctx.globalAlpha=swapT/SWAP;drawVeh(swapFrom[0],swapFrom[1],braking,T);ctx.globalAlpha=1-swapT/SWAP}drawVeh(CARS[cfg.car][0],carCol(cfg.car),braking,T);ctx.globalAlpha=1}ctx.restore();
   drawObjects(2,T);drawBirds(T);
   if(NIGHT){LT.push({x:0,y:0,r:200,a:.9});BM.push({x:0,y:0,h:carTh,L:340,a:1,f:VD[CARS[cfg.car][0]][1]/2});if(braking){const hl=VD[CARS[cfg.car][0]][1]/2;GL.push({x:-sin(carTh)*hl,y:cos(carTh)*hl,r:46,c:'255,50,40',a:.6})}}
   ctx.restore();
@@ -945,18 +982,24 @@ function buildMenu(){
   for(const it of items){const b=document.createElement('button');b.innerHTML='<span>'+it[1]+'</span>'+it[2];if(cfg.scene===it[0])b.className='sel';
     b.onclick=()=>{cfg.scene=it[0];saveCfg();resetWorld();buildMenu()};sg.appendChild(b)}
   const cg=$('carGrid');cg.innerHTML='';
-  CARS.forEach((c,i)=>{const b=document.createElement('button');b.innerHTML='<span>'+c[3]+'</span>'+c[2];if(cfg.car===i)b.className='sel';b.onclick=()=>{cfg.car=i;saveCfg();buildMenu()};cg.appendChild(b)});
+  CARS.forEach((c,i)=>{const b=document.createElement('button');b.innerHTML='<span>'+c[3]+'</span>'+c[2];if(cfg.car===i)b.className='sel';b.onclick=()=>{setCar(i,carCol(i));buildMenu()};cg.appendChild(b)});
+  const kg=$('colGrid');kg.innerHTML='';const ci=cfg.car,own=CARS[ci][1];
+  paletteFor(ci).forEach(c=>{const b=document.createElement('button');b.style.background=c;if(carCol(ci)===c)b.className='sel';
+    b.onclick=()=>{setCar(ci,c);buildMenu()};kg.appendChild(b)});
+  kg.className='sw'+(canPaint(ci)?'':' off');$('colNote').textContent=canPaint(ci)?'The first color is its usual one. Each vehicle remembers its own color.':'The '+CARS[ci][2].toLowerCase()+' keeps its usual colors.';
   const wg=$('wxGrid');wg.innerHTML='';
   [[-1,'\u{1F3B2}','Random'],[0,'\u2600\uFE0F','Clear'],[1,'\u{1F327}\uFE0F','Rain'],[2,'\u2744\uFE0F','Snow'],[3,'\u{1F4A8}','Windy'],[4,'\u{1F32B}\uFE0F','Foggy']].forEach(it=>{const b=document.createElement('button');b.innerHTML='<span>'+it[1]+'</span>'+it[2];if(cfg.wx===it[0])b.className='sel';b.onclick=()=>{cfg.wx=it[0];saveCfg();buildMenu()};wg.appendChild(b)});
   const tg=$('todGrid');tg.innerHTML='';
   [[-1,'\u{1F3B2}','Random'],[0,'\u2600\uFE0F','Day'],[1,'\u{1F305}','Sunset'],[2,'\u{1F319}','Night']].forEach(it=>{const b=document.createElement('button');b.innerHTML='<span>'+it[1]+'</span>'+it[2];if(cfg.tod===it[0])b.className='sel';b.onclick=()=>{cfg.tod=it[0];saveCfg();buildMenu()};tg.appendChild(b)});
   $('zoom').value=cfg.zoom;$('traffic').checked=!!cfg.traffic;$('hide').checked=!!cfg.hide;
-  $('speed').value=cfg.speed;$('snd').checked=!!cfg.snd;
+  $('speed').value=cfg.speed;$('snd').checked=!!cfg.snd;$('siren').checked=!!cfg.siren;$('kidbar').checked=!!cfg.kidbar;
 }
 $('speed').oninput=e=>{cfg.speed=+e.target.value;saveCfg()};
 $('zoom').oninput=e=>{cfg.zoom=+e.target.value;saveCfg()};
 $('traffic').onchange=e=>{cfg.traffic=e.target.checked;saveCfg()};
-$('hide').onchange=e=>{cfg.hide=e.target.checked;saveCfg()};
+$('hide').onchange=e=>{cfg.hide=e.target.checked;saveCfg();kidUI()};
+$('siren').onchange=e=>{cfg.siren=e.target.checked;saveCfg()};
+$('kidbar').onchange=e=>{cfg.kidbar=e.target.checked;saveCfg();kidUI()};
 $('snd').onchange=e=>{cfg.snd=e.target.checked;saveCfg()};
 function openMenu(){buildMenu();menu.classList.add('open')}
 function closeMenu(){menu.classList.remove('open');showGear()}
@@ -968,9 +1011,31 @@ const endHold=()=>{clearTimeout(holdT);ring.classList.remove('on')};
 gear.addEventListener('pointerup',endHold);gear.addEventListener('pointercancel',endHold);gear.addEventListener('pointerleave',endHold);
 /* horn */
 let AC=null;
+/* Each vehicle has its own horn. Big vehicles: a low two-note air horn. Police car and ambulance: a quiet 1-second
+   siren (turn off in the menu, or set SIRENS=false to remove it). Everything else: the original car horn. */
+const SIRENS=true;
+const HORN={bus:'big',fire:'big',dump:'big',garbage:'big',semi:'big',tractor:'low',police:'wail',ambulance:'hilo'};
+let curG=null;
 function beep(){if(!cfg.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
-  const t0=AC.currentTime,g=AC.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.18,t0+.03);g.gain.setValueAtTime(.18,t0+.28);g.gain.linearRampToValueAtTime(0,t0+.4);g.connect(AC.destination);
-  for(const f of [392,494]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;o.connect(lp);lp.connect(g);o.start(t0);o.stop(t0+.42)}}catch(e){}}
+  const t0=AC.currentTime;
+  if(curG){try{curG.gain.cancelScheduledValues(t0);curG.gain.setValueAtTime(curG.gain.value,t0);curG.gain.linearRampToValueAtTime(0,t0+.05)}catch(e){}}
+  let h=HORN[CARS[cfg.car][0]]||'car';if((h==='wail'||h==='hilo')&&!(SIRENS&&cfg.siren))h='car';
+  const g=AC.createGain();curG=g;g.connect(AC.destination);g.gain.setValueAtTime(0,t0);
+  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.connect(g);
+  const osc=(f,type,end)=>{const o=AC.createOscillator();o.type=type;o.frequency.value=f;o.connect(lp);o.start(t0);o.stop(t0+end);return o};
+  if(h==='big'){ // big-rig air horn: two low notes that bend up as the air arrives
+    lp.frequency.value=1000;g.gain.linearRampToValueAtTime(.16,t0+.06);g.gain.setValueAtTime(.16,t0+.72);g.gain.linearRampToValueAtTime(0,t0+.95);
+    for(const f of [175,220,262]){const o=osc(f,'sawtooth',1);o.frequency.setValueAtTime(f*.9,t0);o.frequency.exponentialRampToValueAtTime(f,t0+.12)}}
+  else if(h==='wail'){ // police: one slow rise and fall
+    lp.frequency.value=2200;g.gain.linearRampToValueAtTime(.07,t0+.08);g.gain.setValueAtTime(.07,t0+.85);g.gain.linearRampToValueAtTime(0,t0+1);
+    const o=osc(620,'triangle',1.02);o.frequency.setValueAtTime(620,t0);o.frequency.linearRampToValueAtTime(1150,t0+.45);o.frequency.linearRampToValueAtTime(700,t0+1)}
+  else if(h==='hilo'){ // ambulance: hee-haw, two times
+    lp.frequency.value=2200;g.gain.linearRampToValueAtTime(.06,t0+.05);g.gain.setValueAtTime(.06,t0+.9);g.gain.linearRampToValueAtTime(0,t0+1);
+    const o=osc(930,'triangle',1.02);for(let k=0;k<4;k++)o.frequency.setValueAtTime(k%2?740:930,t0+k*.25)}
+  else{ // regular car horn (unchanged); the tractor plays it lower and shorter
+    const low=h==='low';lp.frequency.value=1400;g.gain.linearRampToValueAtTime(.18,t0+.03);g.gain.setValueAtTime(.18,t0+(low?.22:.28));g.gain.linearRampToValueAtTime(0,t0+(low?.34:.4));
+    for(const f of low?[262,330]:[392,494])osc(f,'sawtooth',.42)}
+}catch(e){}}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();honk=.5;beep()});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(!menu.classList.contains('open'))e.preventDefault()},{passive:false});
@@ -978,16 +1043,31 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 /* keep screen awake */
 let wl=null;async function wake(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});wake();
+/* ---------- vehicle / color changes (menu and kid buttons) ---------- */
+function setCar(i,col){const was=[CARS[cfg.car][0],carCol(cfg.car)];
+  if(canPaint(i)){if(col&&col!==CARS[i][1])cfg.colors[i]=col;else delete cfg.colors[i]}
+  if(i!==cfg.car||was[1]!==carCol(i)){swapFrom=was;swapT=SWAP}
+  cfg.car=i;saveCfg();kidUI()}
+const kid=$('kid'),kVeh=$('kVeh'),kCol=$('kCol'),kc=$('kVehC');
+function kidUI(){kid.classList.toggle('hidden',!cfg.kidbar||!!cfg.hide);
+  const d=2;kc.width=56*d;kc.height=56*d;const k=kc.getContext('2d'),VDc=VD[CARS[cfg.car][0]]||VD.sedan,sc=Math.min(.42,46/VDc[1]);
+  ctx=k;k.setTransform(d,0,0,d,0,0);k.clearRect(0,0,56,56);k.translate(28,28);k.rotate(PI/4);k.scale(sc,sc);try{drawVeh(CARS[cfg.car][0],carCol(cfg.car),false,0)}finally{ctx=ctx0}
+  kCol.classList.toggle('off',!canPaint(cfg.car));kCol.firstChild.style.backgroundColor=carCol(cfg.car)}
+const kidTap=(el,fn)=>el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn()});
+kidTap(kVeh,()=>{const i=(cfg.car+1)%CARS.length;setCar(i,carCol(i))});
+kidTap(kCol,()=>{const i=cfg.car;if(!canPaint(i))return;const L=paletteFor(i);setCar(i,L[(L.indexOf(carCol(i))+1)%L.length])});
 /* boot */
 cfg.speed=clamp(cfg.speed|0,0,6);cfg.car=clamp(cfg.car|0,0,CARS.length-1);
+if(q.has('nokid'))cfg.kidbar=false;
 if(q.has('at'))S=+q.get('at');
 const STILL=q.has('still');
 cfg.zoom=clamp(cfg.zoom|0,0,5);cfg.wx=clamp(cfg.wx|0,-1,4);cfg.tod=clamp(cfg.tod|0,-1,2);
 resetWorld();initFX();wxInstant();
 if(q.has('sim')){const n=+q.get('sim')*20;for(let i=0;i<n;i++){update(.05);if(i%4===0){const c0=W/2,c1=H/2;Z=clamp(Math.min(W,H)/820,.5,1)*ZM[cfg.zoom];RR=Math.hypot(Math.max(c0,W-c0),Math.max(c1,H-c1))/Z+70;buildPath()}}}
+kidUI();
 if(q.has('menu'))openMenu();
 if(q.has('nogear'))gear.style.display='none';else showGear();
-function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(honk>0)honk-=dt;
+function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(honk>0)honk-=dt;if(swapT>0)swapT-=dt;
   if(!STILL)update(dt);render();
   if(q.has('vehtest')){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#8a8f98';ctx.fillRect(0,0,W,H);CARS.forEach((c,i)=>{ctx.save();ctx.translate(90+(i%8)*140,150+Math.floor(i/8)*300);drawVeh(c[0],c[1],i%3===0,T);ctx.restore()})}}
 requestAnimationFrame(frame);
