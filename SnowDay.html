@@ -455,7 +455,7 @@ function spruceSprinkle(x,y){for(let i=0;i<7;i++)parts.push({x:x+(Math.random()-
 /* ================= 7. the lamp post =================
    An old iron street lamp between the snowman and the spruce. It glows at dusk and night: a warm halo, a soft cone
    of light, a pool of light on the snow, and the flakes that fall through it catch the light. */
-const LX=IX(795),LY=IY(752),LH=[-374,-420];   // lantern glass spans these heights above the base
+const LX=IX(795),LY=IY(752),LH=[-374,-420],LAMP={};   // lantern glass spans these heights above the base
 function drawLamp(){const ir='#2b3038',hi='#465061',on=lampOn();
   g.save();g.translate(LX,LY);
   ell(10,2,46,7,0,'rgba(140,160,195,.3)');
@@ -490,6 +490,10 @@ function drawLampLight(){const on=lampOn();if(on<=.01)return;const cy=LY+(LH[0]+
   // halo round the lantern
   gr=g.createRadialGradient(LX,cy,4,LX,cy,130);gr.addColorStop(0,'rgba(255,226,160,'+(.75*on)+')');gr.addColorStop(.35,'rgba(255,200,120,'+(.25*on)+')');gr.addColorStop(1,'rgba(255,190,110,0)');
   g.fillStyle=gr;g.fillRect(LX-130,cy-130,260,260);
+  // in daylight a screen glow barely shows on the white snow, so add a soft warm blush round the lantern
+  const day=1-dark;if(day>.02){g.globalCompositeOperation='source-over';gr=g.createRadialGradient(LX,cy,3,LX,cy,70);
+    gr.addColorStop(0,'rgba(255,200,110,'+(.32*on*day)+')');gr.addColorStop(.4,'rgba(255,190,100,'+(.12*on*day)+')');gr.addColorStop(1,'rgba(255,190,100,0)');
+    g.fillStyle=gr;g.fillRect(LX-70,cy-70,140,140);g.globalCompositeOperation='screen'}
   // flakes falling through the light
   const n=Math.round(flakes.length*snowAmt);
   for(let i=0;i<n;i++){const f=flakes[i];const dx=f.x-LX,dy=f.y-cy;if(dy<-60)continue;const spread=60+dy*.42;const k=1-abs(dx)/spread;if(k<=0||f.y>LY+20)continue;
@@ -506,6 +510,7 @@ function tapAt(x,y){
   {const ix=x/BK+CXP,iy=(y-BY)/BK;
     if(ix>295&&ix<500&&iy>385&&iy<470)c.push([30,100,PB,branchTap]);
     if(iy>185&&iy<700&&abs(ix-1100)<10+(iy-185)/515*150)c.push([60,100,{},()=>spruceSprinkle(x,y)])}
+  if(y>LY+LH[1]-50&&y<LY+20)c.push([abs(x-LX),55,LAMP,lampTap]);   // the whole post, a wide target for small fingers
   c.push([dist(x,y,B.x,B.y-B.sc*50),95,B,()=>tossTap(B,Y)]);c.push([dist(x,y,Y.x,Y.y-Y.sc*55),95,Y,()=>tossTap(Y,B)]);
   if(x>SMX-90&&x<PLAYX+80&&y>660)c.push([min(dist(x,y,A.x,A.y-100),dist(x,y,SMX+SM.wx,G-100))*.5,1e9,A,snowmanTap]);
   let best=null;for(const e of c)if(e[0]<e[1]&&(!best||e[0]<best[0]))best=e;
@@ -517,7 +522,7 @@ let T=0,lastTs=0;
 function update(dt){T+=dt;
   for(let i=timers.length-1;i>=0;i--){timers[i].t-=dt;if(timers[i].t<=0){const f=timers[i].f;timers.splice(i,1);f()}}
   updSky(dt);tick(L,dt);tick(A,dt);tick(Q,dt);tick(R,dt);tick(B,dt);tick(Y,dt);tick(PB,dt);updBalls(dt);
-  updPine(dt);updParts(dt);updAmbient(dt)}
+  updPine(dt);updParts(dt);updAmbient(dt);updLamp(dt)}
 /* ---------- time of day and snowfall ----------
    Day, Sunset, Night or Random. Random runs a slow 5-minute loop like Road Trip: day, a warm dusk, night, a warm
    dawn, day again. Everything eases, so nothing ever jumps. Snowfall Random drifts between light and heavy. */
@@ -533,8 +538,17 @@ function updSky(dt,now){if(cfg.tod<0)todP=(todP+dt/300)%1;const t=todTarget(),k=
 function sstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 function tintColor(){const w=warm*(1-dark),m=(a,b,u)=>a+(b-a)*u;
   const c0=[m(255,247,w),m(255,220,w),m(255,203,w)];return'rgb('+[m(c0[0],91,dark),m(c0[1],104,dark),m(c0[2],152,dark)].map(v=>v|0)+')'}
-const lampOn=()=>max(sstep(.3,.85,dark),.45*warm*(1-dark));
-updSky(0,true);
+/* The lamp turns itself on at dusk and night. A tap switches it on or off at any time (in daylight it glows
+   softly); the tap holds until the light would switch itself (time of day changes) or the page reloads.
+   The glow always fades over about half a second. */
+const lampAuto=()=>max(sstep(.3,.85,dark),.45*warm*(1-dark));
+let lampLvl=0,lampOver=null,lampWasOn=false;
+function lampTarget(){const a=lampAuto();if(lampOver===null)return a;return lampOver?max(a,.6+.4*dark):0}
+function updLamp(dt,now){const isOn=lampAuto()>.3;if(isOn!==lampWasOn){lampWasOn=isOn;if(!now)lampOver=null}
+  const t=lampTarget();lampLvl+=(t-lampLvl)*(now?1:1-Math.exp(-dt/.2))}
+function lampTap(){lampOver=!(lampOver===null?lampAuto()>.3:lampOver)}
+const lampOn=()=>lampLvl;
+updSky(0,true);updLamp(0,true);
 function render(){if(q.has('kidtest')){kidGallery();return}
   ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(caches[0],0,0);
   g=ctx;wt(ctx);
@@ -558,7 +572,7 @@ const $=id=>document.getElementById(id);
 const menu=$('menu'),gear=$('gear'),ring=$('ring');
 function buildMenu(){
   const tg=$('todGrid');tg.innerHTML='';
-  [[-1,'\u{1F3B2}','Random'],[0,'☀️','Day'],[1,'\u{1F305}','Sunset'],[2,'\u{1F319}','Night']].forEach(it=>{const b=document.createElement('button');b.innerHTML='<span>'+it[1]+'</span>'+it[2];if(cfg.tod===it[0])b.className='sel';b.onclick=()=>{cfg.tod=it[0];saveCfg();buildCaches();buildMenu()};tg.appendChild(b)});
+  [[-1,'\u{1F3B2}','Random'],[0,'☀️','Day'],[1,'\u{1F305}','Sunset'],[2,'\u{1F319}','Night']].forEach(it=>{const b=document.createElement('button');b.innerHTML='<span>'+it[1]+'</span>'+it[2];if(cfg.tod===it[0])b.className='sel';b.onclick=()=>{cfg.tod=it[0];lampOver=null;saveCfg();buildCaches();buildMenu()};tg.appendChild(b)});
   const sg=$('snowGrid');sg.innerHTML='';
   [[-1,'\u{1F3B2}','Random'],[0,'\u{1F324}️','None'],[1,'❄️','Gentle'],[2,'\u{1F328}️','More']].forEach(it=>{const b=document.createElement('button');b.innerHTML='<span>'+it[1]+'</span>'+it[2];if(cfg.snow===it[0])b.className='sel';b.onclick=()=>{cfg.snow=it[0];snowTimer=0;saveCfg();buildMenu()};sg.appendChild(b)});
 }
@@ -586,7 +600,7 @@ if(q.has('menu'))openMenu();
 if(q.has('nogear'))gear.style.display='none';else showGear();
 function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(!STILL)update(dt);render()}
 requestAnimationFrame(frame);
-// for testing: SD.tap('sled'|'snowman'|'squirrel'|'cardinal'|'pine'), SD.step(seconds)
-window.SD={tap(n){const m={sled:[L,sledTap],snowman:[A,snowmanTap],squirrel:[Q,squirrelTap],cardinal:[R,cardinalTap],pine:[PB,branchTap],branch:[PB,branchTap],yellow:[Y,()=>tossTap(Y,B)],purple:[B,()=>tossTap(B,Y)]}[n];if(!m[0].seq&&!m[0].busy)m[1]()},
+// for testing: SD.tap('sled'|'snowman'|'squirrel'|'cardinal'|'pine'|'lamp'), SD.step(seconds)
+window.SD={tap(n){const m={sled:[L,sledTap],snowman:[A,snowmanTap],squirrel:[Q,squirrelTap],cardinal:[R,cardinalTap],pine:[PB,branchTap],lamp:[LAMP,lampTap],branch:[PB,branchTap],yellow:[Y,()=>tossTap(Y,B)],purple:[B,()=>tossTap(B,Y)]}[n];if(!m[0].seq&&!m[0].busy)m[1]()},
   step(s){for(let i=0;i<s*30;i++)update(1/30);render()},get state(){return A.state},tapAt,get T(){return T}};
 </script><script src="hub.js"></script></body></html>
