@@ -10,6 +10,10 @@ html,body{margin:0;height:100%;background:#222;overflow:hidden;touch-action:none
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 #gear{position:fixed;left:14px;top:14px;width:56px;height:56px;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
 #gear.dim{opacity:.4}
+#sndB{position:fixed;right:max(14px,env(safe-area-inset-right));top:14px;width:56px;height:56px;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
+#sndB.dim{opacity:.4}
+#ring2{position:fixed;right:max(14px,env(safe-area-inset-right));top:14px;width:56px;height:56px;border-radius:50%;border:5px solid #fff;opacity:0;transform:scale(.6);z-index:6;pointer-events:none}
+#ring2.on{opacity:.9;transform:scale(1.3);transition:transform 2s linear,opacity .2s}
 #ring{position:fixed;left:14px;top:14px;width:56px;height:56px;border-radius:50%;border:5px solid #fff;opacity:0;transform:scale(.6);z-index:6;pointer-events:none}
 #ring.on{opacity:.9;transform:scale(1.3);transition:transform 1s linear,opacity .2s}
 #menu{position:fixed;inset:0;background:rgba(15,20,30,.72);display:none;z-index:10;padding:16px;box-sizing:border-box;overflow:auto}
@@ -41,7 +45,7 @@ label{display:block;font-size:17px;margin:6px 0}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="kid" class="hidden"><button id="kVeh" aria-label="Change vehicle"><canvas id="kVehC"></canvas></button><button id="kCol" aria-label="Change color"><i></i></button></div>
-<div id="ring"></div><div id="gear">&#9881;&#65039;</div>
+<div id="ring2"></div><div id="sndB" aria-label="Hold to turn sound on or off"></div><div id="ring"></div><div id="gear">&#9881;&#65039;</div>
 <div id="menu"><div class="panel">
 <h1>Road Trip &#128663;</h1>
 <h2>Scenery</h2><div class="grid" id="sceneGrid"></div>
@@ -55,7 +59,7 @@ label{display:block;font-size:17px;margin:6px 0}
 <label><input type="checkbox" id="hide"> Toy-car mode: hide the on-screen car</label><label><input type="checkbox" id="snd"> Honk when screen is tapped</label><label><input type="checkbox" id="siren"> Short siren for police car, ambulance &amp; fire truck (1 second)</label><label><input type="checkbox" id="kidbar"> Kid buttons on the right edge: change vehicle &amp; color</label>
 <button id="go">Start driving</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">The car always stays in the exact center of the screen while the road moves around it. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
+<div class="tip">The car always stays in the exact center of the screen while the road moves around it. To open this menu later, press and hold the gear in the top-left corner for 1 second. To turn sound on or off, press and hold the speaker in the top-right corner for 2 seconds. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
 </div></div>
 <script>
 "use strict";
@@ -1006,12 +1010,21 @@ $('traffic').onchange=e=>{cfg.traffic=e.target.checked;saveCfg()};
 $('hide').onchange=e=>{cfg.hide=e.target.checked;saveCfg();kidUI()};
 $('siren').onchange=e=>{cfg.siren=e.target.checked;saveCfg()};
 $('kidbar').onchange=e=>{cfg.kidbar=e.target.checked;saveCfg();kidUI()};
-$('snd').onchange=e=>{cfg.snd=e.target.checked;saveCfg()};
+$('snd').onchange=e=>{cfg.snd=e.target.checked;saveCfg();sndIcon()};
 function openMenu(){buildMenu();menu.classList.add('open')}
 function closeMenu(){menu.classList.remove('open');showGear()}
 $('go').onclick=closeMenu;
 let holdT=0,gearTimer=0;
-function showGear(){gear.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>gear.classList.add('dim'),6000)}
+function showGear(){gear.classList.remove('dim');sndB.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>{gear.classList.add('dim');sndB.classList.add('dim')},6000)}
+/* sound button, top right: hold 2 seconds to turn all sound on or off (same idea as the gear) */
+const sndB=$('sndB'),ring2=$('ring2');let sHold=0;
+function sndIcon(){sndB.textContent=cfg.snd?'\u{1F50A}':'\u{1F507}'}
+sndB.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring2.classList.remove('on');void ring2.offsetWidth;ring2.classList.add('on');clearTimeout(sHold);
+  sHold=setTimeout(()=>{ring2.classList.remove('on');cfg.snd=!cfg.snd;saveCfg();sndIcon();$('snd').checked=cfg.snd;
+    if(!cfg.snd&&curG&&AC){try{curG.gain.cancelScheduledValues(AC.currentTime);curG.gain.setValueAtTime(0,AC.currentTime)}catch(e){}}
+    showGear()},2000)});
+const endS=()=>{clearTimeout(sHold);ring2.classList.remove('on')};
+sndB.addEventListener('pointerup',endS);sndB.addEventListener('pointercancel',endS);sndB.addEventListener('pointerleave',endS);
 gear.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring.classList.remove('on');void ring.offsetWidth;ring.classList.add('on');clearTimeout(holdT);holdT=setTimeout(()=>{ring.classList.remove('on');openMenu()},1000)});
 const endHold=()=>{clearTimeout(holdT);ring.classList.remove('on')};
 gear.addEventListener('pointerup',endHold);gear.addEventListener('pointercancel',endHold);gear.addEventListener('pointerleave',endHold);
@@ -1079,7 +1092,8 @@ resetWorld();initFX();wxInstant();
 if(q.has('sim')){const n=+q.get('sim')*20;for(let i=0;i<n;i++){update(.05);if(i%4===0){const c0=W/2,c1=H/2;Z=clamp(Math.min(W,H)/820,.5,1)*ZM[cfg.zoom];RR=Math.hypot(Math.max(c0,W-c0),Math.max(c1,H-c1))/Z+70;buildPath()}}}
 kidUI();
 if(q.has('menu'))openMenu();
-if(q.has('nogear'))gear.style.display='none';else showGear();
+sndIcon();
+if(q.has('nogear')){gear.style.display='none';sndB.style.display='none'}else showGear();
 function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(honk>0)honk-=dt;if(swapT>0)swapT-=dt;
   if(!STILL)update(dt);render();
   if(q.has('vehtest')){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#8a8f98';ctx.fillRect(0,0,W,H);CARS.forEach((c,i)=>{ctx.save();ctx.translate(90+(i%8)*140,150+Math.floor(i/8)*300);drawVeh(c[0],c[1],i%3===0,T);ctx.restore()})}}
