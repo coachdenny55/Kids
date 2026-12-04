@@ -213,18 +213,26 @@ function drawSmoke(){for(const s of smoke){const a=min(s.t/1.2,1)*(1-s.t/7);circ
 function drawFlakes(){g.fillStyle='rgba(255,255,255,.92)';const n=Math.round(flakes.length*snowAmt);for(let i=0;i<n;i++){const f=flakes[i];g.beginPath();g.arc(f.x,f.y,f.r,0,TAU);g.fill()}}
 
 /* ================= 1. the sledder on the hill =================
-   He sits on the sled at the crest, slides down the tracks into the dip behind the front snow bank
-   (the bank is redrawn over him), then fades back in at the top as if he walked up the far side. */
-const SPATH=[[932,410],[862,448],[790,525],[738,722]].map(p=>[IX(p[0]),IY(p[1])]);
-// top edge of the snow bank in front of the dip (picture px)
-const BANK=[[600,700],[610,685],[660,670],[710,645],[760,642],[800,645],[840,640],[880,625],[920,610],[945,604]].map(p=>[IX(p[0]),IY(p[1])]);
+   He sits on the sled at the crest, slides the long way down the hill toward the oak (the path Denny drew),
+   slips behind the low snow ridge left of the snowman (the ridge is redrawn over him), then fades back in
+   at the top as if he walked up the far side. */
+// sled path (picture px), from Denny's drawing on his iPad, Dec 4
+const SPTS=[[932,412],[912,428],[881,437],[850,444],[819,452],[788,461],[757,470],[726,484],[695,499],[664,510],[633,525],[602,538],[571,555],[539,572],[508,591],[477,612],[452,634],[432,662],[414,694],[400,725]].map(p=>[IX(p[0]),IY(p[1])]);
+// smooth it (Catmull-Rom) into a table by distance so the sled moves at an even pace along it
+const SPATH=(()=>{const P=SPTS,o=[];for(let i=0;i<P.length-1;i++){const a=P[max(0,i-1)],b=P[i],c=P[i+1],d=P[min(P.length-1,i+2)];
+  for(let k=0;k<8;k++){const t=k/8,t2=t*t,t3=t2*t;o.push([0,1].map(j=>.5*(2*b[j]+(-a[j]+c[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t2+(-a[j]+3*b[j]-3*c[j]+d[j])*t3)))}}
+  o.push(P[P.length-1]);let L=0;const len=[0];for(let i=1;i<o.length;i++){L+=Math.hypot(o[i][0]-o[i-1][0],o[i][1]-o[i-1][1]);len.push(L)}return{pts:o,len,L}})();
+function pathAt(t){const P=SPATH,d=clamp(t,0,1)*P.L;let i=1;while(i<P.len.length-1&&P.len[i]<d)i++;const u=(d-P.len[i-1])/max(1e-6,P.len[i]-P.len[i-1]);
+  return[lerp(P.pts[i-1][0],P.pts[i][0],u),lerp(P.pts[i-1][1],P.pts[i][1],u)]}
+// top edge of the low snow ridge left of the snowman that hides him at the end (picture px; Denny's blue line, snapped to the ridge edge in the picture)
+const BANK=[[250,580],[309,586],[350,597],[400,613],[440,626],[479,640],[514,653],[545,668],[575,690]].map(p=>[IX(p[0]),IY(p[1])]);
 const L={seq:null,s:0,alpha:1,lift:0,rock:0,busy:false};
 function bez(P,t){const v=1-t;return[v*v*v*P[0][0]+3*v*v*t*P[1][0]+3*v*t*t*P[2][0]+t*t*t*P[3][0],v*v*v*P[0][1]+3*v*v*t*P[1][1]+3*v*t*t*P[2][1]+t*t*t*P[3][1]]}
-function sledPos(){const p=bez(SPATH,L.s),q=bez(SPATH,min(1,L.s+.01)),r=bez(SPATH,max(0,L.s-.01));return[p[0],p[1]+L.lift,clamp(Math.atan2(q[1]-r[1],r[0]-q[0])*.75,-.15,.42)]}
+function sledPos(){const p=pathAt(L.s),q=pathAt(min(1,L.s+.01)),r=pathAt(max(0,L.s-.01));return[p[0],p[1]+L.lift,clamp(Math.atan2(q[1]-r[1],r[0]-q[0])*.75,-.15,.42)]}
 L.idle=()=>{L.s=0;L.alpha=1;L.lift=0;L.rock=.015*sin(T*.8)};
 function sledTap(){play(L,[
   St(.6,u=>{L.rock=-.06*sin(PI*u)}),
-  St(3.4,u=>{L.s=u*u*(1.25-.25*u);L.rock=.03*sin(u*40)*u;if(Math.random()<.5*sin(PI*u)){const p=sledPos();puff(p[0]+12,p[1]-1,1,40,2)}}),
+  St(5.2,u=>{L.s=u*u*(1.25-.25*u);L.rock=.03*sin(u*40)*u;if(Math.random()<.5*sin(PI*u)){const p=sledPos();puff(p[0]+12,p[1]-1,1,40,2)}}),
   waitSt(1.6,()=>{L.s=1}),
   St(1.4,u=>{L.s=0;const e=ease(u);L.alpha=e;L.lift=10*(1-e);L.rock=0})])}
 function drawSledder(){if(L.alpha<=0)return;const [x,y,a]=sledPos(),s=.3;
@@ -237,7 +245,7 @@ function drawSledder(){if(L.alpha<=0)return;const [x,y,a]=sledPos(),s=.3;
   g.save();g.translate((bd.neck[0]-bd.seat[0])-6,(bd.neck[1]-bd.seat[1])+22);spr('bluArm',PT.bluArm[4].sh,1);g.restore();
   g.restore();g.restore()}
 // redraw the snow bank over the dip so the sledder slips behind it
-function drawBank(){if(L.s<.55)return;g.save();g.beginPath();g.moveTo(BANK[0][0],1000);for(const p of BANK)g.lineTo(p[0],p[1]);g.lineTo(BANK[BANK.length-1][0],1000);g.closePath();g.clip();
+function drawBank(){if(L.s<.7)return;g.save();g.beginPath();g.moveTo(BANK[0][0],1000);for(const p of BANK)g.lineTo(p[0],p[1]);g.lineTo(BANK[BANK.length-1][0],1000);g.closePath();g.clip();
   g.setTransform(1,0,0,1,0,0);g.drawImage(caches[0],0,0);g.restore();wt(g)}
 
 /* ================= 2. the snowman builder ================= */
