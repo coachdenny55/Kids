@@ -1,6 +1,8 @@
-// Keeps the app working offline. Network first so new versions show up, cache as the fallback.
-const CACHE = "little-letters-v2";
-const FILES = ["./", "./index.html", "./RoadTrip.html", "./manifest.webmanifest", "./icon.png"];
+// Keeps the hub and every app working offline. Network first so new versions
+// show up, cache as the fallback. The list of files comes from apps.js.
+importScripts("apps.js");
+const CACHE = "kids-hub-v" + self.CACHE_VERSION;
+const FILES = [...new Set(self.SHARED_FILES.concat(self.APPS.map((a) => "./" + a.file)))];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
@@ -16,6 +18,10 @@ self.addEventListener("fetch", (e) => {
         caches.open(CACHE).then((c) => c.put(e.request, copy));
       }
       return r;
-    }).catch(() => caches.match(e.request).then((m) => m || caches.match("./index.html")))
+    }).catch(() =>
+      caches.match(e.request, { ignoreSearch: true }).then((m) =>
+        m || (e.request.mode === "navigate" ? caches.match("./index.html") : Response.error())
+      )
+    )
   );
 });

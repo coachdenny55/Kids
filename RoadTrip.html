@@ -23,6 +23,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 input[type=range]{width:100%;height:40px}
 .lab{display:flex;justify-content:space-between;color:#667;font-size:14px}
 label{display:block;font-size:17px;margin:6px 0}
+#hub{margin-top:10px;width:100%;font-size:17px;padding:12px;border:3px solid #dde;border-radius:18px;background:#f4f6fa;color:#223;font-weight:600}
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.4}
 </style></head><body>
@@ -39,7 +40,8 @@ label{display:block;font-size:17px;margin:6px 0}
 <h2>Options</h2><label><input type="checkbox" id="traffic"> Oncoming &amp; cross traffic</label>
 <label><input type="checkbox" id="hide"> Toy-car mode: hide the on-screen car</label><label><input type="checkbox" id="snd"> Honk when screen is tapped</label>
 <button id="go">Start driving</button>
-<div class="tip">The car always stays in the exact center of the screen while the road moves around it. To open this menu later, press and hold the gear in the top-left corner for 1 second. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
+<button id="hub" data-hub-exit>Hold for all apps</button>
+<div class="tip">The car always stays in the exact center of the screen while the road moves around it. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
 </div></div>
 <script>
 "use strict";
@@ -990,5 +992,4 @@ function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.
   if(q.has('vehtest')){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#8a8f98';ctx.fillRect(0,0,W,H);CARS.forEach((c,i)=>{ctx.save();ctx.translate(90+(i%8)*140,150+Math.floor(i/8)*300);drawVeh(c[0],c[1],i%3===0,T);ctx.restore()})}}
 requestAnimationFrame(frame);
 window.RT={get segs(){return segs},goto(s){S=s},get S(){return S},get v(){return v},get T(){return T},step(dt){update(dt)},render:render,setScene(i){cfg.scene=i;resetWorld()}};
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
-</script></body></html>
+</script><script src="hub.js"></script></body></html>
