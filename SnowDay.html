@@ -285,22 +285,21 @@ function snowmanTap(){const k=A;
     St(.7,u=>{const e=ease(u);rest(k);k.x=STANDX;k.crouch=.85*(1-e);k.lean=.7*(1-e);ball.x=lerp(k.x+FX*50,k.x+FX*40,e);ball.y=lerp(G-24,G-112,e);k.hfW=[ball.x-FX*ball.r*.85,ball.y+ball.r*.3];k.hbW=[ball.x-FX*ball.r*.55,ball.y+ball.r*.75]}),
     walkSt(k,SMX-FX*66,90,{extra(){ball.x=k.x+FX*40;ball.y=G-112;k.hfW=[ball.x-FX*ball.r*.85,ball.y+ball.r*.3];k.hbW=[ball.x-FX*ball.r*.55,ball.y+ball.r*.75]}}),
     liftSt(1.4,[SMX,G-171],[SMX-FX*20,G-240],SMX-FX*66,{tip:6}),standSt(.8,STANDX,{smile:1})],()=>{SM.head=1;SM.hR=ball.rot;ball=null;k.state='w3'});
-  else if(k.state==='w3')play(k,[walkSt(k,()=>-FX*(VW/2+70),380,{run:1}),waitSt(.9,()=>{A.hide=true}),
-    Object.assign(walkSt(k,SMX-FX*70,320,{run:1,extra(){k.carry=carryFn}}),{start(){A.x=-FX*(VW/2+70);carrying=['armL','armR','nose','scarf','hat'];const s=this;s.x0=A.x;s.x1=SMX-FX*70;s.d=max(.4,abs(s.x1-s.x0)/320);s.fd=FX;s.flip=A.f!==FX}}),
+  else if(k.state==='w3')play(k,[walkSt(k,()=>-VW/2-70,380,{run:1}),waitSt(.9,()=>{A.hide=true}),
+    Object.assign(walkSt(k,SMX-FX*70,320,{run:1,extra(){k.carry=carryFn}}),{start(){A.x=-VW/2-70;carrying=['armL','armR','nose','scarf','hat'];const s=this;s.x0=A.x;s.x1=SMX-FX*70;s.d=max(.4,abs(s.x1-s.x0)/320);s.fd=1;s.flip=A.f!==1}}),
     placeSt('armL'),placeSt('armR'),placeSt('face'),placeSt('nose'),placeSt('scarf'),placeSt('hat'),
     St(1.6,u=>{rest(k);k.f=FX;k.x=lerp(SMX-FX*70,STANDX,ease(min(1,u*2)));k.mouth='smile';k.turn=.3;k.tip=u>.4?9*abs(sin(TAU*(u-.4)/.6)):0;if(u>.4){k.hf=[8,-48];k.hb=[-8,-46]}})],()=>{k.state='w4'});
   else if(k.state==='w4')play(k,[
     St(2.2,u=>{A.idle();A.mouth='smile';SM.armUp=sin(PI*u);SM.hatLift=sin(PI*u)}),
     (()=>{const st={d:1};st.start=()=>{st.dist=VW/2+110+FX*SMX;st.d=st.dist/105;st.n=Math.round(st.dist/60)};
       st.f=u=>{A.idle();A.mouth='smile';A.turn=.35;A.hf=[9+4*sin(T*6),-50];SM.wx=FX*st.dist*u;SM.dir=FX;const p=(u*st.n)%1,i=Math.floor(u*st.n);SM.bob=12*sin(PI*p);SM.rot=.07*sin(PI*p)*(i%2?1:-1);SM.armUp=.15*sin(PI*p)};return st})(),
-    St(.8,u=>{A.idle();A.mouth='smile'}),
-    walkSt(k,()=>FX*(VW/2+70),260,{run:1}),
-    waitSt(1.2,()=>{A.hide=true;resetSM()}),
-    walkSt(k,PLAYX,170),
+    St(2.4,u=>{A.idle();A.mouth='smile';const w=sin(PI*min(1,u*1.3));A.hf=[lerp(6,10+5*sin(T*9),w),lerp(-2,-56,w)]}),
+    waitSt(.1,()=>{resetSM()}),
+    walkSt(k,PLAYX,110),
     St(.8,u=>{const e=ease(u);rest(k);k.x=PLAYX;k.f=FX;k.turn=.45*e;k.crouch=.85*e;k.lean=.7*e})],()=>{k.state='play'})}
-function drawBall(x,y,r,rot){g.save();g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=SNOW;g.fill();g.clip();
-  g.beginPath();g.arc(x-r*.22,y-r*.28,r*1.02,0,TAU);g.rect(x+r*3,y-r*3,-r*6,r*6);g.fillStyle=SNOWD;g.fill();
-  g.strokeStyle='rgba(165,185,212,.55)';g.lineWidth=1.6;g.lineCap='round';
+function drawBall(x,y,r,rot){g.save();g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle='#ffffff';g.fill();g.clip();
+  g.beginPath();g.arc(x-r*.16,y-r*.2,r*1.04,0,TAU);g.rect(x+r*3,y-r*3,-r*6,r*6);g.fillStyle='#e2ebf6';g.fill();
+  g.strokeStyle='rgba(175,195,222,.35)';g.lineWidth=1.6;g.lineCap='round';
   for(let i=0;i<4;i++){const a=rot+i*1.7,rr2=r*(.35+.13*i);g.beginPath();g.arc(x,y,rr2,a,a+.55);g.stroke()}
   g.restore()}
 function drawStick(x,y,a,len){g.save();g.translate(x,y);g.rotate(a);line(0,0,len,0,3.6,'#6b4b33');line(len*.72,0,len*.95,-9,2.4,'#6b4b33');line(len*.8,0,len*1.02,7,2.2,'#6b4b33');g.restore()}
@@ -376,9 +375,10 @@ function drawCardinal(){
   if(R.hide)return;const s=.32,P=PT.cdPerch[4].f,W=PT.cdWing[4].p,shX=(250*.5-P[0]),shY=(165*.5-P[1]);
   g.save();g.translate(R.x,R.y);
   if(R.mode==='perch'){const h=R.hop||0,br=.012*sin(T*2.2);g.translate(0,-h*3);g.scale(s,s*(1+br));spr('cdPerch',P,1);
-    if(R.flutter>0){g.save();g.translate(shX,shY);g.rotate(-.3-1.2*(.5+.5*sin(T*30))*R.flutter);g.scale(.8,.8);spr('cdWing',W,1);g.restore()}}
-  else{g.rotate(R.ang);g.scale(s,s);g.translate(0,14);spr('cdPerch',P,1);
-    g.save();g.translate(shX,shY);g.rotate(-.15-1.7*(.5+.5*sin(T*14)));g.scale(.85,.85);spr('cdWing',W,1);g.restore()}
+    if(R.flutter>0){g.save();g.translate(shX,shY);g.rotate(.2-1.1*(.5+.5*sin(T*30))*R.flutter);g.scale(.8,.8);spr('cdWing',W,1);g.restore()}}
+  else{let a=Math.atan2(sin(R.ang),cos(R.ang));const left=cos(a)<0;if(left){g.scale(-1,1);a=Math.atan2(sin(a),-cos(a))}g.rotate(clamp(a,-.45,.45));g.scale(s,s);   // stay upright, face the way it flies
+    g.translate(0,14);spr('cdPerch',P,1);
+    const fl=.5+.5*sin(T*14);g.save();g.translate(shX,shY);g.rotate(.25-1.25*fl);g.scale(.85,.85*(1-.45*fl));spr('cdWing',W,1);g.restore()}   // wing stays above the body, feathers up
   g.restore()}
 
 /* ================= 5. snowball toss by the spruce =================
@@ -389,13 +389,13 @@ function standIdle(k,f){rest(k);k.f=f;k.bob=.5*sin(T*1.9+k.seed*9);k.htilt=.05*s
 B.idle=()=>standIdle(B,1);Y.idle=()=>standIdle(Y,-1);
 let sballs=[];
 const chest=k=>bodyToWorld(k,[k.col.R.shp[0]+4,k.col.R.shp[1]+10]);
-function tossTap(t,o){if(t.seq||o.seq)return;const f=t.f,ball=r=>()=>{circ(0,-1,r,SNOW);circ(-r*.3,-r*.4-1,r*.4,'#ffffff')};
+function tossTap(t,o){if(t.seq||o.seq)return;const f=t.f,ball=r=>()=>{circ(.6,-.4,r+1.2,SNOWD);circ(0,-1,r,SNOW);circ(-r*.3,-r*.4-1,r*.4,'#ffffff')};
   play(t,[
     St(.8,u=>{const e=ease(u);standIdle(t,f);t.crouch=.8*e;t.lean=.55*e;t.hfW=null;t.hbW=null;if(u>.5){t.hfW=[t.x+f*t.sc*20,t.y-3];t.hbW=[t.x+f*t.sc*15,t.y-2]}}),
     St(.5,u=>{standIdle(t,f);t.crouch=.8;t.lean=.55;const w=3*sin(u*24);t.hfW=[t.x+f*t.sc*20+w,t.y-4];t.hbW=[t.x+f*t.sc*15,t.y-3-w];if(u<.1)puff(t.x+f*t.sc*18,t.y-2,3,50,2.5)}),
-    St(.9,u=>{const e=ease(u);standIdle(t,f);t.crouch=.8*(1-e);t.lean=.55*(1-e);const w=2*sin(u*30);t.hf=[10+w,-24];t.hb=[9,-22+w];t.carry=ball(3+e*1.5)}),
-    St(.55,u=>{standIdle(t,f);const e=ease(u);t.lean=-.12*e;t.hf=[lerp(10,-6,e),lerp(-24,4,e)];t.hb=[6,-18];t.carry=ball(4.5)}),
-    St(.3,u=>{standIdle(t,f);t.lean=lerp(-.12,.18,u);t.hf=[lerp(-6,22,u),lerp(4,-34,u)];t.hb=[4,-14];t.carry=u<.85?ball(4.5):null},{end(){
+    St(.9,u=>{const e=ease(u);standIdle(t,f);t.crouch=.8*(1-e);t.lean=.55*(1-e);const w=2*sin(u*30);t.hf=[10+w,-24];t.hb=[9,-22+w];t.carry=ball(5+e*4)}),
+    St(.55,u=>{standIdle(t,f);const e=ease(u);t.lean=-.12*e;t.hf=[lerp(10,-6,e),lerp(-24,4,e)];t.hb=[6,-18];t.carry=ball(9)}),
+    St(.3,u=>{standIdle(t,f);t.lean=lerp(-.12,.18,u);t.hf=[lerp(-6,22,u),lerp(4,-34,u)];t.hb=[4,-14];t.carry=u<.85?ball(9):null},{end(){
       const h=t.handF,c=chest(o);sballs.push({x0:h[0],y0:h[1],x1:c[0],y1:c[1],t:0,d:.85,to:o})}}),
     St(.8,u=>{standIdle(t,f);t.lean=.18*(1-ease(u));t.hf=[lerp(22,8,ease(u)),lerp(-34,-12,ease(u))]}),
     St(1.6,u=>{standIdle(t,f);t.bob=-1.4*abs(sin(u*TAU*2))*(1-u)})]);
@@ -405,7 +405,7 @@ function tossTap(t,o){if(t.seq||o.seq)return;const f=t.f,ball=r=>()=>{circ(0,-1,
     St(1.3,u=>{o.idle();o.hf=[10+6*sin(u*TAU*3),-20];const s0=o.splat;o.splat=max(0,1-ease(u)*1.1);
       if(s0>o.splat&&Math.random()<.6){const c=chest(o);parts.push({x:c[0],y:c[1],vx:(Math.random()-.5)*80,vy:-30-Math.random()*40,r:1.6+Math.random()*1.8,life:0,max:.7,gr:500})}})],()=>{o.splat=0})}
 function updBalls(dt){for(let i=sballs.length-1;i>=0;i--){const b=sballs[i];b.t+=dt;if(b.t>=b.d){puff(b.x1,b.y1,7,90,2.6);sballs.splice(i,1)}}}
-function drawBalls(){for(const b of sballs){const u=b.t/b.d,x=lerp(b.x0,b.x1,u),y=lerp(b.y0,b.y1,u)-70*sin(PI*u);circ(x,y,6,SNOWD);circ(x-.6,y-.8,5.2,SNOW)}}
+function drawBalls(){for(const b of sballs){const u=b.t/b.d,x=lerp(b.x0,b.x1,u),y=lerp(b.y0,b.y1,u)-70*sin(PI*u);circ(x,y,9,SNOWD);circ(x-.8,y-1.1,7.8,SNOW)}}
 
 /* ================= 6. the oak's lower right branch =================
    Tap it and its snow drops. If the snowman kid is free, it lands on him and he shakes it off. Then the snow
