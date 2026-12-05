@@ -24,7 +24,7 @@ self.APPS = [
   { name: "Road Trip",      file: "RoadTrip.html",      shelf: "watch", emoji: "\u{1F697}", color: "#BFD8C9" },
   { name: "Snow Day",       file: "SnowDay.html",       shelf: "watch", emoji: "\u26C4",    color: "#D3E0EE" },
   { name: "Thinking Games", file: "LittleLetters.html", href: "LittleLetters.html?set=play",  shelf: "play",  emoji: "\u{1F9E9}", color: "#C9D3E6" },
-  { name: "Little Learners",file: "LittleLetters.html", href: "LittleLetters.html?set=learn", shelf: "learn", emoji: "\u{1F524}", color: "#E8C4B8" },
+  { name: "Little Learners", file: "LittleLetters.html", href: "LittleLetters.html?set=learn", shelf: "learn", emoji: "\u{1F524}", color: "#E8C4B8" },
   { name: "Nursery Rhymes", file: "LittleLetters.html", href: "LittleLetters.html?set=read",  shelf: "read",  emoji: "\u{1F4D6}", color: "#E9DDB5" }
 ];
 
