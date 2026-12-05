@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Road Trip horn options</title>
+<style>
+html,body{margin:0;background:#f4f2ee;color:#2b2b2b;font-family:-apple-system,system-ui,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:24px;margin:4px 0 6px}
+p.lead{color:#555;margin:0 0 16px;line-height:1.45}
+.opts{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 18px}
+.opt{background:#fff;border-radius:14px;padding:10px 14px;line-height:1.4;font-size:15px}
+.opt b{display:inline-block;min-width:24px;height:24px;line-height:24px;text-align:center;border-radius:12px;color:#fff;margin-right:6px;font-size:14px}
+.ka{background:#8e8e93}.kd{background:#5a8a5e}.kf{background:#4f8a8c}.kg{background:#a0694f}.kh{background:#6b7a3a}.ke{background:#7a5f9a}h2{font-size:19px;margin:28px 0 6px}.note4{color:#777;font-size:12px;line-height:1.4;margin:4px 0 0}button.r{background:#3d6e8f}.kb{background:#4f7cac}.kc{background:#c0793a}
+.bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:#fff;border-radius:14px;padding:10px 14px;margin:0 0 14px;font-size:15px}
+.bar input[type=range]{width:140px}
+table{width:100%;border-collapse:separate;border-spacing:0 8px}
+td{background:#fff;padding:8px 10px}
+td:first-child{border-radius:14px 0 0 14px;font-size:15px}
+td:last-child{border-radius:0 14px 14px 0}
+td small{display:block;color:#777;font-size:12px;margin-top:2px}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 0;width:54px;color:#fff;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:active{transform:scale(.95)}
+button.a{background:#8e8e93}button.d{background:#5a8a5e}button.f{background:#4f8a8c}button.g{background:#a0694f}button.h{background:#6b7a3a}button.e{background:#7a5f9a}button.b{background:#4f7cac}button.c{background:#c0793a}
+button.all{background:#e8e4dc;color:#444;width:62px;font-size:13px}
+button.stop{background:#444;width:auto;padding:10px 16px}
+.c3{white-space:nowrap;text-align:right}
+#note{color:#777;font-size:13px;margin-top:14px;line-height:1.4}
+</style></head><body><main>
+<h1>Road Trip horn options</h1>
+<p class="lead">Round 4: real recordings. These are actual horns and sirens recorded by people who gave them to the public domain, so they can go in the app for free. Where a row has numbered buttons, each number is a different recording to choose from.</p>
+<div class="bar">
+ <label>Volume <input type="range" id="vol" min="0" max="100" value="70"></label>
+ <label><input type="checkbox" id="long"> Longer sirens (the whole recording, or 3 sec for the made-up ones)</label>
+ <button class="stop" id="stop">Stop</button>
+</div>
+
+<table id="t4"></table>
+<p class="note4">Sources, all CC0 or public domain: car, bus, truck and small air horns by Joseph Sardin (BigSoundBank); Nathan AirChime K5LA train horn by HarveyHenkelmann; Whelen siren wail and yelp by Heggyhomolit; Washington DC police sirens by lezer; motor siren by Nallchen (the last four on Wikimedia Commons).</p>
+<h2>Round 3</h2>
+<p class="lead">You said E is closer. These are four takes on E, all heard from down the street. Tap a letter to hear it; the last button in each row plays them in a row.</p>
+<div class="opts">
+ <div class="opt"><b class="ke">E</b>Round 2's E, unchanged, for comparison.</div>
+ <div class="opt"><b class="kf">F</b>Farther away, as if heard through your closed car windows: softer and more muffled.</div>
+ <div class="opt"><b class="kg">G</b>Gentler horns: less rasp and a bit lower in pitch.</div>
+ <div class="opt"><b class="kh">H</b>One horn instead of a pair, like a small car (the big rig gets two trumpets).</div>
+</div>
+<table id="t3"></table>
+<h2>Round 2</h2>
+<p class="lead">You liked C's train horn and police siren, and A's honks over B and C, but they still sounded like notes being played. D and E don't play notes at all: they simulate the horn itself, a steel disc buzzing against a magnet (an air diaphragm for the big rig), so the pitch and rasp come out of the mechanism.</p>
+<div class="opts">
+ <div class="opt"><b class="ka">A</b>Today's honks, for comparison.</div>
+ <div class="opt"><b class="kd">D</b>Simulated horn, heard up close, like standing next to the car.</div>
+ <div class="opt"><b class="ke">E</b>The same horn heard from down the street, the way you'd hear another car's horn from inside yours.</div>
+</div>
+<table id="t2"></table>
+<h2>Round 1</h2>
+<p class="lead">Your picks so far: <b>C</b> for the train horn and the police siren. For honks, E (round 2) was closest.</p>
+<div class="opts">
+ <div class="opt"><b class="ka">A</b>Today's sound: plain buzzy tones, same as the app now.</div>
+ <div class="opt"><b class="kb">B</b>Richer: several slightly out-of-tune voices per note, a soft "air arriving" start, gentle wobble, a hint of grit and a little echo.</div>
+ <div class="opt"><b class="kc">C</b>Modeled on how each horn makes its sound, heard outside with street and open-air echo.</div>
+</div>
+<table id="t"></table>
+<p id="note">On iPhone or iPad, turn the volume up with the side buttons. Sound should play even with the silent switch on. If you hear nothing, tap a button a second time.</p>
+</main>
+<script>
+"use strict";
+var SOUNDS2=[['car','Car horn','one honk'],['car2','Car horn, twice','honk honk'],['big','Big air horn','bus, semi, dump truck, garbage truck'],['low','Tractor horn','one lower horn']];
+var SOUNDS=[
+ ['car','Car horn','cars, vans, pickups'],
+ ['big','Big air horn','bus, semi, dump truck, garbage truck'],
+ ['low','Tractor horn','lower and shorter car horn'],
+ ['train','Train horn','"honk hoooonk", short then long'],
+ ['xing','Train horn, crossing','long, long, short, long'],
+ ['wail','Police siren','wail: one rise and fall'],
+ ['yelp','Ambulance siren','yelp: quick sweeps'],
+ ['q','Fire truck siren','spinning siren: growls, winds up, coasts down']
+];
+/* loudness trims so B and C play about as loud as A (measured by rendering every sound offline) */
+var TRIM={"F":{"car":2,"car2":2,"low":1.65,"big":2.15},"G":{"car":2.04,"car2":2.04,"low":1.51,"big":2.85},"H":{"car":1.46,"car2":1.46,"low":1.51,"big":2.24},"D":{"car":1.43,"car2":1.43,"low":1.04,"big":2.14},"E":{"car":2.16,"car2":2.16,"low":1.6,"big":2.82},"B":{"car":1.22,"big":1.24,"low":1.15,"train":1.45,"xing":1.45,"wail":0.67,"yelp":0.63,"q":0.52},"C":{"car":3.2,"big":3.39,"low":3.35,"train":2.51,"xing":2.48,"wail":0.35,"yelp":0.36,"q":0.44}};
+
+/* ---------- shared building blocks ---------- */
+function noiseBuf(C){var n=C.sampleRate*3,b=C.createBuffer(1,n,C.sampleRate),d=b.getChannelData(0);for(var i=0;i<n;i++)d[i]=Math.random()*2-1;return b}
+/* smooth random wobble, about +-1, changing about `rate` times a second */
+function wobbleBuf(C,rate){var n=C.sampleRate*4,b=C.createBuffer(1,n,C.sampleRate),d=b.getChannelData(0),step=Math.round(C.sampleRate/rate),pts=[];
+ for(var k=0;k<=Math.ceil(n/step)+3;k++)pts.push(Math.random()*2-1);
+ for(var i=0;i<n;i++){var k2=Math.floor(i/step),x=(i%step)/step,p0=pts[k2],p1=pts[k2+1],p2=pts[k2+2],p3=pts[k2+3];
+  d[i]=.6*(p1+.5*x*(p2-p0+x*(2*p0-5*p1+4*p2-p3+x*(3*(p1-p2)+p3-p0))))}return b}
+/* outdoor echo: a few early reflections off buildings, then a soft fading tail */
+function irBuf(C,len,decay,early){var n=Math.round(C.sampleRate*len),b=C.createBuffer(2,n,C.sampleRate);
+ for(var ch=0;ch<2;ch++){var d=b.getChannelData(ch),lp=0;
+  for(var i=0;i<n;i++){var t=i/C.sampleRate;lp+=.35*((Math.random()*2-1)-lp);d[i]=lp*Math.pow(1-t/len,decay)*(t<.02?t/.02:1)*.5}
+  for(var e=0;e<early.length;e++){var j=Math.round((early[e][0]+ch*.004)*C.sampleRate);if(j<n)d[j]+=early[e][1]*(ch?.8:1)}}
+ return b}
+function curve(k){var n=1024,c=new Float32Array(n),m=Math.tanh(k);for(var i=0;i<n;i++){var x=i/(n-1)*2-1;c[i]=Math.tanh(k*x)/m}return c}
+/* a pulse wave: buzzy like a reed or a disc hitting a magnet. duty = fraction of the cycle the pulse is "on" */
+function pulseWave(C,duty,tilt,nh){var re=new Float32Array(nh+1),im=new Float32Array(nh+1);
+ for(var h=1;h<=nh;h++){im[h]=Math.sin(Math.PI*h*duty)/Math.pow(h,tilt)}return C.createPeriodicWave(re,im)}
+
+/* Build the output path for one audio context (live or offline). */
+function rig(C){var X={C:C};
+ var comp=C.createDynamicsCompressor();comp.threshold.value=-8;comp.ratio.value=6;comp.attack.value=.004;comp.release.value=.2;comp.connect(C.destination);
+ X.vol=C.createGain();X.vol.gain.value=1;X.vol.connect(comp);
+ X.out=C.createGain();X.out.connect(X.vol);
+ X.noise=noiseBuf(C);X.slow=wobbleBuf(C,4);X.fast=wobbleBuf(C,22);
+ X.street=C.createConvolver();X.street.buffer=irBuf(C,1.1,3,[[.045,.35],[.083,.22],[.131,.15]]);X.street.connect(X.out);
+ X.field=C.createConvolver();X.field.buffer=irBuf(C,2.6,2.2,[[.11,.25],[.37,.18],[.82,.12]]);X.field.connect(X.out);
+ X.room=C.createConvolver();X.room.buffer=irBuf(C,.7,3,[[.021,.2],[.037,.12]]);X.room.connect(X.out);
+ return X}
+
+/* signal chain: input -> (grit) -> body resonances -> filters -> envelope -> level -> out (+ echo send) */
+function chain(X,o){var C=X.C,inp=C.createGain(),node=inp;inp.gain.value=o.pre||1;
+ if(o.drive){var ws=C.createWaveShaper();ws.curve=curve(o.drive);ws.oversample='2x';node.connect(ws);node=ws}
+ if(o.hp){var h=C.createBiquadFilter();h.type='highpass';h.frequency.value=o.hp;h.Q.value=.6;node.connect(h);node=h}
+ var pk=o.peaks||[];for(var i=0;i<pk.length;i++){var b=C.createBiquadFilter();b.type='peaking';b.frequency.value=pk[i][0];b.Q.value=pk[i][1];b.gain.value=pk[i][2];node.connect(b);node=b}
+ var lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.value=o.lp||8000;lp.Q.value=.5;node.connect(lp);node=lp;
+ var env=C.createGain();env.gain.value=0;node.connect(env);
+ var out=C.createGain();out.gain.value=(o.vol||1)*(o.trim||1);env.connect(out);out.connect(X.out);
+ if(o.wet){var s=C.createGain();s.gain.value=o.wet;out.connect(s);s.connect(X[o.space||'street'])}
+ return {inp:inp,env:env.gain,lp:lp,C:C}}
+/* blasts: list of [start, length]. Natural curves: quick swell, then a short decay when the air stops */
+function blasts(p,t0,list,peak,atk,rel){p.setValueAtTime(0,t0);for(var i=0;i<list.length;i++){var s=t0+list[i][0],L=list[i][1];
+ p.setTargetAtTime(peak,s,atk/3);p.setTargetAtTime(0,s+L,rel/4)}}
+function osc(X,dest,type,f,t0,t1,gain,detune){var C=X.C,o=C.createOscillator();if(typeof type==='string')o.type=type;else o.setPeriodicWave(type);
+ o.frequency.value=f;if(detune)o.detune.value=detune;var g=C.createGain();g.gain.value=gain==null?1:gain;o.connect(g);g.connect(dest);o.start(t0);o.stop(t1);return o}
+/* random pitch wobble on a frequency param: depth is a fraction of f */
+function wob(X,param,buf,f,depth,t0,t1){var C=X.C,s=C.createBufferSource();s.buffer=buf;s.loop=true;var g=C.createGain();g.gain.value=f*depth;s.connect(g);g.connect(param);
+ s.start(t0,Math.random()*3);s.stop(t1)}
+function noise(X,dest,t0,t1,bp,q,gain){var C=X.C,s=C.createBufferSource();s.buffer=X.noise;s.loop=true;var b=C.createBiquadFilter();b.type='bandpass';b.frequency.value=bp;b.Q.value=q;
+ var g=C.createGain();g.gain.value=gain;s.connect(b);b.connect(g);g.connect(dest);s.start(t0,Math.random()*2);s.stop(t1);return {g:g,bp:b}}
+/* pitch per blast: start a little flat and rise as the air arrives, sag a hair at release */
+function scoop(o,f,t0,list,from,tau,sag){for(var i=0;i<list.length;i++){var s=t0+list[i][0];o.frequency.setValueAtTime(f*from,s);o.frequency.setTargetAtTime(f,s,tau);
+ if(sag)o.frequency.setTargetAtTime(f*sag,s+list[i][1],.05)}}
+function endOf(list,rel){var e=0;for(var i=0;i<list.length;i++)e=Math.max(e,list[i][0]+list[i][1]);return e+rel*2+.1}
+
+var TRAIN_SHORT=[[0,.35],[.57,1.3]], TRAIN_XING=[[0,1.1],[1.35,1.1],[2.7,.38],[3.3,1.6]];
+var K5LA=[311,370,415,494,622];
+
+/* ---------- A: today's app sounds (copied from RoadTrip.html) ---------- */
+var A={
+ car:function(X,t0){aHorn(X,t0,false)}, low:function(X,t0){aHorn(X,t0,true)},
+ big:function(X,t0){var c=chain(X,{lp:1000});var g=c.env;g.setValueAtTime(0,t0);g.linearRampToValueAtTime(.16,t0+.06);g.setValueAtTime(.16,t0+.72);g.linearRampToValueAtTime(0,t0+.95);
+  [175,220,262].forEach(function(f){var o=osc(X,c.inp,'sawtooth',f,t0,t0+1);o.frequency.setValueAtTime(f*.9,t0);o.frequency.exponentialRampToValueAtTime(f,t0+.12)});return 1.1},
+ train:function(X,t0){return aTrain(X,t0,TRAIN_SHORT)}, xing:function(X,t0){return aTrain(X,t0,TRAIN_XING)},
+ wail:function(X,t0,L){var c=chain(X,{lp:2200}),g=c.env,k=L;g.setValueAtTime(0,t0);g.linearRampToValueAtTime(.07,t0+.08);g.setValueAtTime(.07,t0+.85*k);g.linearRampToValueAtTime(0,t0+k);
+  var o=osc(X,c.inp,'triangle',620,t0,t0+k+.02);o.frequency.setValueAtTime(620,t0);o.frequency.linearRampToValueAtTime(1150,t0+.45*k);o.frequency.linearRampToValueAtTime(700,t0+k);return k+.1},
+ yelp:function(X,t0,L){var c=chain(X,{lp:2200}),g=c.env,n=Math.round(4*L);g.setValueAtTime(0,t0);g.linearRampToValueAtTime(.06,t0+.05);g.setValueAtTime(.06,t0+L-.12);g.linearRampToValueAtTime(0,t0+L);
+  var o=osc(X,c.inp,'triangle',650,t0,t0+L+.02);for(var k=0;k<n;k++){var a=t0+k*.25;o.frequency.setValueAtTime(650,a);o.frequency.linearRampToValueAtTime(1250,a+.2);o.frequency.linearRampToValueAtTime(650,a+.25)}return L+.1},
+ q:function(X,t0,L){var c=chain(X,{lp:1600}),g=c.env,k=L;g.setValueAtTime(0,t0);g.linearRampToValueAtTime(.075,t0+.25);g.setValueAtTime(.075,t0+.7*k);g.linearRampToValueAtTime(0,t0+k);
+  [[1,'sawtooth',1],[2.01,'triangle',.5]].forEach(function(m){var o=osc(X,c.inp,m[1],140*m[0],t0,t0+k+.02,m[2]);
+   o.frequency.setValueAtTime(140*m[0],t0);o.frequency.exponentialRampToValueAtTime(820*m[0],t0+.6*k);o.frequency.exponentialRampToValueAtTime(560*m[0],t0+k)});return k+.1}
+};
+function aHorn(X,t0,low){var c=chain(X,{lp:1400}),g=c.env;g.setValueAtTime(0,t0);g.linearRampToValueAtTime(.18,t0+.03);g.setValueAtTime(.18,t0+(low?.22:.28));g.linearRampToValueAtTime(0,t0+(low?.34:.4));
+ (low?[262,330]:[392,494]).forEach(function(f){osc(X,c.inp,'sawtooth',f,t0,t0+.42)});return .5}
+function aTrain(X,t0,list){var c=chain(X,{lp:1300}),g=c.env;t0+=.05;g.setValueAtTime(0,t0);var end=0;
+ for(var i=0;i<list.length;i++){var s=t0+list[i][0],L=list[i][1];g.linearRampToValueAtTime(0,s);g.linearRampToValueAtTime(.055,s+.06);g.setValueAtTime(.055,s+L-.08);g.linearRampToValueAtTime(0,s+L);end=s+L}
+ K5LA.forEach(function(f){osc(X,c.inp,'sawtooth',f,t0,end+.02)});return end-t0+.2}
+
+/* ---------- B: richer synth ---------- */
+/* each note = 3 slightly detuned saws + a quieter square an octave down, shared gentle wobble */
+function bNote(X,dest,f,t0,t1,list,from,tau,sag,gain,wd){var cents=[-9,0,8];
+ for(var i=0;i<3;i++){var o=osc(X,dest,'sawtooth',f,t0,t1,gain*(i==1?.5:.35),cents[i]);scoop(o,f,t0,list,from,tau,sag);wob(X,o.frequency,X.slow,f,wd,t0,t1);wob(X,o.frequency,X.fast,f,wd*.4,t0,t1)}
+ var s=osc(X,dest,'square',f/2,t0,t1,gain*.12);scoop(s,f/2,t0,list,from,tau,sag)}
+var B={
+ car:function(X,t0){return bHorn(X,t0,[392,494],.3,TRIM.B.car)},
+ low:function(X,t0){return bHorn(X,t0,[262,330],.24,TRIM.B.low)},
+ big:function(X,t0){var list=[[0,.78]],end=t0+endOf(list,.18);
+  var c=chain(X,{drive:1.6,pre:.5,peaks:[[480,1.2,4],[1200,1.5,3]],lp:1700,vol:.2*TRIM.B.big,wet:.12});blasts(c.env,t0,list,1,.07,.18);
+  [175,220,262].forEach(function(f){bNote(X,c.inp,f,t0,end,list,.86,.05,.97,1,.003)});noise(X,c.inp,t0,end,1600,1.2,.25);return end-t0},
+ train:function(X,t0){return bTrain(X,t0,TRAIN_SHORT,TRIM.B.train)}, xing:function(X,t0){return bTrain(X,t0,TRAIN_XING,TRIM.B.xing)},
+ wail:function(X,t0,L){var end=t0+L+.3,c=chain(X,{drive:1.2,pre:.6,hp:350,peaks:[[1100,.8,3]],lp:3200,vol:.11*TRIM.B.wail,wet:.15});blasts(c.env,t0,[[0,L-.1]],1,.08,.15);
+  bSiren(X,c.inp,t0,end,function(p){p.setValueAtTime(620,t0);if(L<2){p.setTargetAtTime(1150,t0,.17);p.setTargetAtTime(700,t0+.5,.2)}else{p.setTargetAtTime(1250,t0,.5);p.setTargetAtTime(650,t0+1.6,.55)}},1);return end-t0},
+ yelp:function(X,t0,L){var end=t0+L+.3,c=chain(X,{drive:1.2,pre:.6,hp:350,peaks:[[1100,.8,3]],lp:3200,vol:.1*TRIM.B.yelp,wet:.15});blasts(c.env,t0,[[0,L-.08]],1,.05,.12);
+  bSiren(X,c.inp,t0,end,function(p){var n=Math.round(L/.24);for(var k=0;k<n;k++){var a=t0+k*.24;p.setValueAtTime(650,a);p.setTargetAtTime(1250,a,.06);p.setTargetAtTime(650,a+.18,.02)}},1);return end-t0},
+ q:function(X,t0,L){var end=t0+L+.4,c=chain(X,{drive:1.8,pre:.5,peaks:[[700,1,3]],lp:2200,vol:.12*TRIM.B.q,wet:.15});blasts(c.env,t0,[[0,L-.2]],1,.25,.4);
+  var up=L<2?.55*L:.6*L,set=function(p,m){p.setValueAtTime(130*m,t0);p.setTargetAtTime(860*m,t0,up/2.6);p.setTargetAtTime(420*m,t0+up,L<2?.35:.8)};
+  [[1,'sawtooth',1,-6],[1,'sawtooth',.8,7],[2,'triangle',.35,0]].forEach(function(m){var o=osc(X,c.inp,m[1],130*m[0],t0,end,m[2],m[3]);set(o.frequency,m[0]);wob(X,o.frequency,X.fast,300,.004,t0,end)});
+  var n=noise(X,c.inp,t0,end,900,1,.5);n.g.gain.setValueAtTime(.5,t0);n.g.gain.setTargetAtTime(.12,t0,.2);return end-t0}
+};
+function bHorn(X,t0,fs,len,trim){var list=[[0,len]],end=t0+endOf(list,.06);
+ var c=chain(X,{drive:1.4,pre:.5,hp:180,peaks:[[900,1.2,4],[2200,2,3]],lp:3000,vol:.22*trim,wet:.08});blasts(c.env,t0,list,1,.02,.06);
+ fs.forEach(function(f){bNote(X,c.inp,f,t0,end,list,.97,.012,.985,1,.002)});return end-t0}
+function bTrain(X,t0,list,trim){t0+=.05;var end=t0+endOf(list,.35);
+ var c=chain(X,{drive:1.3,pre:.35,peaks:[[750,1,3],[1500,1.5,2]],lp:1700,vol:.08*trim,wet:.3,space:'field'});blasts(c.env,t0,list,1,.1,.35);
+ K5LA.forEach(function(f,i){bNote(X,c.inp,f,t0,end,list,.94-.01*i,.06+.01*i,.985,1,.0025)});noise(X,c.inp,t0,end,2200,1,.3);return end-t0+.6}
+function bSiren(X,dest,t0,end,shape,g){var cs=[-5,6];for(var i=0;i<2;i++){var o=osc(X,dest,'square',650,t0,end,g*.4,cs[i]);o.frequency.value=0;shape(o.frequency)}}
+
+/* ---------- C: modeled on how the real thing makes its sound ---------- */
+var C_={
+ /* car horn: a steel disc slapped by an electromagnet (narrow buzzy pulse), ringing in a small plastic trumpet. Two horns, high and low */
+ car:function(X,t0){return cHorn(X,t0,[392,494],.3,TRIM.C.car)},
+ low:function(X,t0){return cHorn(X,t0,[262,330],.24,TRIM.C.low)},
+ /* air horn: compressed air vibrates a reed; long bell trumpets amplify it. Pitch climbs as pressure builds */
+ big:function(X,t0){var list=[[0,.8]],end=t0+endOf(list,.22),w=pulseWave(X.C,.3,1,60);
+  var c=chain(X,{drive:1.3,pre:.45,hp:90,peaks:[[520,2,6],[1050,2.5,5],[1700,3,3]],lp:2600,vol:.18*TRIM.C.big,wet:.22});blasts(c.env,t0,list,1,.09,.22);
+  [[175,0],[220,.015],[262,.03]].forEach(function(p){var f=p[0],o=osc(X,c.inp,w,f,t0,end,.5);scoop(o,f,t0+p[1],list,.8,.06,.95);wob(X,o.frequency,X.slow,f,.004,t0,end);wob(X,o.frequency,X.fast,f,.002,t0,end)});
+  var n=noise(X,c.inp,t0,end,1800,.8,.6);n.g.gain.setValueAtTime(.6,t0);n.g.gain.setTargetAtTime(.15,t0+.08,.08);return end-t0+.3},
+ train:function(X,t0){return cTrain(X,t0,TRAIN_SHORT,TRIM.C.train)}, xing:function(X,t0){return cTrain(X,t0,TRAIN_XING,TRIM.C.xing)},
+ /* electronic sirens: an amplifier drives a square wave into a horn loudspeaker; heard bouncing off buildings */
+ wail:function(X,t0,L){var end=t0+L+.2,c=cSirenChain(X,TRIM.C.wail,.12);blasts(c.env,t0,[[0,L-.05]],1,.06,.1);
+  cSiren(X,c.inp,t0,end,function(p){p.setValueAtTime(600,t0);if(L<2){p.linearRampToValueAtTime(1180,t0+.5);p.linearRampToValueAtTime(720,t0+L)}else{p.linearRampToValueAtTime(1300,t0+1.4);p.linearRampToValueAtTime(640,t0+L)}});return end-t0+.6},
+ yelp:function(X,t0,L){var end=t0+L+.2,c=cSirenChain(X,TRIM.C.yelp,.1);blasts(c.env,t0,[[0,L-.05]],1,.04,.08);
+  cSiren(X,c.inp,t0,end,function(p){var n=Math.round(L/.2);p.setValueAtTime(680,t0);for(var k=0;k<n;k++){var a=t0+k*.2;p.linearRampToValueAtTime(1350,a+.17);p.linearRampToValueAtTime(680,a+.2)}});return end-t0+.6},
+ /* mechanical siren: a motor spins a slotted rotor that chops air. Low growl of separate puffs at first, winds up, then coasts down slowly */
+ q:function(X,t0,L){var end=t0+L+.5,C=X.C,up=L<2?.6*L:.55*L;
+  var c=chain(X,{drive:1.5,pre:.6,hp:70,peaks:[[650,1.2,5],[1400,2,3]],lp:2400,vol:.16*TRIM.C.q,wet:.3});blasts(c.env,t0,[[0,L-.15]],1,.18,.45);
+  var spin=function(p,m){p.setValueAtTime(70*m,t0);p.setTargetAtTime(900*m,t0,up/2.4);p.setTargetAtTime(380*m,t0+up,L<2?.45:1)};
+  var w=pulseWave(C,.42,1.5,40),tone=C.createGain();tone.gain.value=.7;tone.connect(c.inp);
+  var o1=osc(X,tone,w,70,t0,end,1);spin(o1.frequency,1);wob(X,o1.frequency,X.slow,400,.006,t0,end);
+  var o2=osc(X,tone,'triangle',70,t0,end,.4,8);spin(o2.frequency,1);
+  /* air puffs: noise chopped by the rotor, loudest while it is still slow */
+  var am=C.createGain();am.gain.value=.5;var n=noise(X,am,t0,end,1200,.7,1);am.connect(c.inp);
+  var ch=osc(X,am.gain,'square',70,t0,end,.5);spin(ch.frequency,1);
+  n.g.gain.setValueAtTime(1.3,t0);n.g.gain.setTargetAtTime(.35,t0,up/2);spin(n.bp.frequency,6);
+  /* uneven rotor: slight flutter */
+  var fl=C.createGain();fl.gain.value=.15;var lfo=osc(X,fl,'sine',11,t0,end,1);fl.connect(tone.gain);return end-t0+.5}
+};
+function cHorn(X,t0,fs,len,trim){var list=[[0,len]],end=t0+endOf(list,.05),w=pulseWave(X.C,.14,.9,40);
+ var c=chain(X,{drive:2.2,pre:.4,hp:260,peaks:[[1300,4,8],[2450,5,7],[3500,6,4]],lp:5000,vol:.15*trim,wet:.1});blasts(c.env,t0,list,1,.025,.05);
+ fs.forEach(function(f,i){var o=osc(X,c.inp,w,f,t0,end,.55);scoop(o,f,t0+i*.006,list,.96,.008,.97);wob(X,o.frequency,X.fast,f,.003,t0,end);
+  /* disc rattle: faint half-pitch buzz */
+  var r=osc(X,c.inp,'square',f/2,t0,end,.05);scoop(r,f/2,t0,list,.96,.008,.97)});return end-t0+.3}
+/* K5LA-style five chime locomotive horn: each chime has its own reed and bell, they speak a moment apart, air hiss at start, echo across open land */
+function cTrain(X,t0,list,trim){t0+=.05;var end=t0+endOf(list,.4),C=X.C,w=pulseWave(C,.33,1.05,40);
+ var c=chain(X,{drive:1.4,pre:.3,hp:120,peaks:[[640,1.5,4],[1250,2,5],[2100,3,2]],lp:2100,vol:.075*trim,wet:.55,space:'field'});blasts(c.env,t0,list,1,.12,.4);
+ K5LA.forEach(function(f,i){var g=C.createGain();g.gain.value=0;g.connect(c.inp);var o=osc(X,g,w,f,t0,end,1);
+  for(var k=0;k<list.length;k++){var s=t0+list[k][0]+.012*i+.01*Math.random();g.gain.setTargetAtTime(.55,s,.03);g.gain.setTargetAtTime(0,t0+list[k][0]+list[k][1],.07)}
+  scoop(o,f,t0+.012*i,list,.9,.05+.012*i,.96);wob(X,o.frequency,X.slow,f,.004,t0,end);wob(X,o.frequency,X.fast,f,.0015,t0,end)});
+ var n=noise(X,c.inp,t0,end,2600,.9,0);for(var k=0;k<list.length;k++){var s=t0+list[k][0];n.g.gain.setValueAtTime(.5,s);n.g.gain.setTargetAtTime(.08,s+.04,.12);n.g.gain.setTargetAtTime(0,s+list[k][1],.05)}
+ return end-t0+1.2}
+function cSirenChain(X,trim,v){return chain(X,{drive:2.5,pre:.6,hp:480,peaks:[[800,1.5,5],[1750,2,7],[3000,3,3]],lp:3800,vol:v*trim,wet:.35})}
+function cSiren(X,dest,t0,end,shape){var o=osc(X,dest,'square',650,t0,end,.45);o.frequency.value=0;shape(o.frequency);wob(X,o.frequency,X.fast,900,.0015,t0,end)}
+
+/* ---------- Round 2 honks (D, E): simulate the horn itself, sample by sample ----------
+   A car horn doesn't play a tuned note. An electromagnet pulls a steel disc until the disc opens its own switch; the
+   disc springs back, the switch closes, and again, hundreds of times a second. The disc slaps the magnet's pole each
+   time, which makes the rasp, and the pitch comes out of that, a little unsteady. A trumpet in front colors it.
+   Let go and the disc rings down by itself. Truck air horns work the same way with air pushing a diaphragm. */
+function hornSim(sr,p){
+ var n=Math.round(sr*(p.dur+p.ring)),out=new Float32Array(n),w=2*Math.PI*p.f,k=w*w,c=2*p.zeta*w,dt=1/sr;
+ var cyc=0,x=0,v=0,closed=true,I=0,vp=0,drift=0,dv=0,on=Math.round(sr*p.dur),tau=p.tau,sq=0,sn=0;
+ var D=Math.max(2,Math.round(sr/(p.tube||p.f))),line=new Float32Array(D),li=0,lpz=0;
+ for(var i=0;i<n;i++){
+  dv+=(Math.random()*2-1)*.0015-dv*.003;drift+=dv*.01;drift*=.999;
+  var xo=p.xo*(1+drift*p.jit);
+  if(closed&&x>xo+p.hyst){closed=false;if(i>sr*.15&&i<on)cyc++}else if(!closed&&x<xo-p.hyst)closed=true;
+  var pw=i<on?Math.min(1,i/sr/p.atk):0;
+  I+=((closed?pw:0)-I)*dt/tau;
+  var a=p.drive*k*I-k*x-(i<on?c:c*p.relDamp)*v;
+  v+=a*dt;x+=v*dt;
+  if(x>1){x=1;v=-p.bounce*v}
+  var acc=v-vp;vp=v;
+  lpz+=p.tlp*(line[li]-lpz);var y=acc+p.fb*lpz;line[li]=y;li=(li+1)%D;out[i]=y;
+  if(i>on*.3&&i<on){sq+=y*y;sn++}}
+ var r=Math.sqrt(sq/Math.max(sn,1))||1;for(i=0;i<n;i++)out[i]*=.15/r;out.hz=cyc/Math.max(p.dur-.15,.01);return out}
+var CARP={zeta:.02,relDamp:2.5,xo:.4,hyst:.05,drive:1.6,bounce:.3,atk:.008,jit:1,tau:.0005,fb:.5,tlp:.5};
+var AIRP={zeta:.015,relDamp:1.5,xo:.35,hyst:.06,drive:1.8,bounce:.15,atk:.07,jit:2,tau:.0012,fb:.75,tlp:.35};
+function ext(a,b){var o={},k;for(k in a)o[k]=a[k];for(k in b)o[k]=b[k];return o}
+/* find the spring setting that makes the horn buzz at the pitch we want (done once per horn) */
+var TUNED={};
+function tuned(base,hz){var key=base.id+hz;if(TUNED[key])return TUNED[key];var f=hz*.6;
+ for(var it=0;it<5;it++){var m=hornSim(22050,ext(base,{f:f,tube:hz,dur:.45,ring:0})).hz;if(m>0)f*=hz/m}return TUNED[key]=f}
+function hornBuf(C,base,hz,len,ring){var d=hornSim(C.sampleRate,ext(base,{f:tuned(base,hz),tube:hz*(1+(Math.random()-.5)*.02),dur:len,ring:ring})),
+ b=C.createBuffer(1,d.length,C.sampleRate);b.getChannelData(0).set(d);return b}
+function bufAt(X,dest,b,t0,g){var s=X.C.createBufferSource();s.buffer=b;var gg=X.C.createGain();gg.gain.value=g;s.connect(gg);gg.connect(dest);s.start(t0)}
+/* close = standing next to the car; far = how it sounds from inside your own car, down the street */
+function honkChain(X,far,vol){var c=chain(X,far?{hp:220,peaks:[[1700,1.4,3],[2700,2,2]],lp:2400,vol:vol,wet:.45}:{hp:300,peaks:[[1900,1.3,5],[2900,2,4]],lp:5500,vol:vol,wet:.12});
+ c.env.setValueAtTime(1,X.C.currentTime);return c}
+function dCar(X,t0,far,list,hz,trim){var c=honkChain(X,far,.5*trim),end=0;
+ for(var i=0;i<list.length;i++)for(var h=0;h<hz.length;h++){bufAt(X,c.inp,hornBuf(X.C,CARP,hz[h],list[i][1],.15),t0+list[i][0]+h*.004*Math.random(),1/hz.length);end=Math.max(end,list[i][0]+list[i][1])}
+ return end+(far?.9:.4)}
+function dBig(X,t0,far,trim){var c=honkChain(X,far,.45*trim),L=.8;
+ [150,189,231].forEach(function(hz,i){bufAt(X,c.inp,hornBuf(X.C,AIRP,hz,L,.25),t0+i*.012,.4)});
+ var n=noise(X,c.inp,t0,t0+L+.3,2200,.8,0);n.g.gain.setValueAtTime(0,t0);n.g.gain.linearRampToValueAtTime(.05,t0+.03);n.g.gain.setTargetAtTime(.015,t0+.05,.08);n.g.gain.setTargetAtTime(0,t0+L,.05);
+ return L+(far?1:.5)}
+var HONK=[[0,.32]],HONK2=[[0,.16],[.26,.3]];
+var D_={car:function(X,t0){return dCar(X,t0,false,HONK,[410,510],TRIM.D.car)},car2:function(X,t0){return dCar(X,t0,false,HONK2,[410,510],TRIM.D.car2)},
+ low:function(X,t0){return dCar(X,t0,false,[[0,.26]],[355],TRIM.D.low)},big:function(X,t0){return dBig(X,t0,false,TRIM.D.big)}};
+var E_={car:function(X,t0){return dCar(X,t0,true,HONK,[410,510],TRIM.E.car)},car2:function(X,t0){return dCar(X,t0,true,HONK2,[410,510],TRIM.E.car2)},
+ low:function(X,t0){return dCar(X,t0,true,[[0,.26]],[355],TRIM.E.low)},big:function(X,t0){return dBig(X,t0,true,TRIM.E.big)}};
+A.car2=function(X,t0){aHorn(X,t0,false);aHorn(X,t0+.26,false);return .8};
+
+/* ---------- Round 3: variations on E (Denny: "E is closer") ---------- */
+CARP.id='c';AIRP.id='a';
+var CARSOFT=ext(CARP,{id:'cs',bounce:.12,drive:1.35}),AIRSOFT=ext(AIRP,{id:'as',bounce:.06,drive:1.5});
+var CH={far:{hp:220,peaks:[[1700,1.4,3],[2700,2,2]],lp:2400,wet:.45},muff:{hp:160,peaks:[[1100,1.2,3]],lp:1400,wet:.6}};
+function pChain(X,ch,vol){var c=chain(X,ext(CH[ch],{vol:vol}));c.env.setValueAtTime(1,X.C.currentTime);return c}
+function pCar(X,t0,ch,base,list,hz,trim){var c=pChain(X,ch,.5*trim),end=0;
+ for(var i=0;i<list.length;i++)for(var h=0;h<hz.length;h++){bufAt(X,c.inp,hornBuf(X.C,base,hz[h],list[i][1],.15),t0+list[i][0]+h*.004*Math.random(),1/hz.length);end=Math.max(end,list[i][0]+list[i][1])}
+ return end+1}
+function pBig(X,t0,ch,base,hz,trim){var c=pChain(X,ch,.45*trim),L=.8,g=1.2/hz.length;
+ hz.forEach(function(f,i){bufAt(X,c.inp,hornBuf(X.C,base,f,L,.25),t0+i*.012,g)});
+ var n=noise(X,c.inp,t0,t0+L+.3,2200,.8,0);n.g.gain.setValueAtTime(0,t0);n.g.gain.linearRampToValueAtTime(.05,t0+.03);n.g.gain.setTargetAtTime(.015,t0+.05,.08);n.g.gain.setTargetAtTime(0,t0+L,.05);
+ return L+1}
+function r3(ch,car,low,air,carHz,lowHz,bigHz,key){return {
+ car:function(X,t0){return pCar(X,t0,ch,car,HONK,carHz,TRIM[key].car)},car2:function(X,t0){return pCar(X,t0,ch,car,HONK2,carHz,TRIM[key].car2)},
+ low:function(X,t0){return pCar(X,t0,ch,low,[[0,.26]],lowHz,TRIM[key].low)},big:function(X,t0){return pBig(X,t0,ch,air,bigHz,TRIM[key].big)}}}
+/* F: same horn, farther and through closed windows. G: gentler horns, less rasp, a bit lower. H: one horn instead of a pair */
+var F_=r3('muff',CARP,CARP,AIRP,[410,510],[355],[150,189,231],'F');
+var G_=r3('far',CARSOFT,CARSOFT,AIRSOFT,[370,460],[330],[140,176,215],'G');
+var H_=r3('far',CARP,CARP,AIRP,[470],[380],[165,208],'H');
+var OPT={A:A,B:B,C:C_,D:D_,E:E_,F:F_,G:G_,H:H_};
+/* play one sound into a rig; returns its length in seconds */
+function render(X,opt,key,t0,long){var L=long?3:1;return OPT[opt][key](X,t0,L)||1.2}
+
+/* ---------- live playback (iPhone/iPad friendly) ---------- */
+var LIVE=null,unlocked=false;
+function silentWav(){/* 0.5 s of silence; looping it in an <audio> tag makes old iPhones play Web Audio with the silent switch on */
+ var n=4000,sr=8000,b=new Uint8Array(44+n),v=new DataView(b.buffer),s=function(o,t){for(var i=0;i<t.length;i++)b[o+i]=t.charCodeAt(i)};
+ s(0,'RIFF');v.setUint32(4,36+n,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr,true);v.setUint16(32,1,true);v.setUint16(34,8,true);s(36,'data');v.setUint32(40,n,true);
+ for(var i=0;i<n;i++)b[44+i]=128;var str='';for(var j=0;j<b.length;j++)str+=String.fromCharCode(b[j]);return 'data:audio/wav;base64,'+btoa(str)}
+function live(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ if(!LIVE||LIVE.C.state==='closed'){var AC=window.AudioContext||window.webkitAudioContext;LIVE=rig(new AC());setVol()}
+ if(LIVE.C.state!=='running'){try{var p=LIVE.C.resume();if(p&&p.catch)p.catch(function(){})}catch(e){}}
+ if(!unlocked){unlocked=true;try{var b=LIVE.C.createBuffer(1,1,22050),s=LIVE.C.createBufferSource();s.buffer=b;s.connect(LIVE.C.destination);s.start(0)}catch(e){}
+  if(!navigator.audioSession){try{var a=document.createElement('audio');a.setAttribute('x-webkit-airplay','deny');a.loop=true;a.src=silentWav();a.volume=.01;var pp=a.play();if(pp&&pp.catch)pp.catch(function(){})}catch(e){}}}
+ return LIVE}
+function setVol(){if(!LIVE)return;var v=$('vol').value/100;LIVE.vol.gain.value=v*v*1.4}
+var playing=[];
+function stopAll(){if(!LIVE)return;var t=LIVE.C.currentTime;LIVE.out.gain.cancelScheduledValues(t);LIVE.out.gain.setValueAtTime(LIVE.out.gain.value,t);LIVE.out.gain.linearRampToValueAtTime(0,t+.05);
+ var old=LIVE.out;LIVE.out=LIVE.C.createGain();LIVE.out.connect(LIVE.vol);LIVE.street.disconnect();LIVE.field.disconnect();LIVE.room.disconnect();
+ /* fresh echo units so old tails stop too */
+ var C=LIVE.C;['street','field','room'].forEach(function(k){var b=LIVE[k].buffer;LIVE[k]=C.createConvolver();LIVE[k].buffer=b;LIVE[k].connect(LIVE.out)});
+ setTimeout(function(){try{old.disconnect()}catch(e){}},200)}
+function play(opt,key){var X=live();stopAll();var t=X.C.currentTime+.06;try{render(X,opt,key,t,$('long').checked)}catch(e){console.error(e)}}
+function playAll(key,opts){var X=live();stopAll();var t=X.C.currentTime+.06,lg=$('long').checked;
+ opts.forEach(function(o){var d;try{d=render(X,o,key,t,lg)}catch(e){console.error(e);d=1}t+=d+.5})}
+function $(id){return document.getElementById(id)}
+function table(id,rows,opts){var tb=$(id);rows.forEach(function(s){var tr=document.createElement('tr'),h='<td>'+s[1]+'<small>'+s[2]+'</small></td><td class="c3">';
+ opts.forEach(function(o){h+='<button class="'+o.toLowerCase()+'">'+o+'</button> '});h+='<button class="all">'+opts.join(' ')+'</button></td>';tr.innerHTML=h;
+ var bs=tr.getElementsByTagName('button');opts.forEach(function(o,i){bs[i].onclick=function(){play(o,s[0])}});bs[opts.length].onclick=function(){playAll(s[0],opts)};tb.appendChild(tr)})}
+table('t3',SOUNDS2,['E','F','G','H']);table('t2',SOUNDS2,['A','D','E']);table('t',SOUNDS,['A','B','C']);
+
+/* ---------- Round 4: real recordings (files in sounds/) ---------- */
+var REAL=[
+ ['Car horn','four different cars',[['car-horn-1'],['car-horn-2'],['car-horn-3'],['car-horn-4']]],
+ ['Honk honk','a car, then a small air horn',[['car-honk-honk'],['air-honk-honk']]],
+ ['Big air horn','truck, bus, bus three times',[['truck-horn'],['bus-horn'],['bus-horns']]],
+ ['Tractor horn','small air horn, or car #4 played lower',[['pneumatic-horn'],['car-horn-4',.8]]],
+ ['Train horn','K5LA horn: "honk hoooonk", or the whole crossing',[['train-horn',1,0],['train-crossing',1,0]]],
+ ['Police siren','wail, or real Washington DC police cars heard from a window',[['siren-wail'],['siren-dc-street']]],
+ ['Ambulance siren','yelp',[['siren-yelp']]],
+ ['Fire truck siren','spinning motor siren: winds up, coasts down',[['siren-motor']]]
+];
+var RB={},RLOAD={};
+function rload(X,name,cb){if(RB[name]){cb(RB[name]);return}if(RLOAD[name]){RLOAD[name].push(cb);return}RLOAD[name]=[cb];
+ var x=new XMLHttpRequest();x.open('GET','sounds/'+name+'.mp3',true);x.responseType='arraybuffer';
+ var done=function(b){var l=RLOAD[name];if(!l)return;delete RLOAD[name];if(b)RB[name]=b;l.forEach(function(f){f(b)})};
+ x.onload=function(){try{var p=X.C.decodeAudioData(x.response,done,function(){done(null)});if(p&&p.catch)p.catch(function(){})}catch(e){done(null)}};x.onerror=function(){done(null)};x.send()}
+/* sirens play 2.5 s (with a fade) unless "Longer sirens" is on */
+function rplay(spec){var X=live();stopAll();var name=spec[0],rate=spec[1]||1,limit=(/^siren/.test(name)&&!$('long').checked)?2.5:0;
+ rload(X,name,function(b){if(!b)return;var C=X.C,t=C.currentTime+.03,s=C.createBufferSource(),g=C.createGain();s.buffer=b;s.playbackRate.value=rate;s.connect(g);g.connect(X.out);
+  if(limit&&b.duration>limit+.3){g.gain.setValueAtTime(1,t+limit-.5);g.gain.linearRampToValueAtTime(0,t+limit);s.start(t);s.stop(t+limit+.05)}else s.start(t)})}
+(function(){var tb=$('t4');REAL.forEach(function(r){var tr=document.createElement('tr'),h='<td>'+r[0]+'<small>'+r[1]+'</small></td><td class="c3">';
+ r[2].forEach(function(sp,i){h+='<button class="r">'+(r[2].length>1?(i+1):'Play')+'</button> '});tr.innerHTML=h+'</td>';
+ var bs=tr.getElementsByTagName('button');r[2].forEach(function(sp,i){bs[i].onclick=function(){rplay(sp)}});tb.appendChild(tr)})})();
+$('vol').oninput=setVol;$('stop').onclick=stopAll;
+/* for testing and for making sound files: render one sound offline, returns a Promise of the AudioBuffer */
+window.renderOffline=function(opt,key,long){var sr=44100,len=long?8:7,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,C=new OC(2,sr*len,sr),X=rig(C);X.vol.gain.value=.49*1.4;
+ var d=render(X,opt,key,.05,long);return C.startRendering().then(function(b){b._len=d+.05;return b})};
+</script>
+</body></html>
