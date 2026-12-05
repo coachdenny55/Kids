@@ -10,7 +10,7 @@ p.lead{color:#555;margin:0 0 16px;line-height:1.45}
 .opts{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 18px}
 .opt{background:#fff;border-radius:14px;padding:10px 14px;line-height:1.4;font-size:15px}
 .opt b{display:inline-block;min-width:24px;height:24px;line-height:24px;text-align:center;border-radius:12px;color:#fff;margin-right:6px;font-size:14px}
-.ka{background:#8e8e93}.kb{background:#4f7cac}.kc{background:#c0793a}
+.ka{background:#8e8e93}.kd{background:#5a8a5e}.ke{background:#7a5f9a}h2{font-size:19px;margin:28px 0 6px}.kb{background:#4f7cac}.kc{background:#c0793a}
 .bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:#fff;border-radius:14px;padding:10px 14px;margin:0 0 14px;font-size:15px}
 .bar input[type=range]{width:140px}
 table{width:100%;border-collapse:separate;border-spacing:0 8px}
@@ -20,29 +20,38 @@ td:last-child{border-radius:0 14px 14px 0}
 td small{display:block;color:#777;font-size:12px;margin-top:2px}
 button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 0;width:54px;color:#fff;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button:active{transform:scale(.95)}
-button.a{background:#8e8e93}button.b{background:#4f7cac}button.c{background:#c0793a}
+button.a{background:#8e8e93}button.d{background:#5a8a5e}button.e{background:#7a5f9a}button.b{background:#4f7cac}button.c{background:#c0793a}
 button.all{background:#e8e4dc;color:#444;width:62px;font-size:13px}
 button.stop{background:#444;width:auto;padding:10px 16px}
 .c3{white-space:nowrap;text-align:right}
 #note{color:#777;font-size:13px;margin-top:14px;line-height:1.4}
 </style></head><body><main>
 <h1>Road Trip horn options</h1>
-<p class="lead">Tap a letter to hear that version. <b>A</b> is what Road Trip plays today. "A B C" plays all three in a row so you can compare. Nothing here changes the app.</p>
+<p class="lead">Round 2: new honks. You liked C's train horn and police siren, and A's honks over B and C, but they still sounded like notes being played. D and E don't play notes at all: they simulate the horn itself, a steel disc buzzing against a magnet (an air diaphragm for the big rig), so the pitch and rasp come out of the mechanism. Tap a letter to hear it; the last button in each row plays them in a row. Nothing here changes the app.</p>
 <div class="opts">
- <div class="opt"><b class="ka">A</b>Today's sound: plain buzzy tones, same as the app now.</div>
- <div class="opt"><b class="kb">B</b>Richer: several slightly out-of-tune voices per note, a soft "air arriving" start, gentle wobble, a hint of grit and a little echo.</div>
- <div class="opt"><b class="kc">C</b>Most realistic: modeled on how each horn makes its sound (buzzing metal disc for cars, air reeds and a bell for trucks and trains, a speaker horn for electronic sirens, a spinning rotor for the fire truck), heard outside with street and open-air echo.</div>
+ <div class="opt"><b class="ka">A</b>Today's honks, for comparison.</div>
+ <div class="opt"><b class="kd">D</b>Simulated horn, heard up close, like standing next to the car.</div>
+ <div class="opt"><b class="ke">E</b>The same horn heard from down the street, the way you'd hear another car's horn from inside yours.</div>
 </div>
 <div class="bar">
  <label>Volume <input type="range" id="vol" min="0" max="100" value="70"></label>
  <label><input type="checkbox" id="long"> Longer sirens (3 sec instead of the app's 1 sec)</label>
  <button class="stop" id="stop">Stop</button>
 </div>
+<table id="t2"></table>
+<h2>Round 1</h2>
+<p class="lead">Your picks so far: <b>C</b> for the train horn and the police siren.</p>
+<div class="opts">
+ <div class="opt"><b class="ka">A</b>Today's sound: plain buzzy tones, same as the app now.</div>
+ <div class="opt"><b class="kb">B</b>Richer: several slightly out-of-tune voices per note, a soft "air arriving" start, gentle wobble, a hint of grit and a little echo.</div>
+ <div class="opt"><b class="kc">C</b>Modeled on how each horn makes its sound, heard outside with street and open-air echo.</div>
+</div>
 <table id="t"></table>
 <p id="note">On iPhone or iPad, turn the volume up with the side buttons. Sound should play even with the silent switch on. If you hear nothing, tap a button a second time.</p>
 </main>
 <script>
 "use strict";
+var SOUNDS2=[['car','Car horn','one honk'],['car2','Car horn, twice','honk honk'],['big','Big air horn','bus, semi, dump truck, garbage truck'],['low','Tractor horn','one lower horn']];
 var SOUNDS=[
  ['car','Car horn','cars, vans, pickups'],
  ['big','Big air horn','bus, semi, dump truck, garbage truck'],
@@ -54,7 +63,7 @@ var SOUNDS=[
  ['q','Fire truck siren','spinning siren: growls, winds up, coasts down']
 ];
 /* loudness trims so B and C play about as loud as A (measured by rendering every sound offline) */
-var TRIM={"B":{"car":1.22,"big":1.24,"low":1.15,"train":1.45,"xing":1.45,"wail":0.67,"yelp":0.63,"q":0.52},"C":{"car":3.2,"big":3.39,"low":3.35,"train":2.51,"xing":2.48,"wail":0.35,"yelp":0.36,"q":0.44}};
+var TRIM={"D":{"car":1.43,"car2":1.43,"low":1.04,"big":2.14},"E":{"car":2.16,"car2":2.16,"low":1.6,"big":2.82},"B":{"car":1.22,"big":1.24,"low":1.15,"train":1.45,"xing":1.45,"wail":0.67,"yelp":0.63,"q":0.52},"C":{"car":3.2,"big":3.39,"low":3.35,"train":2.51,"xing":2.48,"wail":0.35,"yelp":0.36,"q":0.44}};
 
 /* ---------- shared building blocks ---------- */
 function noiseBuf(C){var n=C.sampleRate*3,b=C.createBuffer(1,n,C.sampleRate),d=b.getChannelData(0);for(var i=0;i<n;i++)d[i]=Math.random()*2-1;return b}
@@ -208,7 +217,56 @@ function cTrain(X,t0,list,trim){t0+=.05;var end=t0+endOf(list,.4),C=X.C,w=pulseW
 function cSirenChain(X,trim,v){return chain(X,{drive:2.5,pre:.6,hp:480,peaks:[[800,1.5,5],[1750,2,7],[3000,3,3]],lp:3800,vol:v*trim,wet:.35})}
 function cSiren(X,dest,t0,end,shape){var o=osc(X,dest,'square',650,t0,end,.45);o.frequency.value=0;shape(o.frequency);wob(X,o.frequency,X.fast,900,.0015,t0,end)}
 
-var OPT={A:A,B:B,C:C_};
+/* ---------- Round 2 honks (D, E): simulate the horn itself, sample by sample ----------
+   A car horn doesn't play a tuned note. An electromagnet pulls a steel disc until the disc opens its own switch; the
+   disc springs back, the switch closes, and again, hundreds of times a second. The disc slaps the magnet's pole each
+   time, which makes the rasp, and the pitch comes out of that, a little unsteady. A trumpet in front colors it.
+   Let go and the disc rings down by itself. Truck air horns work the same way with air pushing a diaphragm. */
+function hornSim(sr,p){
+ var n=Math.round(sr*(p.dur+p.ring)),out=new Float32Array(n),w=2*Math.PI*p.f,k=w*w,c=2*p.zeta*w,dt=1/sr;
+ var cyc=0,x=0,v=0,closed=true,I=0,vp=0,drift=0,dv=0,on=Math.round(sr*p.dur),tau=p.tau,sq=0,sn=0;
+ var D=Math.max(2,Math.round(sr/(p.tube||p.f))),line=new Float32Array(D),li=0,lpz=0;
+ for(var i=0;i<n;i++){
+  dv+=(Math.random()*2-1)*.0015-dv*.003;drift+=dv*.01;drift*=.999;
+  var xo=p.xo*(1+drift*p.jit);
+  if(closed&&x>xo+p.hyst){closed=false;if(i>sr*.15&&i<on)cyc++}else if(!closed&&x<xo-p.hyst)closed=true;
+  var pw=i<on?Math.min(1,i/sr/p.atk):0;
+  I+=((closed?pw:0)-I)*dt/tau;
+  var a=p.drive*k*I-k*x-(i<on?c:c*p.relDamp)*v;
+  v+=a*dt;x+=v*dt;
+  if(x>1){x=1;v=-p.bounce*v}
+  var acc=v-vp;vp=v;
+  lpz+=p.tlp*(line[li]-lpz);var y=acc+p.fb*lpz;line[li]=y;li=(li+1)%D;out[i]=y;
+  if(i>on*.3&&i<on){sq+=y*y;sn++}}
+ var r=Math.sqrt(sq/Math.max(sn,1))||1;for(i=0;i<n;i++)out[i]*=.15/r;out.hz=cyc/Math.max(p.dur-.15,.01);return out}
+var CARP={zeta:.02,relDamp:2.5,xo:.4,hyst:.05,drive:1.6,bounce:.3,atk:.008,jit:1,tau:.0005,fb:.5,tlp:.5};
+var AIRP={zeta:.015,relDamp:1.5,xo:.35,hyst:.06,drive:1.8,bounce:.15,atk:.07,jit:2,tau:.0012,fb:.75,tlp:.35};
+function ext(a,b){var o={},k;for(k in a)o[k]=a[k];for(k in b)o[k]=b[k];return o}
+/* find the spring setting that makes the horn buzz at the pitch we want (done once per horn) */
+var TUNED={};
+function tuned(base,hz){var key=(base===CARP?'c':'a')+hz;if(TUNED[key])return TUNED[key];var f=hz*.6;
+ for(var it=0;it<5;it++){var m=hornSim(22050,ext(base,{f:f,tube:hz,dur:.45,ring:0})).hz;if(m>0)f*=hz/m}return TUNED[key]=f}
+function hornBuf(C,base,hz,len,ring){var d=hornSim(C.sampleRate,ext(base,{f:tuned(base,hz),tube:hz*(1+(Math.random()-.5)*.02),dur:len,ring:ring})),
+ b=C.createBuffer(1,d.length,C.sampleRate);b.getChannelData(0).set(d);return b}
+function bufAt(X,dest,b,t0,g){var s=X.C.createBufferSource();s.buffer=b;var gg=X.C.createGain();gg.gain.value=g;s.connect(gg);gg.connect(dest);s.start(t0)}
+/* close = standing next to the car; far = how it sounds from inside your own car, down the street */
+function honkChain(X,far,vol){var c=chain(X,far?{hp:220,peaks:[[1700,1.4,3],[2700,2,2]],lp:2400,vol:vol,wet:.45}:{hp:300,peaks:[[1900,1.3,5],[2900,2,4]],lp:5500,vol:vol,wet:.12});
+ c.env.setValueAtTime(1,X.C.currentTime);return c}
+function dCar(X,t0,far,list,hz,trim){var c=honkChain(X,far,.5*trim),end=0;
+ for(var i=0;i<list.length;i++)for(var h=0;h<hz.length;h++){bufAt(X,c.inp,hornBuf(X.C,CARP,hz[h],list[i][1],.15),t0+list[i][0]+h*.004*Math.random(),1/hz.length);end=Math.max(end,list[i][0]+list[i][1])}
+ return end+(far?.9:.4)}
+function dBig(X,t0,far,trim){var c=honkChain(X,far,.45*trim),L=.8;
+ [150,189,231].forEach(function(hz,i){bufAt(X,c.inp,hornBuf(X.C,AIRP,hz,L,.25),t0+i*.012,.4)});
+ var n=noise(X,c.inp,t0,t0+L+.3,2200,.8,0);n.g.gain.setValueAtTime(0,t0);n.g.gain.linearRampToValueAtTime(.05,t0+.03);n.g.gain.setTargetAtTime(.015,t0+.05,.08);n.g.gain.setTargetAtTime(0,t0+L,.05);
+ return L+(far?1:.5)}
+var HONK=[[0,.32]],HONK2=[[0,.16],[.26,.3]];
+var D_={car:function(X,t0){return dCar(X,t0,false,HONK,[410,510],TRIM.D.car)},car2:function(X,t0){return dCar(X,t0,false,HONK2,[410,510],TRIM.D.car2)},
+ low:function(X,t0){return dCar(X,t0,false,[[0,.26]],[355],TRIM.D.low)},big:function(X,t0){return dBig(X,t0,false,TRIM.D.big)}};
+var E_={car:function(X,t0){return dCar(X,t0,true,HONK,[410,510],TRIM.E.car)},car2:function(X,t0){return dCar(X,t0,true,HONK2,[410,510],TRIM.E.car2)},
+ low:function(X,t0){return dCar(X,t0,true,[[0,.26]],[355],TRIM.E.low)},big:function(X,t0){return dBig(X,t0,true,TRIM.E.big)}};
+A.car2=function(X,t0){aHorn(X,t0,false);aHorn(X,t0+.26,false);return .8};
+
+var OPT={A:A,B:B,C:C_,D:D_,E:E_};
 /* play one sound into a rig; returns its length in seconds */
 function render(X,opt,key,t0,long){var L=long?3:1;return OPT[opt][key](X,t0,L)||1.2}
 
@@ -232,12 +290,13 @@ function stopAll(){if(!LIVE)return;var t=LIVE.C.currentTime;LIVE.out.gain.cancel
  var C=LIVE.C;['street','field','room'].forEach(function(k){var b=LIVE[k].buffer;LIVE[k]=C.createConvolver();LIVE[k].buffer=b;LIVE[k].connect(LIVE.out)});
  setTimeout(function(){try{old.disconnect()}catch(e){}},200)}
 function play(opt,key){var X=live();stopAll();var t=X.C.currentTime+.06;try{render(X,opt,key,t,$('long').checked)}catch(e){console.error(e)}}
-function playAll(key){var X=live();stopAll();var t=X.C.currentTime+.06,lg=$('long').checked;
- ['A','B','C'].forEach(function(o){var d;try{d=render(X,o,key,t,lg)}catch(e){console.error(e);d=1}t+=d+.5})}
+function playAll(key,opts){var X=live();stopAll();var t=X.C.currentTime+.06,lg=$('long').checked;
+ opts.forEach(function(o){var d;try{d=render(X,o,key,t,lg)}catch(e){console.error(e);d=1}t+=d+.5})}
 function $(id){return document.getElementById(id)}
-var tb=$('t');SOUNDS.forEach(function(s){var tr=document.createElement('tr');
- tr.innerHTML='<td>'+s[1]+'<small>'+s[2]+'</small></td><td class="c3"><button class="a">A</button> <button class="b">B</button> <button class="c">C</button> <button class="all">A B C</button></td>';
- var bs=tr.getElementsByTagName('button');bs[0].onclick=function(){play('A',s[0])};bs[1].onclick=function(){play('B',s[0])};bs[2].onclick=function(){play('C',s[0])};bs[3].onclick=function(){playAll(s[0])};tb.appendChild(tr)});
+function table(id,rows,opts){var tb=$(id);rows.forEach(function(s){var tr=document.createElement('tr'),h='<td>'+s[1]+'<small>'+s[2]+'</small></td><td class="c3">';
+ opts.forEach(function(o){h+='<button class="'+o.toLowerCase()+'">'+o+'</button> '});h+='<button class="all">'+opts.join(' ')+'</button></td>';tr.innerHTML=h;
+ var bs=tr.getElementsByTagName('button');opts.forEach(function(o,i){bs[i].onclick=function(){play(o,s[0])}});bs[opts.length].onclick=function(){playAll(s[0],opts)};tb.appendChild(tr)})}
+table('t2',SOUNDS2,['A','D','E']);table('t',SOUNDS,['A','B','C']);
 $('vol').oninput=setVol;$('stop').onclick=stopAll;
 /* for testing and for making sound files: render one sound offline, returns a Promise of the AudioBuffer */
 window.renderOffline=function(opt,key,long){var sr=44100,len=long?8:7,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,C=new OC(2,sr*len,sr),X=rig(C);X.vol.gain.value=.49*1.4;
