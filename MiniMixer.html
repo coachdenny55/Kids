@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mini Mixer">
+<title>Mini Mixer</title>
+<!--
+  Mini Mixer: a calm little keyboard. Pick an instrument, play, and see each
+  note's letter and where it sits on a treble staff.
+  - Two kinds of keys (grown-up menu): real piano keys, or big color keys that
+    only hold the notes of the chosen scale, so every note sounds good together.
+  - Every sound is made on the iPad with Web Audio (no recordings, works offline).
+  - Music symbols (treble clef, sharp, flat) are outlines from the Bravura font,
+    SIL Open Font License 1.1, (c) Steinberg Media Technologies GmbH.
+  Test helpers: ?menu  ?mode=piano|simple  ?scale=major|penta|minor  ?root=C|D|E|F|G|A|Bb
+  ?inst=piano|bells|flute|guitar|accordion|soft  ?demo (plays a short tune, silently)
+  and window.MM.press(midi) / MM.release(midi).
+-->
+<style>
+html,body{margin:0;height:100%;background:#f1ebe0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:-apple-system,system-ui,sans-serif;color:#3d3a36}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-sizing:border-box;gap:10px}
+#staffBox{flex:1 1 auto;min-height:0;position:relative;background:#fbf8f2;border-radius:22px;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+#staff{position:absolute;inset:0;width:100%;height:100%;display:block}
+#inst{flex:0 0 auto;display:flex;justify-content:center;gap:min(12px,2vw);padding-top:4px}
+#inst button{--d:min(62px,13.5vw);width:var(--d);height:var(--d);border-radius:50%;border:0;background:rgba(255,255,255,.45);font-size:calc(var(--d)*.52);line-height:var(--d);padding:0;opacity:.6;transition:opacity .3s,background .3s,box-shadow .3s;-webkit-tap-highlight-color:transparent}
+#inst button.sel{opacity:1;background:#fffdf8;box-shadow:0 0 0 4px #d9cbb4}
+#kb{flex:0 0 auto;position:relative}
+.key{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;-webkit-tap-highlight-color:transparent;transition:background .25s,transform .12s}
+.white{background:#fffdf8;border:1px solid #d8cfc1;border-radius:0 0 12px 12px;top:0;bottom:0;z-index:1}
+.black{background:#45434a;border-radius:0 0 8px 8px;top:0;z-index:2;color:#e8e4dc}
+.key .lab{font-weight:700;pointer-events:none;padding-bottom:10px;opacity:.75}
+.key .dot{width:12px;height:12px;border-radius:50%;margin-bottom:8px;pointer-events:none;opacity:.9}
+.white.down{transform:translateY(2px)}
+.black.down{transform:translateY(1px)}
+.simple{top:0;bottom:0;border-radius:20px;z-index:1}
+.simple .lab{font-size:32px;padding-bottom:16px;opacity:.85}
+.simple.down{transform:translateY(3px) scale(.985)}
+#gear{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
+#gear.dim{opacity:.4}
+#gear svg{width:36px;height:36px;display:block}
+#ring{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:56px;height:56px;border-radius:50%;border:5px solid #fff;opacity:0;transform:scale(.6);z-index:6;pointer-events:none;box-sizing:border-box}
+#ring.on{opacity:.9;transform:scale(1.3);transition:transform 1s linear,opacity .2s}
+#menu{position:fixed;inset:0;background:rgba(15,20,30,.72);display:none;z-index:10;padding:16px;box-sizing:border-box;overflow:auto}
+#menu.open{display:flex}
+.panel{margin:auto;background:#fff;border-radius:26px;padding:22px 26px;max-width:560px;width:100%;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#667}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.grid button{font-size:13px;padding:8px 2px;border-radius:16px;border:3px solid #dde;background:#f4f6fa;color:#223;font-weight:600}
+.grid button span{display:block;font-size:24px;margin-bottom:2px}
+.grid button.sel{border-color:#2a7de1;background:#e4f0ff}
+.grid.notes button{font-size:22px;padding:10px 2px}
+#hub{margin-top:10px;width:100%;font-size:17px;padding:12px;border:3px solid #dde;border-radius:18px;background:#f4f6fa;color:#223;font-weight:600}
+#go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
+.tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
+</style>
+<script src="hub.js"></script></head><body>
+<div id="app">
+  <div id="staffBox"><canvas id="staff"></canvas></div>
+  <div id="inst"></div>
+  <div id="kb"></div>
+</div>
+<div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
+<div id="menu"><div class="panel">
+<h1>Mini Mixer &#127929;</h1>
+<h2>Keys</h2><div class="grid" id="modeGrid"></div>
+<h2>Scale</h2><div class="grid" id="scaleGrid"></div>
+<h2>Starting note</h2><div class="grid notes" id="rootGrid"></div>
+<h2>Letters on the keys</h2><div class="grid" id="labGrid"></div>
+<button id="go">Back to playing</button>
+<button id="hub" data-hub-exit>Hold for all apps</button>
+<div class="tip">Piano keys are a real keyboard, two octaves from middle C on an iPad (one octave on a phone). Keys of the chosen scale get a small colored dot. Color keys hold only the notes of the chosen scale, so any key sounds good with any other; Pentatonic is the gentlest. Each note shows its letter and its place on the treble staff, and each letter keeps the same color everywhere. Sliding a finger along the keys plays each one. The instruments above the keys can be changed by the child. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
+</div></div>
+<script>
+"use strict";
+// Bravura outlines (SIL OFL 1.1): treble clef U+E050, sharp U+E262, flat U+E260
+const GLYPH={GCLEF:"M376 415C374 427 376 428 382 434C490 535 572 662 572 815C572 902 548 988 507 1048C492 1070 466 1098 455 1098C441 1098 410 1072 390 1050C316 968 292 843 292 739C292 681 299 616 306 575C308 563 309 561 297 551C153 432 0 289 0 87C0 -87 119 -252 364 -252C387 -252 413 -250 433 -246C444 -244 446 -243 448 -255C460 -322 475 -409 475 -456C475 -604 375 -622 316 -622C262 -622 236 -606 236 -593C236 -586 245 -583 268 -576C299 -567 335 -540 335 -482C335 -427 300 -380 239 -380C172 -380 132 -433 132 -495C132 -560 171 -658 322 -658C389 -658 519 -628 519 -458C519 -401 501 -306 490 -244C488 -232 489 -233 503 -227C604 -187 671 -102 671 11C671 139 577 252 430 252C404 252 404 252 401 270ZM470 943C503 943 530 916 530 861C530 750 435 660 356 591C349 585 345 586 343 599C339 625 337 659 337 691C337 847 409 943 470 943ZM361 262C364 243 364 244 346 238C258 208 201 129 201 44C201 -46 248 -110 316 -133C324 -136 336 -139 343 -139C351 -139 355 -134 355 -128C355 -121 347 -118 340 -115C298 -97 268 -54 268 -8C268 49 307 92 368 109C384 113 386 112 388 101L438 -197C440 -208 439 -208 424 -211C408 -214 388 -216 368 -216C193 -216 80 -119 80 20C80 79 90 158 173 252C233 319 279 356 326 394C336 402 338 401 340 390ZM430 103C428 115 429 118 441 117C522 110 589 42 589 -46C589 -109 551 -160 495 -188C483 -194 481 -194 479 -182Z",
+SHARP:"M237 118C244 121 249 129 249 135V206C249 211 246 214 242 214C240 214 239 214 237 213C237 213 217 205 212 204C205 204 198 209 198 217V339C198 345 192 350 184 350C174 350 168 345 168 339V209C167 199 164 186 155 180C143 173 109 159 92 155C83 155 80 167 80 175V295C80 301 73 306 66 306C56 306 50 301 50 295V160C50 146 44 136 38 133C32 130 12 122 12 122C5 120 0 112 0 106V35C0 29 3 26 9 26L11 27C12 27 27 33 35 37L36 38C44 38 50 28 50 20V-79C50 -90 45 -99 39 -102C33 -104 12 -113 12 -113C5 -115 0 -123 0 -129V-200C0 -206 3 -209 9 -209L11 -208C12 -208 26 -202 35 -199C36 -198 37 -198 38 -198C45 -198 50 -209 50 -214V-337C50 -343 56 -348 63 -348C73 -348 80 -343 80 -337V-198C80 -185 85 -178 90 -176L151 -151C151 -151 152 -151 152 -151L154 -150C163 -150 168 -162 168 -168V-293C168 -299 174 -304 181 -304C192 -304 198 -299 198 -293V-151C198 -143 202 -131 209 -128C216 -125 237 -117 237 -117C244 -114 249 -106 249 -100V-29C249 -24 246 -21 242 -21C240 -21 239 -21 237 -22L211 -32C205 -32 198 -26 198 -14V79C198 86 203 105 211 108ZM168 -45C162 -65 115 -85 92 -85C86 -85 81 -83 80 -80C78 -76 77 -54 77 -30C77 1 78 36 80 44C82 61 128 82 153 82C160 82 166 80 168 76C170 71 172 46 172 19C172 -8 170 -36 168 -45Z",
+FLAT:"M12 -170C15 -174 18 -175 21 -175C24 -175 27 -173 27 -173C57 -156 81 -129 106 -112C195 -50 226 11 226 57C226 114 182 150 136 153C119 153 95 145 81 136C75 131 64 122 59 122C57 122 56 122 54 123C47 126 43 133 43 140C44 162 50 402 50 422C50 433 41 439 31 439C17 439 1 429 0 411C0 411 4 -160 12 -170ZM47 -81C47 -81 44 -21 44 19C44 35 45 47 46 51C53 71 93 100 116 100C145 100 157 67 157 42C157 -12 111 -66 68 -93C64 -95 61 -96 58 -96C49 -96 47 -86 47 -81Z"};
+const $=id=>document.getElementById(id);
+const q=new URLSearchParams(location.search);
+
+/* ---------- settings ---------- */
+const DEF={mode:'simple',scale:'penta',root:'C',labels:true,inst:'piano'};
+let cfg=Object.assign({},DEF);
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('minimixer')||'{}'))}catch(e){}
+function saveCfg(){try{localStorage.setItem('minimixer',JSON.stringify(cfg))}catch(e){}}
+for(const k of ['mode','scale','root','inst'])if(q.has(k))cfg[k]=q.get(k);
+
+/* ---------- music theory ---------- */
+const LETTERS='CDEFGAB',NAT=[0,2,4,5,7,9,11];
+// One color per letter (the classic C-red ... B-purple order), soft for keys, deeper for the staff.
+const SOFT={C:'#efb2a8',D:'#f2c8a0',E:'#eedc9a',F:'#c4dca6',G:'#a9d6cf',A:'#b5c6ea',B:'#d2bfe4'};
+const DEEP={C:'#c9604f',D:'#cf8541',E:'#b79a2a',F:'#6f9a43',G:'#3f8f84',A:'#5374b8',B:'#8a63ad'};
+const SCALES={major:{name:'Major',steps:[0,1,2,3,4,5,6]},penta:{name:'Pentatonic',steps:[0,1,2,4,5]},minor:{name:'Minor',steps:[0,1,2,3,4,5,6],minor:true}};
+const ROOTS=[['C',0,0],['D',1,0],['E',2,0],['F',3,0],['G',4,0],['A',5,0],['B♭',6,-1]];
+const MAJ=[0,2,4,5,7,9,11],MIN=[0,2,3,5,7,8,10];
+// Spell the scale: degree i of a 7-note scale uses the letter i steps above the root's letter.
+function scaleNotes(){
+  const sc=SCALES[cfg.scale]||SCALES.penta,r=ROOTS.find(x=>x[0]===cfg.root||x[0].replace('♭','b')===cfg.root)||ROOTS[0];
+  const rootMidi=60+NAT[r[1]]+r[2],ints=sc.minor?MIN:MAJ,out=[];
+  for(let oct=0;oct<2;oct++)for(const d of sc.steps){
+    const li=(r[1]+d)%7,m=rootMidi+ints[d]+12*oct;
+    const natPc=NAT[li];let acc=((m%12)-natPc+18)%12-6;
+    out.push({midi:m,letter:LETTERS[li],acc});
+  }
+  out.push({midi:rootMidi+24,letter:LETTERS[r[1]],acc:r[2]});
+  return out;
+}
+let SCALE=[],SCALE_BY_PC={},FLATS=false;
+function computeScale(){
+  SCALE=scaleNotes();SCALE_BY_PC={};
+  for(const n of SCALE)SCALE_BY_PC[n.midi%12]=n;
+  FLATS=SCALE.some(n=>n.acc<0)||cfg.root==='F';
+}
+// Name any note: scale notes as spelled by the scale, the rest with sharps or flats to match the key.
+function spell(m){
+  const s=SCALE_BY_PC[m%12];let letter,acc;
+  if(s){letter=s.letter;acc=s.acc}
+  else{const pc=m%12,i=NAT.indexOf(pc);
+    if(i>=0){letter=LETTERS[i];acc=0}
+    else if(FLATS){letter=LETTERS[NAT.indexOf(pc+1)];acc=-1}
+    else{letter=LETTERS[NAT.indexOf(pc-1)];acc=1}}
+  const oct=Math.floor((m-acc)/12)-1;
+  return {midi:m,letter,acc,oct,pos:LETTERS.indexOf(letter)+7*oct-(2+7*4),text:letter+(acc>0?'♯':acc<0?'♭':'')};
+}
+
+/* ---------- sound ---------- */
+let AC=null,OUT=null;
+function audioOK(){try{if(navigator.audioSession)navigator.audioSession.type='playback';
+  if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();OUT=buildBus(AC)}
+  if(AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}return true}catch(e){return false}}
+for(const ev of ['pointerdown','touchend'])document.addEventListener(ev,()=>audioOK(),{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&AC)audioOK()});
+// Master bus: a gentle limiter so many fingers at once never get loud, plus a small soft room.
+function buildBus(ctx){
+  const master=ctx.createGain();master.gain.value=.55;
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=12;comp.ratio.value=4;comp.attack.value=.005;comp.release.value=.25;
+  master.connect(comp);comp.connect(ctx.destination);
+  const len=Math.floor(ctx.sampleRate*1.8),ir=ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<len;i++){lp+=(Math.random()*2-1-lp)*.35;d[i]=lp*Math.pow(1-i/len,3.2)*.9}}
+  const rev=ctx.createConvolver();rev.buffer=ir;const send=ctx.createGain();send.gain.value=.22;
+  const dry=ctx.createGain();dry.connect(master);send.connect(rev);rev.connect(master);dry.connect(send);
+  return dry;
+}
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function env(ctx,g,t,peak,a,tau){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setTargetAtTime(0,t+a,tau)}
+function osc(ctx,type,f,t,dest,detune){const o=ctx.createOscillator();o.type=type;o.frequency.value=f;if(detune)o.detune.value=detune;o.connect(dest);o.start(t);return o}
+const KS={};
+// Plucked string (Karplus-Strong), made once per note and reused.
+function pluck(ctx,m){
+  const key=ctx.sampleRate+':'+m;if(KS[key])return KS[key];
+  const sr=ctx.sampleRate,f=hz(m),N=Math.round(sr/f),len=Math.floor(sr*2.6),b=ctx.createBuffer(1,len,sr),d=b.getChannelData(0);
+  const ring=new Float32Array(N);let lp=0;for(let i=0;i<N;i++){lp+=(Math.random()*2-1-lp)*.5;ring[i]=lp}
+  const loss=Math.pow(.5,1/(f*.9*(m<60?1.6:1)));let p=0;
+  for(let i=0;i<len;i++){const nx=(p+1)%N,v=ring[p];ring[p]=(v+ring[nx])*.5*loss;d[i]=v;p=nx}
+  let mx=0;for(let i=0;i<len;i++)mx=Math.max(mx,Math.abs(d[i]));for(let i=0;i<len;i++)d[i]/=mx||1;
+  return KS[key]=b;
+}
+/* Each instrument: start a note at time t, return {release(t)}. Piano, bells and guitar ring out on their own;
+   flute, accordion and soft hold while the finger stays down (and always last a moment, so a tap still sings). */
+const INST={
+  piano:{icon:'\u{1F3B9}',name:'Piano',play(ctx,out,m,t){
+    const f=hz(m),bus=ctx.createGain(),lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(9000,f*9);lp.connect(out);bus.connect(lp);
+    const tauBase=1.1*Math.pow(261.6/f,.45),os=[];
+    [[1,1],[2,.5],[3,.22],[4,.12],[5,.06],[6,.03]].forEach(([h,a],i)=>{const g=ctx.createGain();g.connect(bus);env(ctx,g,t,a*.34,.004,tauBase/(1+i*.7));os.push(osc(ctx,'sine',f*h*(1+.0004*h*h),t,g))});
+    os.forEach(o=>o.stop(t+tauBase*6+.1));return{release(){}}}},
+  bells:{icon:'\u{1F514}',name:'Bells',play(ctx,out,m,t){
+    const f=hz(m+12),os=[];
+    [[1,.36,1.4],[2.76,.085,.35],[5.4,.035,.15]].forEach(([h,a,tau])=>{const g=ctx.createGain();g.connect(out);env(ctx,g,t,a,.002,tau);os.push(osc(ctx,'sine',f*h,t,g))});
+    os.forEach(o=>o.stop(t+8));return{release(){}}}},
+  flute:{icon:'\u{1FA88}',name:'Flute',held:.35,play(ctx,out,m,t){
+    const f=hz(m+12),g=ctx.createGain();g.connect(out);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.34,t+.07);g.gain.setTargetAtTime(.27,t+.07,.15);
+    const vib=ctx.createOscillator(),vd=ctx.createGain();vib.frequency.value=5;vd.gain.setValueAtTime(0,t);vd.gain.linearRampToValueAtTime(f*.004,t+.6);vib.connect(vd);vib.start(t);
+    const os=[[1,1],[2,.12],[3,.04]].map(([h,a])=>{const hg=ctx.createGain();hg.gain.value=a;hg.connect(g);const o=osc(ctx,'sine',f*h,t,hg);vd.connect(o.frequency);return o});
+    const nb=ctx.createBufferSource();nb.buffer=noise(ctx);nb.loop=true;const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f*2;bp.Q.value=1.2;const ng=ctx.createGain();
+    ng.gain.setValueAtTime(0,t);ng.gain.linearRampToValueAtTime(.09,t+.04);ng.gain.setTargetAtTime(.02,t+.05,.08);nb.connect(bp);bp.connect(ng);ng.connect(g);nb.start(t);os.push(vib,nb);
+    return{release(r){g.gain.cancelScheduledValues(r);g.gain.setTargetAtTime(0,r,.07);os.forEach(o=>o.stop(r+.6))}}}},
+  guitar:{icon:'\u{1F3B8}',name:'Guitar',play(ctx,out,m,t){
+    const s=ctx.createBufferSource();s.buffer=pluck(ctx,m-12);const g=ctx.createGain();g.gain.value=.85;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;
+    s.connect(lp);lp.connect(g);g.connect(out);s.start(t);return{release(){}}}},
+  accordion:{icon:'\u{1FA97}',name:'Accordion',held:.3,play(ctx,out,m,t){
+    const f=hz(m),g=ctx.createGain(),lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(5000,f*3.2);lp.Q.value=.5;lp.connect(g);g.connect(out);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13,t+.05);
+    const os=[osc(ctx,'sawtooth',f,t,lp,-6),osc(ctx,'sawtooth',f,t,lp,6),osc(ctx,'square',f/2,t,lp)];
+    return{release(r){g.gain.cancelScheduledValues(r);g.gain.setTargetAtTime(0,r,.05);os.forEach(o=>o.stop(r+.4))}}}},
+  soft:{icon:'☁️',name:'Soft',held:.6,play(ctx,out,m,t){
+    const f=hz(m),g=ctx.createGain();g.connect(out);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.24,t+.25);
+    const os=[osc(ctx,'triangle',f,t,g,-4),osc(ctx,'sine',f,t,g,5)];const h=ctx.createGain();h.gain.value=.15;h.connect(g);os.push(osc(ctx,'sine',f*2,t,h));
+    return{release(r){g.gain.cancelScheduledValues(r);g.gain.setValueAtTime(g.gain.value,r);g.gain.setTargetAtTime(0,r,.35);os.forEach(o=>o.stop(r+2.5))}}}}
+};
+const INST_ORDER=['piano','bells','flute','guitar','accordion','soft'];
+if(!INST[cfg.inst])cfg.inst='piano';
+let NOISE=null;function noise(ctx){if(NOISE&&NOISE.sampleRate===ctx.sampleRate)return NOISE;const b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return NOISE=b}
+function startNote(m){
+  if(!audioOK()||!AC)return null;
+  const ins=INST[cfg.inst],t=AC.currentTime+.005;
+  try{const v=ins.play(AC,OUT,m,t);return{v,t,ins}}catch(e){return null}
+}
+function stopNote(n){if(!n||!AC)return;const r=Math.max(AC.currentTime,n.t+(n.ins.held||0));try{n.v.release(r)}catch(e){}}
+
+/* ---------- keys ---------- */
+const kb=$('kb');let KEYS=[];
+function buildKeys(){
+  computeScale();kb.innerHTML='';KEYS=[];
+  const W=kb.clientWidth;
+  if(cfg.mode==='piano'){
+    const nW=W>=700?15:8,ww=W/nW;
+    for(let i=0;i<nW;i++){
+      const li=i%7,m=60+NAT[li]+12*Math.floor(i/7);addKey(m,'white',i*ww,ww);
+      if(i<nW-1&&li!==2&&li!==6)addKey(m+1,'black',(i+1)*ww-ww*.31,ww*.62);
+    }
+  }else{
+    const n=(SCALES[cfg.scale]||SCALES.penta).steps.length,notes=SCALE.slice(0,n);
+    notes.push({midi:SCALE[n].midi});
+    const gap=Math.max(6,W*.012),kw=(W-gap*(notes.length-1))/notes.length;
+    notes.forEach((nt,i)=>addKey(nt.midi,'simple',i*(kw+gap),kw));
+  }
+  paintKeys();
+}
+function addKey(m,cls,x,w){
+  const el=document.createElement('div');el.className='key '+cls;el.style.left=x+'px';el.style.width=w+'px';
+  const sp=spell(m),inScale=!!SCALE_BY_PC[m%12];
+  if(cls==='simple'){el.style.background=SOFT[sp.letter]}
+  if(cls!=='simple'&&inScale){const d=document.createElement('div');d.className='dot';d.style.background=DEEP[sp.letter];el.appendChild(d)}
+  const lab=document.createElement('div');lab.className='lab';lab.textContent=sp.text;el.appendChild(lab);
+  if(cls==='simple')lab.style.color=DEEP[sp.letter];
+  el.dataset.m=m;kb.appendChild(el);KEYS.push({el,m,cls,sp,lab});
+}
+function paintKeys(){
+  const H=kb.clientHeight;
+  for(const k of KEYS){
+    k.lab.style.display=cfg.labels?'':'none';
+    if(k.cls==='black'){k.el.style.height=(H*.6)+'px';k.lab.style.fontSize=Math.min(15,parseFloat(k.el.style.width)*.36)+'px'}
+    if(k.cls==='white')k.lab.style.fontSize=Math.min(24,parseFloat(k.el.style.width)*.42)+'px';
+  }
+}
+function keyDown(k,on){
+  k.el.classList.toggle('down',on);
+  if(k.cls==='white')k.el.style.background=on?SOFT[k.sp.letter]:'';
+  else if(k.cls==='black')k.el.style.background=on?DEEP[k.sp.letter]:'';
+  else k.el.style.background=on?mix(SOFT[k.sp.letter],DEEP[k.sp.letter],.45):SOFT[k.sp.letter];
+}
+function mix(a,b,t){const p=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16)),A=p(a),B=p(b);return'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'}
+
+// Fingers: each one plays the key under it, and sliding onto another key plays that one.
+const touches=new Map();
+function keyAt(x,y){const el=document.elementFromPoint(x,y);const k=el&&el.closest&&el.closest('.key');return k?KEYS.find(K=>K.el===k):null}
+function press(k,id){const n=startNote(k.m);keyDown(k,true);showNote(k.m);touches.set(id,{k,n})}
+function lift(id){const t=touches.get(id);if(!t)return;touches.delete(id);stopNote(t.n);if(![...touches.values()].some(o=>o.k===t.k))keyDown(t.k,false)}
+kb.addEventListener('pointerdown',e=>{e.preventDefault();const k=keyAt(e.clientX,e.clientY);if(k)press(k,e.pointerId)});
+kb.addEventListener('pointermove',e=>{const t=touches.get(e.pointerId);if(!t)return;const k=keyAt(e.clientX,e.clientY);if(k&&k!==t.k){lift(e.pointerId);press(k,e.pointerId)}});
+for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,e=>lift(e.pointerId));
+kb.addEventListener('lostpointercapture',e=>{});
+
+/* ---------- instruments row ---------- */
+const instRow=$('inst');
+function buildInst(){instRow.innerHTML='';for(const id of INST_ORDER){const b=document.createElement('button');b.type='button';b.textContent=INST[id].icon;b.setAttribute('aria-label',INST[id].name);if(cfg.inst===id)b.className='sel';
+  b.addEventListener('pointerdown',e=>{e.preventDefault();if(cfg.inst===id)return;cfg.inst=id;saveCfg();buildInst();const n=startNote(SCALE[0].midi);setTimeout(()=>stopNote(n),250)});instRow.appendChild(b)}}
+
+/* ---------- the staff ---------- */
+const cv=$('staff'),cx=cv.getContext('2d');let CW=0,CH=0,DPR=1;
+const P_CLEF=new Path2D(GLYPH.GCLEF),P_SHARP=new Path2D(GLYPH.SHARP),P_FLAT=new Path2D(GLYPH.FLAT);
+let NOTES=[];// {sp, x, born, gone}
+function showNote(m){const sp=spell(m);NOTES.push({sp,x:null,born:performance.now()/1000,gone:0});dirty=true}
+let dirty=true;
+function sizeStaff(){DPR=Math.min(2.5,window.devicePixelRatio||1);const r=cv.getBoundingClientRect();CW=r.width;CH=r.height;cv.width=Math.round(CW*DPR);cv.height=Math.round(CH*DPR);dirty=true}
+function drawStaff(now){
+  cx.setTransform(DPR,0,0,DPR,0,0);cx.clearRect(0,0,CW,CH);
+  const s=Math.min(CH/12.6,CW/17,26),left=Math.max(s*1.6,CW<600?24:80),right=CW-s*1.2,yE=s*7.1+(CH-12.6*s)/2;// yE = bottom line (E4)
+  const yOf=p=>yE-p*s/2;
+  cx.strokeStyle='#8f877c';cx.lineWidth=Math.max(1,s*.09);cx.beginPath();
+  for(let i=0;i<5;i++){const y=yOf(i*2);cx.moveTo(left,y);cx.lineTo(right,y)}cx.stroke();
+  // treble clef: Bravura units are 250 per staff space, origin on the G line
+  cx.save();cx.translate(left+s*.5,yOf(2));cx.scale(s/250,-s/250);cx.fillStyle='#6f685f';cx.fill(P_CLEF);cx.restore();
+  const gap=s*(CW<600?3.1:3.7),x0=left+s*4.6,slots=Math.max(2,Math.floor((right-s*1.4-x0)/gap)+1);
+  // newest note sits at the right; older ones slide left and fade away
+  let anim=false;const live=NOTES.filter(n=>!n.gone);
+  live.forEach((n,i)=>{const idx=live.length-1-i;n.tx=right-s*1.6-idx*gap;if(idx>=slots&&!n.gone)n.gone=now});
+  const dt=Math.min(.05,now-(drawStaff.last||now));drawStaff.last=now;
+  for(const n of NOTES){
+    if(n.x===null)n.x=n.tx;
+    if(Math.abs(n.x-n.tx)>.3){n.x+=(n.tx-n.x)*Math.min(1,dt*10);anim=true}else n.x=n.tx;
+  }
+  NOTES=NOTES.filter(n=>!n.gone||now-n.gone<.5);
+  const newest=live[live.length-1];
+  for(const n of NOTES){
+    let a=n===newest?1:.55;const age=now-n.born;
+    if(age<.18){a*=age/.18;anim=true}
+    if(n.gone){a*=Math.max(0,1-(now-n.gone)/.5);anim=true}
+    if(n.x<x0-s*.5){a*=Math.max(0,1-(x0-s*.5-n.x)/gap)}
+    if(a<=0)continue;
+    drawNote(n.sp,n.x,yOf,s,a,n===newest);
+  }
+  return anim;
+}
+function drawNote(sp,x,yOf,s,a,big){
+  const col=DEEP[sp.letter],p=sp.pos,y=yOf(p);
+  cx.globalAlpha=a;
+  // ledger lines
+  cx.strokeStyle='#8f877c';cx.lineWidth=Math.max(1,s*.09);cx.beginPath();
+  for(let l=-2;l>=p;l-=2){cx.moveTo(x-s*1.05,yOf(l));cx.lineTo(x+s*1.05,yOf(l))}
+  for(let l=10;l<=p;l+=2){cx.moveTo(x-s*1.05,yOf(l));cx.lineTo(x+s*1.05,yOf(l))}
+  cx.stroke();
+  cx.fillStyle=col;cx.strokeStyle=col;
+  // stem (up for notes below the middle line, down from it and above)
+  const up=p<4;cx.lineWidth=s*.13;cx.beginPath();
+  if(up){cx.moveTo(x+s*.6,y-s*.1);cx.lineTo(x+s*.6,y-s*3.4)}else{cx.moveTo(x-s*.6,y+s*.1);cx.lineTo(x-s*.6,y+s*3.4)}cx.stroke();
+  cx.beginPath();cx.ellipse(x,y,s*.66,s*.46,-.35,0,Math.PI*2);cx.fill();
+  if(sp.acc){cx.save();cx.translate(x-s*(sp.acc>0?1.8:1.65),y);cx.scale(s/250,-s/250);cx.fill(sp.acc>0?P_SHARP:P_FLAT);cx.restore()}
+  // letter name under the staff
+  const fs=big?s*1.9:s*1.35;cx.font='700 '+fs+'px -apple-system,system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='alphabetic';
+  cx.fillText(sp.text,x,yOf(-2)+s*2.2+fs*.8);
+  cx.globalAlpha=1;
+}
+
+/* ---------- layout ---------- */
+function layout(){
+  const H=innerHeight,W=kb.parentNode.clientWidth;
+  // keys take about half the screen, but never stretch thin piano keys into long strips
+  const piano=cfg.mode==='piano',kw=W>=700?W/15:W/8;
+  kb.style.height=Math.round(Math.max(140,Math.min(H*.5,piano?kw*5.2:H*.5)))+'px';
+  buildKeys();sizeStaff();
+}
+
+/* ---------- grown-up menu ---------- */
+const menu=$('menu'),gear=$('gear'),ring=$('ring');gear.innerHTML=HubIcons.svg('gear');
+function grid(id,items,cur,set){const g=$(id);g.innerHTML='';items.forEach(it=>{const b=document.createElement('button');b.innerHTML=(it[2]?'<span>'+it[2]+'</span>':'')+it[1];if(cur===it[0])b.className='sel';b.onclick=()=>{set(it[0]);saveCfg();buildMenu();layout()};g.appendChild(b)})}
+function buildMenu(){
+  grid('modeGrid',[['simple','Color keys','\u{1F7E6}'],['piano','Piano keys','\u{1F3B9}']],cfg.mode,v=>cfg.mode=v);
+  grid('scaleGrid',[['penta','Pentatonic','\u{1F33F}'],['major','Major','☀️'],['minor','Minor','\u{1F319}']],cfg.scale,v=>cfg.scale=v);
+  grid('rootGrid',ROOTS.map(r=>[r[0],r[0]]),cfg.root.replace('b','♭'),v=>cfg.root=v);
+  grid('labGrid',[[true,'On','\u{1F524}'],[false,'Off','⬜']],cfg.labels,v=>cfg.labels=v);
+}
+function openMenu(){buildMenu();menu.classList.add('open')}
+function closeMenu(){menu.classList.remove('open');showGear()}
+$('go').onclick=closeMenu;
+let holdT=0,gearTimer=0;
+function showGear(){gear.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>gear.classList.add('dim'),6000)}
+gear.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring.classList.remove('on');void ring.offsetWidth;ring.classList.add('on');clearTimeout(holdT);holdT=setTimeout(()=>{ring.classList.remove('on');openMenu()},1000)});
+const endHold=()=>{clearTimeout(holdT);ring.classList.remove('on')};
+gear.addEventListener('pointerup',endHold);gear.addEventListener('pointercancel',endHold);gear.addEventListener('pointerleave',endHold);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(!menu.classList.contains('open'))e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+let wl=null;async function wake(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});wake();
+
+/* ---------- boot ---------- */
+computeScale();buildInst();addEventListener('resize',layout);layout();
+if(q.has('menu'))openMenu();
+if(q.has('nogear'))gear.style.display='none';else showGear();
+function frame(){requestAnimationFrame(frame);if(dirty){dirty=drawStaff(performance.now()/1000)}else drawStaff.last=0}
+requestAnimationFrame(frame);
+window.MM={press(m){const k=KEYS.find(k=>k.m===m);if(k)press(k,'t'+m)},release(m){lift('t'+m)},spell,get keys(){return KEYS.map(k=>k.sp.text)},INST,buildBus,pluck};
+if(q.has('demo')){const tune=SCALE.slice(0,6).map(n=>n.midi);tune.forEach((m,i)=>setTimeout(()=>showNote(m),i*30))}
+</script></body></html>
