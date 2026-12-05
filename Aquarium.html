@@ -29,20 +29,59 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 #hub{margin-top:10px;width:100%;font-size:17px;padding:12px;border:3px solid #dde;border-radius:18px;background:#f4f6fa;color:#223;font-weight:600}
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
+.ov{position:fixed;inset:0;display:none;z-index:20;background:#e6f2f5;flex-direction:column;align-items:center;box-sizing:border-box;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.ov.open{display:flex}
+.bar{display:flex;align-items:center;gap:10px;width:100%;max-width:1100px}
+.bar .t{flex:1;text-align:center;font-size:19px;font-weight:700;color:#2a4a58}
+.btn{font-size:17px;font-weight:700;padding:12px 18px;border-radius:16px;border:3px solid #cfdde3;background:#fff;color:#223}
+.btn.blue{background:#2a7de1;border-color:#2a7de1;color:#fff}
+.btn:disabled{opacity:.4}
+#pwrap{position:relative;flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;margin:8px 0}
+#pbox{position:relative;width:300px;height:200px;border-radius:22px;overflow:hidden;background:#cfe8ef;touch-action:none}
+#pbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.tools{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%;max-width:1100px}
+.sw{width:46px;height:46px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px #cfdde3}
+.sw.sel{box-shadow:0 0 0 4px #2a7de1}
+.tool{min-width:54px;height:54px;border-radius:16px;border:3px solid #cfdde3;background:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;padding:0 6px;color:#334}
+.tool.sel{border-color:#2a7de1;background:#e4f0ff}
+.tool i{display:block;border-radius:50%;background:#334}
+#mgrid{flex:1;overflow:auto;width:100%;max-width:1100px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start;padding:10px 2px;-webkit-overflow-scrolling:touch}
+.card{position:relative;background:#fff;border-radius:20px;border:4px solid #dde6ea;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.card.on{border-color:#2a7de1}
+.card .pic{width:100%;aspect-ratio:3/2;border-radius:14px;background:#cfe8ef;display:flex;align-items:center;justify-content:center}
+.card img{max-width:90%;max-height:90%}
+.card .st{font-size:14px;font-weight:700;color:#556}
+.card.on .st{color:#2a7de1}
+.del{position:relative;overflow:hidden;font-size:13px;padding:6px 10px;border-radius:12px;border:2px solid #e5d0d0;background:#fff7f7;color:#a44;touch-action:none}
+.del::before{content:'';position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(200,60,60,.2)}
+.del.holding::before{width:100%;transition:width 1.2s linear}
+.empty{grid-column:1/-1;text-align:center;color:#678;font-size:17px;padding:40px 10px}
 </style>
 <script src="hub.js"></script></head><body>
 <canvas id="c"></canvas>
 <div id="ring2"></div><div id="sndB" aria-label="Hold to turn sound on or off"></div><div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
-<div id="menu"><div class="panel">
+<div id="menu" class="ov2"><div class="panel">
 <h1>Aquarium &#128032;</h1>
 <h2>Tank light</h2><div class="grid" id="todGrid"></div>
 <h2>Fish</h2><div class="grid" id="fishGrid"></div>
+<h2>Your own fish</h2><div class="grid"><button id="drawB"><span>🖍️</span>Draw a fish</button><button id="mineB"><span>🐠</span>My fish</button></div>
 <h2>Tap the water to</h2><div class="grid" id="tapGrid"></div>
 <h2>Sound</h2><div class="grid" id="sndGrid"></div>
 <button id="go">Back to the fish</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">Things to tap: bubbles (they pop), any fish (it wiggles and blows a bubble), the round puffer fish (it puffs up), the crab on the sand, the clam, the bubble stone, and the seahorse. Tapping open water drops a pinch of fish food (the fish swim over to eat it) or makes a few bubbles, whichever you pick above. There are no wrong taps. To open this menu later, press and hold the gear in the top-left corner for 1 second. To turn all sound on or off, press and hold the speaker in the top-right corner for 2 seconds.</div>
+<div class="tip">Draw a fish: draw it facing right (the faint fish shape is only a guide and is not saved), then tap Add to tank. Things to tap: bubbles (they pop), any fish (it wiggles and blows a bubble), the round puffer fish (it puffs up), the crab on the sand, the clam, the bubble stone, and the seahorse. Tapping open water drops a pinch of fish food (the fish swim over to eat it) or makes a few bubbles, whichever you pick above. There are no wrong taps. To open this menu later, press and hold the gear in the top-left corner for 1 second. To turn all sound on or off, press and hold the speaker in the top-right corner for 2 seconds.</div>
 </div></div>
+<div id="paint" class="ov">
+<div class="bar"><button class="btn" id="pCancel">Cancel</button><div class="t">Draw a fish &nbsp;&#10140; nose this way</div><button class="btn blue" id="pDone">Add to tank</button></div>
+<div id="pwrap"><div id="pbox"><canvas id="pGuide"></canvas><canvas id="pc"></canvas></div></div>
+<div class="tools" id="pColors"></div>
+<div class="tools" id="pTools" style="margin-top:8px"></div>
+</div>
+<div id="mine" class="ov">
+<div class="bar"><button class="btn" id="mClose">Back</button><div class="t">My fish</div><button class="btn blue" id="mNew">Draw a fish</button></div>
+<div id="mgrid"></div>
+<div class="tip" style="text-align:center">Tap a fish to have it swim in the tank or rest here (up to 8 swim at once). Hold Delete to remove a fish for good. Fish are saved on this iPad only.</div>
+</div>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -173,6 +212,8 @@ function drawPlant(g,p,t,haze){
    Each fish is drawn facing right in its own units, body about 100 long (nose +50, tail base -38),
    then scaled to its size. face goes smoothly from 1 (right) to -1 (left), so a turn looks like the fish
    rotating toward you instead of snapping. */
+// Denny, Dec 5: fish a hair bigger.
+const FISH_SCALE=1.15;
 const KINDS={
   tetra:{len:42,h:11,cruise:46,agile:2.6,band:[.15,.8],pal:{body:'#d2e2ea',stripe:'#2fb7e8',red:'#e0484e',fin:'#c4dbe6'}},
   guppy:{len:48,h:9,cruise:38,agile:2,band:[.12,.7],pal:{body:'#c5d1da',tail:'#e86a9a',fin:'#e86a9a'}},
@@ -185,7 +226,7 @@ const GUPPY_TAILS=['#e86a9a','#8b6fd6','#4aa3df','#f0a03c'];
 function makePal(pal,haze){if(!haze)return pal;const o={};for(const k in pal)o[k]=mix(pal[k],HAZE,haze);return o}
 function newFish(kind,opt){
   const K=KINDS[kind],o=opt||{};
-  const f={kind,K,len:K.len*(o.scale||1)*rr(.9,1.1),x:o.x!=null?o.x:rr(80,WW-80),y:0,vx:0,vy:0,face:1,tf:1,pitch:0,wag:rnd()*TAU,
+  const f={kind,K,len:K.len*FISH_SCALE*(o.scale||1)*rr(.9,1.1),x:o.x!=null?o.x:rr(80,WW-80),y:0,vx:0,vy:0,face:1,tf:1,pitch:0,wag:rnd()*TAU,
     tx:0,ty:0,hover:0,wiggle:0,puff:-1,far:!!o.far,school:o.school||null,off:o.off||null,meal:null,leaving:false,cruise:K.cruise*rr(.85,1.15)*(o.far?.6:1)};
   let pal=Object.assign({},K.pal);if(kind==='guppy'){const c=GUPPY_TAILS[Math.floor(rnd()*4)];pal.tail=c;pal.fin=c}
   f.pal=makePal(pal,o.far?.5:0);
@@ -255,8 +296,10 @@ function updateFish(dt){
     if(f.puff>=0){f.puff+=dt;if(f.puff>4.2)f.puff=-1}
     const speed=hypot(f.vx,f.vy);
     f.wag+=dt*(2.5+speed*.09+(f.wiggle>0?14:0))*(f.hover>0?.6:1);
-    const boost=f.wiggle>0?2.2:1;
-    if(f.meal){const fl=f.meal;if(fl.gone||fl.eaten>=0){f.meal=null}else{
+    if(f.trick&&f.trick.n!=='away'&&f.leaving){f.trick=null;f.roll=0;f.hopY=0}
+    if(runTrick(f,dt)){faceTurn(f,dt);continue}
+    const boost=(f.wiggle>0?2.2:1)*trickBoost(f);
+    if(f.meal&&!f.trick){const fl=f.meal;if(fl.gone||fl.eaten>=0){f.meal=null}else{
       const m=mouth(f);f.tx=fl.x-(m[0]-f.x);f.ty=fl.y;f.hover=0;steer(f,dt,1.4);faceTurn(f,dt);
       const mm=mouth(f);if(hypot(mm[0]-fl.x,mm[1]-fl.y)<Math.max(9,f.len*.18)){fl.eaten=0;f.meal=null;f.wiggle=.3;if(rnd()<.5)addBubble(mm[0],mm[1]-4,rr(2,3.5))}
       continue}}
@@ -269,11 +312,48 @@ function updateFish(dt){
     if(f.hover>0)f.hover-=dt;
     const d=steer(f,dt,boost);faceTurn(f,dt);
     if(f.leaving){if(f.x<-120||f.x>WW+120)f.gone=true;continue}
+    if(f.trick)continue;
     if(d<16||(f.hover<=0&&d<30&&f.tx===f.tx))pickTarget(f);
     if(f.x<-200||f.x>WW+200){f.x=clamp(f.x,-100,WW+100);pickTarget(f)}
   }
   fish=fish.filter(f=>!f.gone);
 }
+
+/* ---------- tap tricks ----------
+   Tapping a fish (all but the puffer, which puffs up) starts one trick at random, never the same one twice in a row:
+   flip (a somersault), loop (a loop-the-loop), hop, bubbles (stops and blows a few), wiggle (quick wiggle and dart),
+   turn (about-face and dart), zigzag, away (swims off one side and comes back in on the other).
+   Neon school fish only do the tricks that don't break up the school, or the whole school darts. */
+const TRICKS=['flip','loop','hop','bubbles','wiggle','turn','zigzag','away'];
+const SCHOOL_TRICKS=['flip','hop','bubbles','dart'];
+function startTrick(f,force){
+  const list=f.school?SCHOOL_TRICKS:TRICKS;let n=force;if(!n)do{n=list[Math.floor(rnd()*list.length)]}while(n===f.lastTrick&&list.length>1);f.lastTrick=n;
+  f.meal=null;f.hover=0;const face=f.face>=0?1:-1;
+  if(n==='dart'){const s=f.school;s.boost=1.2;s.tx=clamp(s.x+s.face*300,60,WW-60);s.hover=0;for(const m of s.members)m.wiggle=.6;sfx('blub');return}
+  if(n==='loop'){const R=Math.min(55,(f.y-70)/2);if(R<25)n='flip';else{f.trick={n,t:0,dur:1.6,face,R,x0:f.x,y0:f.y};sfx('whee');return}}
+  const k={n,t:0,face};f.trick=k;
+  if(n==='flip'){k.dur=.9;sfx('whee')}
+  else if(n==='hop'){k.dur=1;sfx('whee')}
+  else if(n==='bubbles'){k.dur=1.9;k.next=.2;k.left=5}
+  else if(n==='wiggle'){k.dur=.9;f.wiggle=.9;f.tx=clamp(f.x+face*rr(200,320),60,WW-60);f.ty=clamp(f.y+rr(-40,40),bandY(f,0),bandY(f,1));const m=mouth(f);addBubble(m[0],m[1]-3,3.5,70);sfx('blub')}
+  else if(n==='turn'){k.dur=1.2;f.tf=-face;f.tx=clamp(f.x-face*rr(250,380),60,WW-60);f.ty=f.y;sfx('whee')}
+  else if(n==='zigzag'){k.dur=1.8;k.zig=1;k.next=0;sfx('whee')}
+  else if(n==='away'){k.dur=30;k.out=true;f.tx=face>0?WW+200:-200;f.ty=f.y;sfx('whee')}}
+// Runs the trick for one frame. Returns true when the trick moves the fish itself (no normal swimming).
+function runTrick(f,dt){
+  const k=f.trick;if(!k)return false;k.t+=dt;const u=Math.min(1,k.t/k.dur);let own=false;
+  switch(k.n){
+  case'flip':f.roll=-ease(u)*TAU*k.face;f.vx*=.97;break;
+  case'hop':f.hopY=-sin(u*PI)*45;break;
+  case'bubbles':f.hover=.3;k.next-=dt;if(k.next<=0&&k.left>0){k.left--;k.next=.28;const m=mouth(f);addBubble(m[0]+k.face*2,m[1]-3,rr(2.5,5),60);sfx('pop',rr(3,6))}break;
+  case'loop':{own=true;const th=ease(u)*TAU,cy=k.y0-k.R;f.x=k.x0+k.face*k.R*sin(th);f.y=cy+k.R*cos(th);f.roll=-th*k.face;f.vx=k.face*20;f.vy=0;break}
+  case'zigzag':{k.next-=dt;if(k.next<=0){k.next=.4;k.zig*=-1;f.tx=clamp(f.x+k.face*120,60,WW-60);f.ty=clamp(f.y+k.zig*60,bandY(f,0),bandY(f,1))}f.wiggle=Math.max(f.wiggle,.1);break}
+  case'away':
+    if(k.out&&(f.x>WW+140||f.x<-140)){k.out=false;f.x=k.face>0?-140:WW+140;f.tx=k.face>0?rr(220,420):WW-rr(220,420);f.ty=clamp(f.y+rr(-60,60),bandY(f,0),bandY(f,1))}
+    if(!k.out&&abs(f.x-f.tx)<40)k.t=k.dur;break}
+  if(k.t>=k.dur){f.trick=null;f.roll=0;f.hopY=0;if(k.n==='loop'){f.x=k.x0;f.y=k.y0}if(k.n!=='wiggle'&&k.n!=='turn')pickTarget(f)}
+  return own}
+function trickBoost(f){const k=f.trick;if(!k)return 1;return k.n==='flip'||k.n==='hop'?.4:k.n==='turn'?2.2:k.n==='zigzag'?2:k.n==='away'?3.5:1}
 
 /* ---------- drawing fish ---------- */
 function bodyPath(g,N,B,h,cx){
@@ -286,7 +366,7 @@ function tailPath(g,B,len,hh,fork,a){
 function eye(g,x,y,r){g.fillStyle='#1d2a33';g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.arc(x+r*.35,y-r*.35,r*.35,0,TAU);g.fill()}
 function drawFish(g,f){
   const sc=f.len/100,P=f.pal,w=sin(f.wag),fin=sin(f.wag*1.3+1);
-  g.save();g.translate(f.x,f.y);g.rotate(f.pitch*(f.face>=0?1:-1));g.scale(sc*f.face,sc);
+  g.save();g.translate(f.x,f.y+(f.hopY||0));g.rotate(f.pitch*(f.face>=0?1:-1)+(f.roll||0));g.scale(sc*f.face,sc);
   const tA=w*(.28+(f.wiggle>0?.15:0));
   switch(f.kind){
   case'tetra':{
@@ -328,6 +408,7 @@ function drawFish(g,f){
     g.fillStyle=P.body;g.fill();g.save();g.clip();g.fillStyle=P.stripe;g.globalAlpha=.75;
     g.beginPath();g.ellipse(28,0,4,32,0,0,TAU);g.fill();g.beginPath();g.ellipse(2,0,6,32,0,0,TAU);g.fill();g.beginPath();g.ellipse(-24,0,4,32,0,0,TAU);g.fill();g.restore();
     eye(g,34,-6,5);break}
+  case'custom':drawCustom(g,f);break;
   case'puffer':{
     const pu=f.puff<0?0:f.puff<.5?ease(f.puff/.5):f.puff<3.2?1:1-ease(Math.min(1,(f.puff-3.2)/1));
     const s=1+pu*.55;f.pu=pu;
@@ -487,7 +568,7 @@ function render(){
 
 /* ---------- taps ---------- */
 function hitFish(x,y){let best=null,bd=1e9;
-  for(const f of fish){if(f.far||f.leaving)continue;const pu=f.pu||0,rx=f.len*.55*(1+pu*.5)+14/S*.5,ry=f.len*(f.kind==='angel'?.5:f.kind==='yellow'?.4:.3)*(1+pu*.6)+14/S*.5;
+  for(const f of fish){if(f.far||f.leaving)continue;const pu=f.pu||0,rx=f.len*.55*(1+pu*.5)+14/S*.5,ry=(f.kind==='custom'?f.hh*1.6:f.len)*(f.kind==='angel'?.5:f.kind==='yellow'?.4:.3)*(1+pu*.6)+14/S*.5;
     const dx=(x-f.x)/rx,dy=(y-f.y)/ry,d=dx*dx+dy*dy;if(d<1&&d<bd){bd=d;best=f}}return best}
 function tapAt(x,y){
   // 1. bubbles (they are in front), with a finger-sized hit area
@@ -496,9 +577,7 @@ function tapAt(x,y){
   // 2. creatures
   const f=hitFish(x,y);
   if(f){if(f.kind==='puffer'){if(f.puff<0||f.puff>3.2){f.puff=f.puff>3.2?.5*(1-(f.puff-3.2)):0;sfx('puff')}return}
-    if(f.school){f.school.boost=1.2;f.school.tx=clamp(f.school.x+f.school.face*300,60,WW-60);f.school.hover=0;for(const m of f.school.members)m.wiggle=.6}
-    else{f.wiggle=.9;f.hover=0;f.tx=clamp(f.x+f.face*rr(200,320),60,WW-60);f.ty=clamp(f.y+rr(-40,40),bandY(f,0),bandY(f,1))}
-    const m=mouth(f);addBubble(m[0],m[1]-3,3.5,70);setTimeout(()=>addBubble(m[0]+f.face*3,m[1]-6,2.5,75),180);sfx('blub');return}
+    if(!f.trick)startTrick(f);return}
   if(hypot(x-crab.x,y-(crabY()-18))<Math.max(42,34/S)){if(crab.scut<=0){crab.scut=1.6;crab.state='walk';crab.timer=4;
     crab.dir=crab.x-decor.crabMin<(decor.crabMax-decor.crabMin)/2?1:-1;sfx('crab')}return}
   if(hypot(x-decor.clam.x,y-(decor.clam.y-10))<Math.max(42,34/S)){if(clam.target<.7){clam.target=.85;clam.hold=2.6;clamBubbles(7)}return}
@@ -524,6 +603,7 @@ function bloop(t0,f0,f1,dur,vol){const o=AC.createOscillator(),g=AC.createGain()
 function sfx(n,r){if(!audioOK())return;try{const t=AC.currentTime+.01;
   if(n==='pop'){const f=clamp(1500-r*90,650,1400);bloop(t,f,f*1.7,.09,.11)}
   else if(n==='blub'){bloop(t,260,520,.12,.1);bloop(t+.13,320,640,.1,.07)}
+  else if(n==='whee'){bloop(t,300,700,.22,.06)}
   else if(n==='puff'){bloop(t,180,420,.45,.08)}
   else if(n==='clam'){for(let i=0;i<5;i++)bloop(t+i*.12,500+rnd()*400,1100+rnd()*400,.08,.05)}
   else if(n==='crab'){for(let i=0;i<6;i++){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=1800+rnd()*300;g.gain.setValueAtTime(.035,t+i*.07);g.gain.exponentialRampToValueAtTime(.0005,t+i*.07+.025);o.connect(g);g.connect(AC.destination);o.start(t+i*.07);o.stop(t+i*.07+.03)}}
@@ -567,20 +647,137 @@ const endS=()=>{clearTimeout(sHold);ring2.classList.remove('on')};
 sndB.addEventListener('pointerup',endS);sndB.addEventListener('pointercancel',endS);sndB.addEventListener('pointerleave',endS);
 cv.addEventListener('pointerdown',e=>{e.preventDefault();tapAt(e.clientX/S,e.clientY/S)});
 document.addEventListener('gesturestart',e=>e.preventDefault());
-document.addEventListener('touchmove',e=>{if(!menu.classList.contains('open'))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(!document.querySelector('#menu.open,#mine.open'))e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 let wl=null;async function wake(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){}}
 let lastTs=0;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();lastTs=0}});wake();
 
+/* ---------- your own fish ----------
+   A simple paint screen. The drawing (facing right) is cropped, shrunk and saved in localStorage
+   ('aquarium-mine'), then swims in the tank like the other fish, with a gentle side-to-side body wave. */
+const MAX_SWIM=8;
+let mine=[];try{mine=JSON.parse(localStorage.getItem('aquarium-mine')||'[]')}catch(e){mine=[]}
+function saveMine(){try{localStorage.setItem('aquarium-mine',JSON.stringify(mine));return true}catch(e){return false}}
+const imgCache={};
+function fishImg(m){let im=imgCache[m.id];if(!im){im=new Image();im.src=m.img;imgCache[m.id]=im}return im}
+KINDS.custom={len:120,h:30,cruise:28,agile:1.3,band:[.12,.85],pal:{}};
+function newCustom(m,enter){
+  const f=newFish('custom',enter?{x:enterX()}:{});if(enter)f.face=f.tf=f.x<0?1:-1;
+  f.id=m.id;f.img=fishImg(m);f.ar=m.h/m.w;
+  // keep tall drawings from getting huge: at most ~95 units tall
+  f.len=Math.min(130,95/f.ar)*FISH_SCALE;f.hh=f.len*f.ar;return f}
+function syncMine(first){
+  for(const m of mine){if(m.swim&&!fish.some(f=>f.id===m.id&&!f.leaving))fish.push(newCustom(m,!first))}
+  for(const f of fish)if(f.kind==='custom'&&!f.leaving&&!mine.some(m=>m.id===f.id&&m.swim))leave(f);
+  fish.sort((a,b)=>(b.far-a.far)||(a.len-b.len))}
+function drawCustom(g,f){
+  const im=f.img;if(!im.complete||!im.naturalWidth)return;
+  const n=14,w=100,h=100*f.ar,iw=im.naturalWidth,ih=im.naturalHeight,amp=h*.05+2+(f.wiggle>0?3:0);
+  for(let i=0;i<n;i++){const u=i/n,x=-50+u*w;
+    // u=0 is the tail: it sways most, the nose barely moves
+    const dy=sin(f.wag-u*2.4)*amp*(1-u)*(1-u);
+    g.drawImage(im,u*iw,0,iw/n+1,ih,x,-h/2+dy,w/n+.6,h)}}
+
+/* paint screen */
+const PW=960,PH=640;
+const pc=$('pc'),px=pc.getContext('2d'),pg=$('pGuide');pc.width=PW;pc.height=PH;pg.width=PW;pg.height=PH;
+const COLORS=['#e8403a','#f28a2e','#f6cf3a','#7cc35a','#2fa37a','#2fb7e8','#2f6fd6','#8b5fd6','#e86a9a','#8a5a3a','#ffffff','#2a2f36'];
+let pCol=COLORS[1],pTool='brush',pSize=1,undo=[],guideOn=true;
+const SIZES=[8,18,34];
+function drawGuide(){const g=pg.getContext('2d');g.clearRect(0,0,PW,PH);if(!guideOn)return;
+  g.save();g.translate(PW/2+20,PH/2);g.scale(3.6,3.6);g.fillStyle='rgba(255,255,255,.45)';
+  bodyPath(g,50,-38,30,6);g.fill();tailPath(g,-38,34,32,.6,0);g.fill();g.fillStyle='rgba(42,74,88,.18)';g.beginPath();g.arc(36,-8,4,0,TAU);g.fill();g.restore()}
+function buildTools(){
+  const c=$('pColors');c.innerHTML='';COLORS.forEach(col=>{const b=document.createElement('button');b.className='sw'+(col===pCol&&pTool!=='erase'?' sel':'');b.style.background=col;b.setAttribute('aria-label','color');
+    b.onclick=()=>{pCol=col;if(pTool==='erase')pTool='brush';buildTools()};c.appendChild(b)});
+  const t=$('pTools');t.innerHTML='';
+  SIZES.forEach((s,i)=>{const b=document.createElement('button');b.className='tool'+(pTool==='brush'&&pSize===i?' sel':'');b.innerHTML='<i style="width:'+(6+i*8)+'px;height:'+(6+i*8)+'px;background:'+(pCol==='#ffffff'?'#9aa4aa':pCol)+'"></i>';
+    b.onclick=()=>{pTool='brush';pSize=i;buildTools()};t.appendChild(b)});
+  const add=(ic,sel,fn,label)=>{const b=document.createElement('button');b.className='tool'+(sel?' sel':'');b.innerHTML=ic;b.setAttribute('aria-label',label);b.onclick=fn;t.appendChild(b)};
+  add('\u{1FAA3}',pTool==='fill',()=>{pTool='fill';buildTools()},'fill');
+  add('<svg width="28" height="28" viewBox="0 0 24 24"><path fill="#e8a0a8" d="M3 15l8-8 7 7-5 5H8z"/><path fill="#fff" d="M8 19l-5-4 3-3 5 5z" opacity=".7"/></svg>',pTool==='erase',()=>{pTool='erase';buildTools()},'eraser');
+  add('↶',false,()=>{if(undo.length){px.putImageData(undo.pop(),0,0);doneState()}},'undo');
+  add('\u{1F41F}',guideOn,()=>{guideOn=!guideOn;drawGuide();buildTools()},'guide');
+  add('\u{1F5D1}️',false,()=>{if(isEmpty())return;pushUndo();px.clearRect(0,0,PW,PH);doneState()},'clear');
+}
+function pushUndo(){undo.push(px.getImageData(0,0,PW,PH));if(undo.length>15)undo.shift()}
+function isEmpty(){const d=px.getImageData(0,0,PW,PH).data;for(let i=3;i<d.length;i+=16)if(d[i]>16)return false;return true}
+function doneState(){$('pDone').disabled=isEmpty()}
+let pid=null,last=null;
+function pPos(e){const r=pc.getBoundingClientRect();return[(e.clientX-r.left)/r.width*PW,(e.clientY-r.top)/r.height*PH]}
+function stroke(a,b){px.save();px.globalCompositeOperation=pTool==='erase'?'destination-out':'source-over';px.strokeStyle=pCol;px.fillStyle=pCol;
+  px.lineWidth=pTool==='erase'?44:SIZES[pSize];px.lineCap=px.lineJoin='round';px.beginPath();px.moveTo(a[0],a[1]);px.lineTo(b[0]+.01,b[1]);px.stroke();px.restore()}
+pc.addEventListener('pointerdown',e=>{e.preventDefault();if(pid!==null)return;const p=pPos(e);
+  if(pTool==='fill'){fillAt(p[0]|0,p[1]|0);return}
+  pid=e.pointerId;try{pc.setPointerCapture(pid)}catch(_){}pushUndo();last=p;stroke(p,p)});
+pc.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of (evs.length?evs:[e])){const p=pPos(ev);stroke(last,p);last=p}});
+const pEnd=e=>{if(e.pointerId!==pid)return;pid=null;doneState()};
+pc.addEventListener('pointerup',pEnd);pc.addEventListener('pointercancel',pEnd);
+// Fill the area around the tapped spot. Lines are soft at their edges, so the fill also slips
+// 2px under the lines (painted behind them) to leave no white seam. The open water around the
+// fish is not filled, so a drawing never turns into a colored rectangle.
+function fillAt(x,y){
+  const img=px.getImageData(0,0,PW,PH),d=img.data,i0=(y*PW+x)*4;
+  const tr=d[i0],tg=d[i0+1],tb=d[i0+2],ta=d[i0+3];
+  const same=i=>{if(ta<40)return d[i+3]<90;return abs(d[i]-tr)+abs(d[i+1]-tg)+abs(d[i+2]-tb)+abs(d[i+3]-ta)<90};
+  const seen=new Uint8Array(PW*PH),st=[x,y];let edge=false,n=0;
+  while(st.length){const yy=st.pop(),xx=st.pop();let l=xx;while(l>0&&!seen[yy*PW+l-1]&&same((yy*PW+l-1)*4))l--;let r=xx;while(r<PW-1&&!seen[yy*PW+r+1]&&same((yy*PW+r+1)*4))r++;
+    if(seen[yy*PW+l]||!same((yy*PW+l)*4)){if(l===r)continue}
+    for(let k=l;k<=r;k++){const j=yy*PW+k;if(seen[j])continue;seen[j]=1;n++;
+      if(k===0||k===PW-1||yy===0||yy===PH-1)edge=true;
+      if(yy>0&&!seen[j-PW]&&same((j-PW)*4))st.push(k,yy-1);if(yy<PH-1&&!seen[j+PW]&&same((j+PW)*4))st.push(k,yy+1)}}
+  if(edge&&ta<40){sfx('blub');return}
+  if(!n)return;pushUndo();
+  const c=hex2(pCol),mk=document.createElement('canvas');mk.width=PW;mk.height=PH;const mx=mk.getContext('2d'),mi=mx.createImageData(PW,PH),md=mi.data;
+  for(let j=0;j<PW*PH;j++)if(seen[j]){const i=j*4;d[i]=md[i]=c[0];d[i+1]=md[i+1]=c[1];d[i+2]=md[i+2]=c[2];d[i+3]=md[i+3]=255}
+  px.putImageData(img,0,0);mx.putImageData(mi,0,0);
+  px.save();px.globalCompositeOperation='destination-over';for(const[a,b]of[[-2,0],[2,0],[0,-2],[0,2],[-1,-1],[1,1],[-1,1],[1,-1]])px.drawImage(mk,a,b);px.restore();
+  doneState()}
+function sizePaint(){const r=$('pwrap').getBoundingClientRect();let w=r.width,h=w/1.5;if(h>r.height){h=r.height;w=h*1.5}const b=$('pbox');b.style.width=Math.floor(w)+'px';b.style.height=Math.floor(h)+'px'}
+addEventListener('resize',()=>{if($('paint').classList.contains('open'))sizePaint()});
+function openPaint(){undo=[];px.clearRect(0,0,PW,PH);pTool='brush';drawGuide();buildTools();doneState();$('paint').classList.add('open');sizePaint()}
+$('pCancel').onclick=()=>$('paint').classList.remove('open');
+$('pDone').onclick=()=>{
+  const d=px.getImageData(0,0,PW,PH).data;let x0=PW,y0=PH,x1=-1,y1=-1;
+  for(let y=0;y<PH;y+=2)for(let x=0;x<PW;x+=2)if(d[(y*PW+x)*4+3]>16){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return;x0=Math.max(0,x0-6);y0=Math.max(0,y0-6);x1=Math.min(PW,x1+8);y1=Math.min(PH,y1+8);
+  const w=x1-x0,h=y1-y0,k=Math.min(1,360/w,240/h),o=document.createElement('canvas');o.width=Math.max(1,Math.round(w*k));o.height=Math.max(1,Math.round(h*k));
+  o.getContext('2d').drawImage(pc,x0,y0,w,h,0,0,o.width,o.height);
+  const m={id:'f'+Date.now().toString(36),img:o.toDataURL('image/png'),w:o.width,h:o.height,swim:true};
+  const sw=mine.filter(f=>f.swim);if(sw.length>=MAX_SWIM)sw[0].swim=false;
+  mine.unshift(m);if(!saveMine()){mine.shift();alertBox('This iPad is out of room for saved fish. Delete a few in My fish first.');return}
+  $('paint').classList.remove('open');$('mine').classList.remove('open');closeMenu();syncMine(false)};
+function alertBox(t){$('pDone').textContent='Full';setTimeout(()=>$('pDone').textContent='Add to tank',2500);console.warn(t)}
+
+/* catalogue */
+function buildMine(){
+  const g=$('mgrid');g.innerHTML='';
+  if(!mine.length){g.innerHTML='<div class="empty">No fish yet. Tap "Draw a fish" to make one.</div>';return}
+  mine.forEach(m=>{const c=document.createElement('div');c.className='card'+(m.swim?' on':'');
+    c.innerHTML='<div class="pic"><img alt="" src="'+m.img+'"></div><div class="st">'+(m.swim?'Swimming':'Resting')+'</div>';
+    c.onclick=()=>{if(!m.swim&&mine.filter(f=>f.swim).length>=MAX_SWIM){const s=mine.filter(f=>f.swim);s[s.length-1].swim=false}m.swim=!m.swim;saveMine();syncMine(false);buildMine()};
+    const del=document.createElement('button');del.className='del';del.textContent='Hold to delete';let t=0;
+    const cancel=()=>{clearTimeout(t);del.classList.remove('holding')};
+    del.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();cancel();void del.offsetWidth;del.classList.add('holding');
+      t=setTimeout(()=>{mine=mine.filter(f=>f!==m);delete imgCache[m.id];saveMine();syncMine(false);buildMine()},1200)});
+    del.addEventListener('click',e=>e.stopPropagation());
+    ['pointerup','pointercancel','pointerleave'].forEach(n=>del.addEventListener(n,cancel));
+    c.appendChild(del);g.appendChild(c)})}
+function openMine(){buildMine();$('mine').classList.add('open')}
+$('mClose').onclick=()=>{$('mine').classList.remove('open');buildMenu()};
+$('mNew').onclick=openPaint;
+$('drawB').onclick=openPaint;$('mineB').onclick=openMine;
+
 /* ---------- boot ---------- */
 addEventListener('resize',layout);layout();
-makeCritters();populate(true);
+makeCritters();populate(true);syncMine(true);
 todP=cfg.tod>=0?cfg.tod:todTarget();
 const STILL=q.has('still');
 if(q.has('t')){const t=+q.get('t');for(let i=0;i<t*30;i++)update(1/30)}
 if(STILL)fadeIn=1;
 if(q.has('menu'))openMenu();
+if(q.has('draw'))openPaint();if(q.has('mine'))openMine();
 if(q.has('nogear')){gear.style.display='none';sndB.style.display='none'}else showGear();
 function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(!STILL)update(dt);render()}
 requestAnimationFrame(frame);
@@ -589,5 +786,5 @@ window.AQ={tapAt,step(s){for(let i=0;i<s*30;i++)update(1/30);render()},
   tap(n){let p;if(n==='crab')p=[crab.x,crabY()-18];else if(n==='clam')p=[decor.clam.x,decor.clam.y-10];else if(n==='stone')p=[decor.bubbler.x,decor.bubbler.y-6];
     else if(n==='horse')p=horsePos();else{const f=fish.find(f=>!f.far&&(n==='school'?f.school:n==='fish'?!f.school&&f.kind!=='puffer':f.kind===n));if(f)p=[f.x,f.y]}
     if(p){bubbles.length=0;tapAt(p[0],p[1])}return p},
-  get fish(){return fish},get food(){return food},get bubbles(){return bubbles}};
+  get fish(){return fish},trick(kind,n){const f=fish.find(f=>!f.far&&f.kind===kind&&!f.school);if(f){f.trick=null;startTrick(f,n)}return f},get food(){return food},get bubbles(){return bubbles}};
 </script></body></html>
