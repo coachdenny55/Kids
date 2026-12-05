@@ -44,7 +44,7 @@ label{display:block;font-size:17px;margin:6px 0}
 #kCol i{display:block;width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.85);box-sizing:border-box;transition:background-color .4s}
 #kCol.off{opacity:.35}
 </style>
-<script src="hub.js"></script></head><body>
+<script src="hub.js?v=6"></script></head><body>
 <canvas id="c"></canvas>
 <div id="kid" class="hidden"><button id="kVeh" aria-label="Change vehicle"><canvas id="kVehC"></canvas></button><button id="kCol" aria-label="Change color"><i></i></button></div>
 <div id="ring2"></div><div id="sndB" aria-label="Hold to turn sound on or off"></div><div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
@@ -1019,8 +1019,9 @@ let holdT=0,gearTimer=0;
 function showGear(){gear.classList.remove('dim');sndB.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>{gear.classList.add('dim');sndB.classList.add('dim')},6000)}
 /* sound button, top right: hold 2 seconds to turn all sound on or off (same idea as the gear) */
 const sndB=$('sndB'),ring2=$('ring2');let sHold=0;
-gear.innerHTML=HubIcons.svg('gear');
-function sndIcon(){sndB.innerHTML=HubIcons.svg(cfg.snd?'sound':'sound-off')}
+const hubIcon=n=>window.HubIcons?HubIcons.svg(n):''; // never let a stale hub.js stop the app
+gear.innerHTML=hubIcon('gear');
+function sndIcon(){sndB.innerHTML=hubIcon(cfg.snd?'sound':'sound-off')}
 sndB.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring2.classList.remove('on');void ring2.offsetWidth;ring2.classList.add('on');clearTimeout(sHold);
   sHold=setTimeout(()=>{ring2.classList.remove('on');cfg.snd=!cfg.snd;saveCfg();sndIcon();$('snd').checked=cfg.snd;
     if(!cfg.snd&&curG&&AC){try{curG.gain.cancelScheduledValues(AC.currentTime);curG.gain.setValueAtTime(0,AC.currentTime)}catch(e){}}
