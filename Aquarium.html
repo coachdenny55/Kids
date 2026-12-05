@@ -64,12 +64,13 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 <h1>Aquarium &#128032;</h1>
 <h2>Tank light</h2><div class="grid" id="todGrid"></div>
 <h2>Fish</h2><div class="grid" id="fishGrid"></div>
+<h2>Scuba diver</h2><div class="grid" id="diverGrid"></div>
 <h2>Your own fish</h2><div class="grid"><button id="drawB"><span>🖍️</span>Draw a fish</button><button id="mineB"><span>🐠</span>My fish</button></div>
 <h2>Tap the water to</h2><div class="grid" id="tapGrid"></div>
 <h2>Sound</h2><div class="grid" id="sndGrid"></div>
 <button id="go">Back to the fish</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">Draw a fish: draw it facing right (the faint fish shape is only a guide and is not saved), then tap Add to tank. Things to tap: bubbles (they pop), any fish (it wiggles and blows a bubble), the round puffer fish (it puffs up), the crab on the sand, the clam, the bubble stone, and the seahorse. Tapping open water drops a pinch of fish food (the fish swim over to eat it) or makes a few bubbles, whichever you pick above. There are no wrong taps. To open this menu later, press and hold the gear in the top-left corner for 1 second. To turn all sound on or off, press and hold the speaker in the top-right corner for 2 seconds.</div>
+<div class="tip">Draw a fish: draw it facing right (the faint fish shape is only a guide and is not saved), then tap Add to tank. Things to tap: bubbles (they pop), any fish (it wiggles and blows a bubble), the round puffer fish (it puffs up), the crab on the sand, the clam, the bubble stone, the seahorse, and the scuba diver (waves and blows bubbles). Tapping open water drops a pinch of fish food (the fish swim over to eat it) or makes a few bubbles, whichever you pick above. There are no wrong taps. To open this menu later, press and hold the gear in the top-left corner for 1 second. To turn all sound on or off, press and hold the speaker in the top-right corner for 2 seconds.</div>
 </div></div>
 <div id="paint" class="ov">
 <div class="bar"><button class="btn" id="pCancel">Cancel</button><div class="t">Draw a fish &nbsp;&#10140; nose this way</div><button class="btn blue" id="pDone">Add to tank</button></div>
@@ -96,7 +97,7 @@ function mix(a,b,t){const x=hex2(a),y=hex2(b);return'rgb('+((x[0]+(y[0]-x[0])*t)
 /* ---------- settings ---------- */
 // tod: -1 random (slow 5-minute loop), 0 day, 1 evening, 2 night. fish: 0 few, 1 some, 2 lots.
 // tap: 0 fish food, 1 bubbles. snd: all sound. hum: soft water sound.
-let cfg={tod:0,fish:1,tap:0,snd:true,hum:false};
+let cfg={tod:0,fish:1,tap:0,snd:true,hum:false,diver:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('aquarium')||'{}'))}catch(e){}
 function saveCfg(){try{localStorage.setItem('aquarium',JSON.stringify(cfg))}catch(e){}}
 const q=new URLSearchParams(location.search);
@@ -322,9 +323,10 @@ function updateFish(dt){
 /* ---------- tap tricks ----------
    Tapping a fish (all but the puffer, which puffs up) starts one trick at random, never the same one twice in a row:
    flip (a somersault), loop (a loop-the-loop), hop, bubbles (stops and blows a few), wiggle (quick wiggle and dart),
-   turn (about-face and dart), zigzag, away (swims off one side and comes back in on the other).
+   turn (about-face and dart), zigzag, away (darts off one side, then comes back in slowly from the other), peek (darts
+   off, waits, and comes back in slowly on the same side).
    Neon school fish only do the tricks that don't break up the school, or the whole school darts. */
-const TRICKS=['flip','loop','hop','bubbles','wiggle','turn','zigzag','away'];
+const TRICKS=['flip','loop','hop','bubbles','wiggle','turn','zigzag','away','peek'];
 const SCHOOL_TRICKS=['flip','hop','bubbles','dart'];
 function startTrick(f,force){
   const list=f.school?SCHOOL_TRICKS:TRICKS;let n=force;if(!n)do{n=list[Math.floor(rnd()*list.length)]}while(n===f.lastTrick&&list.length>1);f.lastTrick=n;
@@ -338,7 +340,7 @@ function startTrick(f,force){
   else if(n==='wiggle'){k.dur=.9;f.wiggle=.9;f.tx=clamp(f.x+face*rr(200,320),60,WW-60);f.ty=clamp(f.y+rr(-40,40),bandY(f,0),bandY(f,1));const m=mouth(f);addBubble(m[0],m[1]-3,3.5,70);sfx('blub')}
   else if(n==='turn'){k.dur=1.2;f.tf=-face;f.tx=clamp(f.x-face*rr(250,380),60,WW-60);f.ty=f.y;sfx('whee')}
   else if(n==='zigzag'){k.dur=1.8;k.zig=1;k.next=0;sfx('whee')}
-  else if(n==='away'){k.dur=30;k.out=true;f.tx=face>0?WW+200:-200;f.ty=f.y;sfx('whee')}}
+  else if(n==='away'||n==='peek'){k.dur=40;k.out=true;k.wait=0;f.tx=face>0?WW+200:-200;f.ty=f.y;sfx('whee')}}
 // Runs the trick for one frame. Returns true when the trick moves the fish itself (no normal swimming).
 function runTrick(f,dt){
   const k=f.trick;if(!k)return false;k.t+=dt;const u=Math.min(1,k.t/k.dur);let own=false;
@@ -348,12 +350,68 @@ function runTrick(f,dt){
   case'bubbles':f.hover=.3;k.next-=dt;if(k.next<=0&&k.left>0){k.left--;k.next=.28;const m=mouth(f);addBubble(m[0]+k.face*2,m[1]-3,rr(2.5,5),60);sfx('pop',rr(3,6))}break;
   case'loop':{own=true;const th=ease(u)*TAU,cy=k.y0-k.R;f.x=k.x0+k.face*k.R*sin(th);f.y=cy+k.R*cos(th);f.roll=-th*k.face;f.vx=k.face*20;f.vy=0;break}
   case'zigzag':{k.next-=dt;if(k.next<=0){k.next=.4;k.zig*=-1;f.tx=clamp(f.x+k.face*120,60,WW-60);f.ty=clamp(f.y+k.zig*60,bandY(f,0),bandY(f,1))}f.wiggle=Math.max(f.wiggle,.1);break}
-  case'away':
-    if(k.out&&(f.x>WW+140||f.x<-140)){k.out=false;f.x=k.face>0?-140:WW+140;f.tx=k.face>0?rr(220,420):WW-rr(220,420);f.ty=clamp(f.y+rr(-60,60),bandY(f,0),bandY(f,1))}
+  case'away':case'peek':
+    // dart off fast; once out of sight, wait a moment, then drift back in slowly
+    if(k.out&&(f.x>WW+140||f.x<-140)){k.out=false;k.wait=k.n==='peek'?1.5:.6;f.vx=f.vy=0;
+      const back=k.n==='peek'?-k.face:k.face;f.x=k.n==='peek'?f.x:(k.face>0?-140:WW+140);f.face=f.tf=back;
+      f.tx=back>0?rr(220,420):WW-rr(220,420);f.ty=clamp(f.y+rr(-60,60),bandY(f,0),bandY(f,1))}
+    if(!k.out&&k.wait>0){k.wait-=dt;own=true}
     if(!k.out&&abs(f.x-f.tx)<40)k.t=k.dur;break}
   if(k.t>=k.dur){f.trick=null;f.roll=0;f.hopY=0;if(k.n==='loop'){f.x=k.x0;f.y=k.y0}if(k.n!=='wiggle'&&k.n!=='turn')pickTarget(f)}
   return own}
-function trickBoost(f){const k=f.trick;if(!k)return 1;return k.n==='flip'||k.n==='hop'?.4:k.n==='turn'?2.2:k.n==='zigzag'?2:k.n==='away'?3.5:1}
+function trickBoost(f){const k=f.trick;if(!k)return 1;return k.n==='flip'||k.n==='hop'?.4:k.n==='turn'?2.2:k.n==='zigzag'?2:(k.n==='away'||k.n==='peek')?(k.out?4.5:.85):1}
+
+/* ---------- scuba diver ----------
+   Swims slowly back and forth in the middle of the tank, flutter-kicking, breathing out a few bubbles every few
+   seconds. Turns like the fish (a smooth paper-flip). Tap: stops, waves, and lets out a big puff of bubbles.
+   Drawn side-on, flat shapes, no face (same style as Snow Day's kids). */
+let diver=null;
+function makeDiver(){diver={x:rr(WW*.25,WW*.75),y:lerp(90,SAND-60,.55),face:rnd()<.5?-1:1,tf:1,tx:0,ty:0,kick:0,breath:rr(1,3),wave:0,rest:0,vx:0,vy:0};diver.tf=diver.face;diverTarget()}
+function diverTarget(){const d=diver;let tx=d.x+d.face*rr(250,600);if(tx<120||tx>WW-120)tx=d.x-d.face*rr(250,500);d.tx=clamp(tx,120,WW-120);d.ty=lerp(90,SAND-60,rr(.35,.75))}
+function regPos(){const d=diver;return[d.x+d.face*58*DIVER_S,d.y+2*DIVER_S]}
+const DIVER_S=1.7;
+function updateDiver(dt){if(!cfg.diver||!diver)return;const d=diver;
+  d.wave=Math.max(0,d.wave-dt);if(d.rest>0)d.rest-=dt;
+  const dx=d.tx-d.x,dy=d.ty-d.y,dist=hypot(dx,dy)||1,sp=(d.wave>0||d.rest>0)?0:Math.min(22,dist*.5+4);
+  d.vx+=(dx/dist*sp-d.vx)*Math.min(1,dt*.8);d.vy+=(dy/dist*sp*.6-d.vy)*Math.min(1,dt*.8);
+  d.x+=d.vx*dt*Math.max(.2,abs(d.face));d.y+=d.vy*dt;
+  if(d.vx>3)d.tf=1;else if(d.vx<-3)d.tf=-1;const r=dt*1.3;d.face=d.face<d.tf?Math.min(d.tf,d.face+r):Math.max(d.tf,d.face-r);
+  d.kick+=dt*(1.2+hypot(d.vx,d.vy)*.12);
+  if(dist<25&&d.rest<=0&&d.wave<=0){if(rnd()<.35)d.rest=rr(2,4);diverTarget()}
+  d.breath-=dt;if(d.breath<=0){d.breath=rr(3.5,5.5);const n=3+Math.floor(rnd()*3);for(let i=0;i<n;i++)setTimeout(()=>{if(!diver)return;const p=regPos();addBubble(p[0],p[1]-6,rr(3,7),rr(55,75))},i*130)}}
+function tapDiver(){const d=diver;if(d.wave>0)return;d.wave=2.4;d.vx*=.3;d.vy*=.3;
+  for(let i=0;i<9;i++)setTimeout(()=>{if(!diver)return;const p=regPos();addBubble(p[0]+rr(-4,4),p[1]-6,rr(4,10),rr(60,85))},300+i*90);sfx('blub')}
+function hitDiver(x,y){if(!cfg.diver||!diver)return false;const d=diver;return abs(x-(d.x-d.face*30*DIVER_S))<110*DIVER_S&&abs(y-d.y)<Math.max(45,30/S)}
+function drawDiver(g){if(!cfg.diver||!diver)return;const d=diver,k=d.kick,suit='#2b4f7a',suit2='#24436a',acc='#2fb7e8',skin='#e2a97f';
+  g.save();g.translate(d.x,d.y+3*sin(T*.7));g.scale(DIVER_S*d.face,DIVER_S);g.rotate(.06*sin(T*.5));
+  g.lineCap='round';g.lineJoin='round';
+  const limb=(pts,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);g.stroke()};
+  // far leg + fin (darker), then near leg + fin: flutter kick, legs opposite
+  const leg=(ph,col,fin)=>{const a=sin(k*3+ph)*.32;const hx=-44,hy=4,kx=hx-36,ky=hy+sin(k*3+ph)*10,fx=kx-34,fy=ky+sin(k*3+ph-.9)*16;
+    limb([[hx,hy],[kx,ky],[fx,fy]],15,col);g.save();g.translate(fx,fy);g.rotate(Math.atan2(fy-ky,fx-kx)+a*.6);g.fillStyle=fin;g.beginPath();g.moveTo(4,-6);g.lineTo(-48,-12);g.quadraticCurveTo(-54,0,-48,12);g.lineTo(4,6);g.closePath();g.fill();g.restore()};
+  leg(PI,suit2,'#1f8f8a');
+  // far arm (tucked)
+  limb([[22,-4],[0,8],[-18,10]],10,suit2);
+  // tank
+  g.fillStyle='#f2c230';g.beginPath();g.ellipse(-8,-20,36,10,0,0,TAU);g.fill();g.fillStyle='#d9a91f';g.beginPath();g.ellipse(-8,-16,34,4,0,0,TAU);g.fill();
+  g.fillStyle='#8e979c';g.beginPath();g.arc(30,-21,4.5,0,TAU);g.fill();
+  // hose from tank valve to the mouthpiece
+  g.strokeStyle='#3a4249';g.lineWidth=3;g.beginPath();g.moveTo(30,-21);g.quadraticCurveTo(52,-24,58,1);g.stroke();
+  // body
+  g.fillStyle=suit;g.beginPath();g.moveTo(-50,-8);g.bezierCurveTo(-50,-16,-20,-14,10,-14);g.bezierCurveTo(30,-14,38,-8,38,0);g.bezierCurveTo(38,10,26,13,6,13);g.bezierCurveTo(-24,13,-50,13,-50,6);g.closePath();g.fill();
+  g.fillStyle=acc;g.beginPath();g.moveTo(-46,1);g.lineTo(30,-2);g.lineTo(30,2);g.lineTo(-46,5);g.fill();
+  leg(0,suit,'#26b3a8');
+  // head: hood, mask, mouthpiece
+  g.fillStyle=suit;g.beginPath();g.arc(46,-4,13,0,TAU);g.fill();
+  g.fillStyle=skin;g.beginPath();g.ellipse(53,0,7,9,0,0,TAU);g.fill();
+  g.fillStyle='#2a3038';g.beginPath();g.ellipse(54,-6,7.5,6.5,0,0,TAU);g.fill();g.fillStyle='#bfe6f0';g.beginPath();g.ellipse(55,-6,5,4.5,0,0,TAU);g.fill();
+  g.fillStyle='rgba(255,255,255,.8)';g.beginPath();g.ellipse(56.5,-7.5,1.6,1.2,0,0,TAU);g.fill();
+  g.fillStyle='#6d777d';g.beginPath();g.arc(59,3,3.6,0,TAU);g.fill();
+  // near arm: by the side, or raised and waving from the elbow when tapped
+  const w=d.wave>0?Math.min(1,(2.4-d.wave)*4,d.wave*3):0;
+  const ex=lerp(4,40,w),ey=lerp(8,-26,w),wa=sin(T*9)*.5*w,hx=ex+cos(-1.2+wa)*20*w+lerp(-18,0,w)*(1-w)+(1-w)*0,hy=ey+sin(-1.2+wa)*20*w+(1-w)*4;
+  limb([[24,-4],[ex,ey],[hx,hy]],10,suit);g.fillStyle='#1f2a35';g.beginPath();g.arc(hx,hy,5.5,0,TAU);g.fill();
+  g.restore()}
 
 /* ---------- drawing fish ---------- */
 function bodyPath(g,N,B,h,cx){
@@ -546,7 +604,7 @@ let fadeIn=0;
 function update(dt){
   T+=dt;fadeIn=Math.min(1,fadeIn+dt/.8);
   const tt=todTarget();todP+=(tt-todP)*Math.min(1,dt*.5);
-  updateFish(dt);updateCritters(dt);updateBubbles(dt)}
+  updateFish(dt);updateCritters(dt);updateDiver(dt);updateBubbles(dt)}
 function render(){
   ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(bgC,0,0);
   const g=ctx;g.setTransform(DPR*S,0,0,DPR*S,0,0);
@@ -556,7 +614,7 @@ function render(){
   g.setTransform(1,0,0,1,0,0);g.drawImage(fgC,0,0);g.setTransform(DPR*S,0,0,DPR*S,0,0);
   drawClam(g);
   const bx=decor.bubbler.x,by=decor.bubbler.y;g.fillStyle='#6f7b80';g.beginPath();g.ellipse(bx,by-6,24,13,0,0,TAU);g.fill();g.fillStyle='#86939a';g.beginPath();g.ellipse(bx-5,by-12,12,5,0,0,TAU);g.fill();
-  drawCrab(g);drawHorse(g);
+  drawCrab(g);drawHorse(g);drawDiver(g);
   for(const fl of food)drawFood(g,fl);
   for(const f of fish)if(!f.far)drawFish(g,f);
   for(const p of plantsFront)drawPlant(g,p,T,0);
@@ -582,6 +640,7 @@ function tapAt(x,y){
     crab.dir=crab.x-decor.crabMin<(decor.crabMax-decor.crabMin)/2?1:-1;sfx('crab')}return}
   if(hypot(x-decor.clam.x,y-(decor.clam.y-10))<Math.max(42,34/S)){if(clam.target<.7){clam.target=.85;clam.hold=2.6;clamBubbles(7)}return}
   if(hypot(x-decor.bubbler.x,y-(decor.bubbler.y-6))<Math.max(36,30/S)){for(let i=0;i<10;i++)setTimeout(()=>addBubble(decor.bubbler.x+rr(-6,6),decor.bubbler.y-10,rr(3,8)),i*80);sfx('blub');return}
+  if(hitDiver(x,y)){tapDiver();return}
   const hp=horsePos();if(hypot(x-hp[0],y-hp[1])<Math.max(50,34/S)){if(horse.liftT<0){horse.liftT=0;sfx('puff')}return}
   // 3. open water
   if(y>SAND)return;
@@ -630,6 +689,7 @@ function grid(id,items,cur,set){const el=$(id);el.innerHTML='';items.forEach(it=
 function buildMenu(){
   grid('todGrid',[[-1,'\u{1F3B2}','Slow cycle'],[0,'☀️','Day'],[1,'\u{1F305}','Evening'],[2,'\u{1F319}','Night']],cfg.tod,v=>cfg.tod=v);
   grid('fishGrid',[[0,'\u{1F41F}','A few'],[1,'\u{1F420}','Some'],[2,'\u{1F41F}\u{1F420}','Lots']],cfg.fish,v=>{cfg.fish=v;populate(false)});
+  grid('diverGrid',[[true,'\u{1F93F}','Diver'],[false,'\u{1F6AB}','No diver']],cfg.diver,v=>{cfg.diver=v;if(v){makeDiver();diver.x=rnd()<.5?-160:WW+160;diver.face=diver.tf=diver.x<0?1:-1;diver.tx=diver.x<0?WW*.35:WW*.65}});
   grid('tapGrid',[[0,'\u{1F963}','Feed fish'],[1,'\u{1FAE7}','Bubbles']],cfg.tap,v=>cfg.tap=v);
   grid('sndGrid',[[0,'\u{1F507}','Off'],[1,'\u{1F509}','Pops'],[2,'\u{1F30A}','Pops + water']],cfg.snd?(cfg.hum?2:1):0,v=>{cfg.snd=v>0;cfg.hum=v===2;sndIcon();if(cfg.snd)audioOK();setHum()});
 }
@@ -771,7 +831,7 @@ $('drawB').onclick=openPaint;$('mineB').onclick=openMine;
 
 /* ---------- boot ---------- */
 addEventListener('resize',layout);layout();
-makeCritters();populate(true);syncMine(true);
+makeCritters();makeDiver();populate(true);syncMine(true);
 todP=cfg.tod>=0?cfg.tod:todTarget();
 const STILL=q.has('still');
 if(q.has('t')){const t=+q.get('t');for(let i=0;i<t*30;i++)update(1/30)}
@@ -784,7 +844,7 @@ requestAnimationFrame(frame);
 // for testing: AQ.tap('puffer'|'crab'|'clam'|'horse'|'stone'|'fish'|'school'), AQ.tapAt(x,y), AQ.step(seconds)
 window.AQ={tapAt,step(s){for(let i=0;i<s*30;i++)update(1/30);render()},
   tap(n){let p;if(n==='crab')p=[crab.x,crabY()-18];else if(n==='clam')p=[decor.clam.x,decor.clam.y-10];else if(n==='stone')p=[decor.bubbler.x,decor.bubbler.y-6];
-    else if(n==='horse')p=horsePos();else{const f=fish.find(f=>!f.far&&(n==='school'?f.school:n==='fish'?!f.school&&f.kind!=='puffer':f.kind===n));if(f)p=[f.x,f.y]}
+    else if(n==='horse')p=horsePos();else if(n==='diver')p=[diver.x-diver.face*30,diver.y];else{const f=fish.find(f=>!f.far&&(n==='school'?f.school:n==='fish'?!f.school&&f.kind!=='puffer':f.kind===n));if(f)p=[f.x,f.y]}
     if(p){bubbles.length=0;tapAt(p[0],p[1])}return p},
   get fish(){return fish},trick(kind,n){const f=fish.find(f=>!f.far&&f.kind===kind&&!f.school);if(f){f.trick=null;startTrick(f,n)}return f},get food(){return food},get bubbles(){return bubbles}};
 </script></body></html>
