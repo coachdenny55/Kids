@@ -46,14 +46,13 @@ body { display: flex; flex-direction: column; font-family: var(--font-ui); color
 button.tile { cursor: pointer; }
 .tile:focus-visible { outline: 4px solid var(--focus); outline-offset: -8px; }
 .speaker { position: absolute; top: 14px; right: 14px; z-index: 3; width: 60px; height: 60px; border-radius: 50%; border: 0; padding: 0;
-  background: rgba(255,255,255,.6); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.speaker svg { width: 30px; height: 30px; }
+  background: transparent; color: #8e8e93; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.speaker svg { width: 36px; height: 36px; display: block; }
 .speaker:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 #match .speaker { top: 24px; right: 24px; }
 #block, #target { cursor: pointer; }
 .cgrid { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; }
 .speaker[hidden] { display: none; }
-.speaker.muted { background: rgba(255,255,255,.35); opacity: .9; }
 .cgrid span { font-family: var(--font-emoji); font-weight: 400; line-height: 1; text-align: center; }
 body[data-learnset="numbers"] .letters-only { display: none !important; }
 .tile.emoji { font-family: var(--font-emoji); font-weight: 400; }
@@ -270,6 +269,7 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
 .seq .sq svg { width: 100%; height: 100%; display: block; color: var(--ink); }
 .seq .sq.q { background: rgba(255,255,255,.6); border-radius: 22%; font-family: var(--font-letter); font-weight: 700; color: var(--ink); }
 </style>
+<script src="hub.js"></script>
 </head>
 <body data-view="home" data-game="letters" data-text="1">
 <div id="home"><h1>What shall we play?</h1><div class="opts" id="home-by" role="group" aria-label="Arrange games"></div><div class="grid" id="home-grid"></div></div>
@@ -2007,11 +2007,9 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
   }
   block.addEventListener("pointerdown", function (e) { if (!e.target.closest(".speaker")) sayBig(); });
   targetEl.addEventListener("pointerdown", sayBig);
-  var ICON_ON = '<path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
-  var ICON_OFF = '<path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M3.5 3.5 L20.5 20.5" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M3.5 3.5 L20.5 20.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
   function paintMute() {
     Array.prototype.forEach.call(document.querySelectorAll(".speaker"), function (b) {
-      b.querySelector("svg").innerHTML = muted ? ICON_OFF : ICON_ON;
+      b.innerHTML = HubIcons.svg(muted ? "sound-off" : "sound");
       b.classList.toggle("muted", muted);
       b.setAttribute("aria-pressed", String(muted));
       b.setAttribute("aria-label", muted ? "Sound is off. Tap to turn sound on" : "Sound is on. Tap to turn sound off");
@@ -2057,6 +2055,5 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
   }
 })();
 </script>
-<script src="hub.js"></script>
 </body>
 </html>

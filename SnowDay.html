@@ -8,8 +8,9 @@
 <style>
 html,body{margin:0;height:100%;background:#dfe9f2;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:-apple-system,system-ui,sans-serif}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
-#gear{position:fixed;left:14px;top:14px;width:56px;height:56px;border-radius:50%;background:rgba(0,0,0,.3);color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
-#gear.dim{opacity:0}
+#gear{position:fixed;left:14px;top:14px;width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
+#gear.dim{opacity:.4}
+#gear svg{width:36px;height:36px;display:block}
 #ring{position:fixed;left:14px;top:14px;width:56px;height:56px;border-radius:50%;border:5px solid #fff;opacity:0;transform:scale(.6);z-index:6;pointer-events:none;box-sizing:border-box}
 #ring.on{opacity:.9;transform:scale(1.3);transition:transform 1s linear,opacity .2s}
 #menu{position:fixed;inset:0;background:rgba(15,20,30,.72);display:none;z-index:10;padding:16px;box-sizing:border-box;overflow:auto}
@@ -23,9 +24,10 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 #hub{margin-top:10px;width:100%;font-size:17px;padding:12px;border:3px solid #dde;border-radius:18px;background:#f4f6fa;color:#223;font-weight:600}
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
-</style></head><body>
+</style>
+<script src="hub.js"></script></head><body>
 <canvas id="c"></canvas>
-<div id="ring"></div><div id="gear">&#9881;&#65039;</div>
+<div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu"><div class="panel">
 <h1>Snow Day &#9731;&#65039;</h1>
 <h2>Time of day</h2><div class="grid" id="todGrid"></div>
@@ -581,7 +583,7 @@ function drawNightLights(a){
 
 /* ---------- grown-up menu ---------- */
 const $=id=>document.getElementById(id);
-const menu=$('menu'),gear=$('gear'),ring=$('ring');
+const menu=$('menu'),gear=$('gear'),ring=$('ring');gear.innerHTML=HubIcons.svg('gear');
 function buildMenu(){
   const tg=$('todGrid');tg.innerHTML='';
   [[-1,'\u{1F3B2}','Random'],[0,'☀️','Day'],[1,'\u{1F305}','Sunset'],[2,'\u{1F319}','Night']].forEach(it=>{const b=document.createElement('button');b.innerHTML='<span>'+it[1]+'</span>'+it[2];if(cfg.tod===it[0])b.className='sel';b.onclick=()=>{cfg.tod=it[0];lampOver=null;saveCfg();buildCaches();buildMenu()};tg.appendChild(b)});
@@ -615,4 +617,4 @@ requestAnimationFrame(frame);
 // for testing: SD.tap('sled'|'snowman'|'squirrel'|'cardinal'|'pine'|'lamp'), SD.step(seconds)
 window.SD={tap(n){const m={sled:[L,sledTap],snowman:[A,snowmanTap],squirrel:[Q,squirrelTap],cardinal:[R,cardinalTap],pine:[PB,branchTap],lamp:[LAMP,lampTap],branch:[PB,branchTap],yellow:[Y,()=>tossTap(Y,B)],purple:[B,()=>tossTap(B,Y)]}[n];if(!m[0].seq&&!m[0].busy)m[1]()},
   step(s){for(let i=0;i<s*30;i++)update(1/30);render()},get state(){return A.state},tapAt,get T(){return T}};
-</script><script src="hub.js"></script></body></html>
+</script></body></html>
