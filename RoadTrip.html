@@ -1032,7 +1032,7 @@ const endHold=()=>{clearTimeout(holdT);ring.classList.remove('on')};
 gear.addEventListener('pointerup',endHold);gear.addEventListener('pointercancel',endHold);gear.addEventListener('pointerleave',endHold);
 /* horn */
 let AC=null;
-/* Get Web Audio ready. On iPad: play even when the iPad is in silent mode (same as Little Letters), and wake the
+/* Get Web Audio ready. On iPad: play even when the iPad is in silent mode (same as Little Learners), and wake the
    audio back up after the app was in the background or the screen locked (Safari leaves it "interrupted" or
    "suspended", which used to keep the horn silent until the app was closed and reopened). */
 function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
