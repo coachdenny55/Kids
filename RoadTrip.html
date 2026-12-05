@@ -1032,6 +1032,14 @@ const endHold=()=>{clearTimeout(holdT);ring.classList.remove('on')};
 gear.addEventListener('pointerup',endHold);gear.addEventListener('pointercancel',endHold);gear.addEventListener('pointerleave',endHold);
 /* horn */
 let AC=null;
+/* Get Web Audio ready. On iPad: play even when the iPad is in silent mode (same as Little Letters), and wake the
+   audio back up after the app was in the background or the screen locked (Safari leaves it "interrupted" or
+   "suspended", which used to keep the horn silent until the app was closed and reopened). */
+function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+  if(!AC||AC.state==='closed')AC=new(window.AudioContext||window.webkitAudioContext)();
+  if(AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}return true}catch(e){return false}}
+for(const ev of ['pointerdown','touchend'])document.addEventListener(ev,()=>{if(cfg.snd)audioOK()},{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&AC&&cfg.snd)audioOK()});
 /* Each vehicle has its own horn. Big vehicles: a low two-note air horn. Emergency vehicles: a quiet 1-second siren in
    the common US style (turn off in the menu, or set SIRENS=false to remove it): police car = electronic "wail" (one slow
    rise and fall), ambulance = electronic "yelp" (fast up-sweeps), fire truck = mechanical coaster siren like the
@@ -1040,7 +1048,7 @@ let AC=null;
 const SIRENS=true;
 const HORN={bus:'big',fire:'q',dump:'big',garbage:'big',semi:'big',tractor:'low',police:'wail',ambulance:'yelp'};
 let curG=null;
-function beep(){if(!cfg.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+function beep(){if(!audioOK())return;try{
   const t0=AC.currentTime;
   if(curG){try{curG.gain.cancelScheduledValues(t0);curG.gain.setValueAtTime(curG.gain.value,t0);curG.gain.linearRampToValueAtTime(0,t0+.05)}catch(e){}}
   let h=HORN[CARS[cfg.car][0]]||'car';if((h==='wail'||h==='yelp'||h==='q')&&!(SIRENS&&cfg.siren))h=h==='q'?'big':'car';
