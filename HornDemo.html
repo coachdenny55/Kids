@@ -10,7 +10,7 @@ p.lead{color:#555;margin:0 0 16px;line-height:1.45}
 .opts{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 18px}
 .opt{background:#fff;border-radius:14px;padding:10px 14px;line-height:1.4;font-size:15px}
 .opt b{display:inline-block;min-width:24px;height:24px;line-height:24px;text-align:center;border-radius:12px;color:#fff;margin-right:6px;font-size:14px}
-.ka{background:#8e8e93}.kd{background:#5a8a5e}.kf{background:#4f8a8c}.kg{background:#a0694f}.kh{background:#6b7a3a}.ke{background:#7a5f9a}h2{font-size:19px;margin:28px 0 6px}.kb{background:#4f7cac}.kc{background:#c0793a}
+.ka{background:#8e8e93}.kd{background:#5a8a5e}.kf{background:#4f8a8c}.kg{background:#a0694f}.kh{background:#6b7a3a}.ke{background:#7a5f9a}h2{font-size:19px;margin:28px 0 6px}.note4{color:#777;font-size:12px;line-height:1.4;margin:4px 0 0}button.r{background:#3d6e8f}.kb{background:#4f7cac}.kc{background:#c0793a}
 .bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:#fff;border-radius:14px;padding:10px 14px;margin:0 0 14px;font-size:15px}
 .bar input[type=range]{width:140px}
 table{width:100%;border-collapse:separate;border-spacing:0 8px}
@@ -27,19 +27,23 @@ button.stop{background:#444;width:auto;padding:10px 16px}
 #note{color:#777;font-size:13px;margin-top:14px;line-height:1.4}
 </style></head><body><main>
 <h1>Road Trip horn options</h1>
-<p class="lead">Round 3: you said E is closer. These are four takes on E, all heard from down the street. Tap a letter to hear it; the last button in each row plays them in a row. Nothing here changes the app.</p>
+<p class="lead">Round 4: real recordings. These are actual horns and sirens recorded by people who gave them to the public domain, so they can go in the app for free. Where a row has numbered buttons, each number is a different recording to choose from.</p>
+<div class="bar">
+ <label>Volume <input type="range" id="vol" min="0" max="100" value="70"></label>
+ <label><input type="checkbox" id="long"> Longer sirens (the whole recording, or 3 sec for the made-up ones)</label>
+ <button class="stop" id="stop">Stop</button>
+</div>
+
+<table id="t4"></table>
+<p class="note4">Sources, all CC0 or public domain: car, bus, truck and small air horns by Joseph Sardin (BigSoundBank); Nathan AirChime K5LA train horn by HarveyHenkelmann; Whelen siren wail and yelp by Heggyhomolit; Washington DC police sirens by lezer; motor siren by Nallchen (the last four on Wikimedia Commons).</p>
+<h2>Round 3</h2>
+<p class="lead">You said E is closer. These are four takes on E, all heard from down the street. Tap a letter to hear it; the last button in each row plays them in a row.</p>
 <div class="opts">
  <div class="opt"><b class="ke">E</b>Round 2's E, unchanged, for comparison.</div>
  <div class="opt"><b class="kf">F</b>Farther away, as if heard through your closed car windows: softer and more muffled.</div>
  <div class="opt"><b class="kg">G</b>Gentler horns: less rasp and a bit lower in pitch.</div>
  <div class="opt"><b class="kh">H</b>One horn instead of a pair, like a small car (the big rig gets two trumpets).</div>
 </div>
-<div class="bar">
- <label>Volume <input type="range" id="vol" min="0" max="100" value="70"></label>
- <label><input type="checkbox" id="long"> Longer sirens (3 sec instead of the app's 1 sec)</label>
- <button class="stop" id="stop">Stop</button>
-</div>
-
 <table id="t3"></table>
 <h2>Round 2</h2>
 <p class="lead">You liked C's train horn and police siren, and A's honks over B and C, but they still sounded like notes being played. D and E don't play notes at all: they simulate the horn itself, a steel disc buzzing against a magnet (an air diaphragm for the big rig), so the pitch and rasp come out of the mechanism.</p>
@@ -326,6 +330,30 @@ function table(id,rows,opts){var tb=$(id);rows.forEach(function(s){var tr=docume
  opts.forEach(function(o){h+='<button class="'+o.toLowerCase()+'">'+o+'</button> '});h+='<button class="all">'+opts.join(' ')+'</button></td>';tr.innerHTML=h;
  var bs=tr.getElementsByTagName('button');opts.forEach(function(o,i){bs[i].onclick=function(){play(o,s[0])}});bs[opts.length].onclick=function(){playAll(s[0],opts)};tb.appendChild(tr)})}
 table('t3',SOUNDS2,['E','F','G','H']);table('t2',SOUNDS2,['A','D','E']);table('t',SOUNDS,['A','B','C']);
+
+/* ---------- Round 4: real recordings (files in sounds/) ---------- */
+var REAL=[
+ ['Car horn','four different cars',[['car-horn-1'],['car-horn-2'],['car-horn-3'],['car-horn-4']]],
+ ['Honk honk','a car, then a small air horn',[['car-honk-honk'],['air-honk-honk']]],
+ ['Big air horn','truck, bus, bus three times',[['truck-horn'],['bus-horn'],['bus-horns']]],
+ ['Tractor horn','small air horn, or car #4 played lower',[['pneumatic-horn'],['car-horn-4',.8]]],
+ ['Train horn','K5LA horn: "honk hoooonk", or the whole crossing',[['train-horn',1,0],['train-crossing',1,0]]],
+ ['Police siren','wail, or real Washington DC police cars heard from a window',[['siren-wail'],['siren-dc-street']]],
+ ['Ambulance siren','yelp',[['siren-yelp']]],
+ ['Fire truck siren','spinning motor siren: winds up, coasts down',[['siren-motor']]]
+];
+var RB={},RLOAD={};
+function rload(X,name,cb){if(RB[name]){cb(RB[name]);return}if(RLOAD[name]){RLOAD[name].push(cb);return}RLOAD[name]=[cb];
+ var x=new XMLHttpRequest();x.open('GET','sounds/'+name+'.mp3',true);x.responseType='arraybuffer';
+ var done=function(b){var l=RLOAD[name];if(!l)return;delete RLOAD[name];if(b)RB[name]=b;l.forEach(function(f){f(b)})};
+ x.onload=function(){try{var p=X.C.decodeAudioData(x.response,done,function(){done(null)});if(p&&p.catch)p.catch(function(){})}catch(e){done(null)}};x.onerror=function(){done(null)};x.send()}
+/* sirens play 2.5 s (with a fade) unless "Longer sirens" is on */
+function rplay(spec){var X=live();stopAll();var name=spec[0],rate=spec[1]||1,limit=(/^siren/.test(name)&&!$('long').checked)?2.5:0;
+ rload(X,name,function(b){if(!b)return;var C=X.C,t=C.currentTime+.03,s=C.createBufferSource(),g=C.createGain();s.buffer=b;s.playbackRate.value=rate;s.connect(g);g.connect(X.out);
+  if(limit&&b.duration>limit+.3){g.gain.setValueAtTime(1,t+limit-.5);g.gain.linearRampToValueAtTime(0,t+limit);s.start(t);s.stop(t+limit+.05)}else s.start(t)})}
+(function(){var tb=$('t4');REAL.forEach(function(r){var tr=document.createElement('tr'),h='<td>'+r[0]+'<small>'+r[1]+'</small></td><td class="c3">';
+ r[2].forEach(function(sp,i){h+='<button class="r">'+(r[2].length>1?(i+1):'Play')+'</button> '});tr.innerHTML=h+'</td>';
+ var bs=tr.getElementsByTagName('button');r[2].forEach(function(sp,i){bs[i].onclick=function(){rplay(sp)}});tb.appendChild(tr)})})();
 $('vol').oninput=setVol;$('stop').onclick=stopAll;
 /* for testing and for making sound files: render one sound offline, returns a Promise of the AudioBuffer */
 window.renderOffline=function(opt,key,long){var sr=44100,len=long?8:7,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,C=new OC(2,sr*len,sr),X=rig(C);X.vol.gain.value=.49*1.4;

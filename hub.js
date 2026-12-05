@@ -30,12 +30,12 @@
   }
   window.HubIcons = { GREY: "#8e8e93", svg: svg };
 
-  // Recorded sounds, shared by every app. Files live in sounds/ (short mono .m4a,
+  // Recorded sounds, shared by every app. Files live in sounds/ (short mono .mp3,
   // which every iPad plays) and are listed in SOUND_FILES in apps.js, so the
   // service worker keeps them for offline use. Each file is fetched and decoded
   // once, into the app's own Web Audio context.
-  //   HubSounds.load(ctx, ["sounds/a.m4a", ...], done)  // done() when all tried
-  //   HubSounds.play(ctx, "sounds/a.m4a", {gain: .5, rate: 1, when: 0, dest: node})
+  //   HubSounds.load(ctx, ["sounds/a.mp3", ...], done)  // done() when all tried
+  //   HubSounds.play(ctx, "sounds/a.mp3", {gain: .5, rate: 1, when: 0, dest: node})
   // play() returns the playing source (call .stop() to cut it), or null if the
   // file isn't ready yet (it starts loading then, so the next tap works).
   var sbufs = {}, swait = {};
