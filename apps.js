@@ -1,15 +1,17 @@
 // The one list of apps. The hub (index.html) draws its tiles from it, and the
 // service worker (sw.js) caches every file in it for offline use.
 // To add an app: put its HTML file in this folder, add one entry below, and
-// bump CACHE_VERSION. Inside the app, add <script src="hub.js"></script> and a
-// button with data-hub-exit in its grown-up menu.
+// bump CACHE_VERSION. Inside the app's <head>, add <script src="hub.js?v=N"></script>
+// (N = CACHE_VERSION) and a button with data-hub-exit in its grown-up menu.
+// When hub.js changes, bump CACHE_VERSION and every ?v=N, so a new app page
+// never runs with an old hub.js left in the browser's cache.
 
 // WORKING TITLE: the real name is not decided. Also change it in index.html
 // (<title> and apple-mobile-web-app-title) and manifest.webmanifest.
 self.HUB_NAME = "Window Seat";
 
 // Bump this whenever any file changes, so iPads pick up the new version.
-self.CACHE_VERSION = 5;
+self.CACHE_VERSION = 6;
 
 self.SHELVES = [
   { id: "watch", name: "Watch" },

@@ -25,7 +25,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
 </style>
-<script src="hub.js"></script></head><body>
+<script src="hub.js?v=6"></script></head><body>
 <canvas id="c"></canvas>
 <div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu"><div class="panel">
@@ -583,7 +583,7 @@ function drawNightLights(a){
 
 /* ---------- grown-up menu ---------- */
 const $=id=>document.getElementById(id);
-const menu=$('menu'),gear=$('gear'),ring=$('ring');gear.innerHTML=HubIcons.svg('gear');
+const menu=$('menu'),gear=$('gear'),ring=$('ring');gear.innerHTML=window.HubIcons?HubIcons.svg('gear'):'';
 function buildMenu(){
   const tg=$('todGrid');tg.innerHTML='';
   [[-1,'\u{1F3B2}','Random'],[0,'☀️','Day'],[1,'\u{1F305}','Sunset'],[2,'\u{1F319}','Night']].forEach(it=>{const b=document.createElement('button');b.innerHTML='<span>'+it[1]+'</span>'+it[2];if(cfg.tod===it[0])b.className='sel';b.onclick=()=>{cfg.tod=it[0];lampOver=null;saveCfg();buildCaches();buildMenu()};tg.appendChild(b)});

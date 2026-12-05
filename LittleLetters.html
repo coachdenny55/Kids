@@ -269,7 +269,7 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
 .seq .sq svg { width: 100%; height: 100%; display: block; color: var(--ink); }
 .seq .sq.q { background: rgba(255,255,255,.6); border-radius: 22%; font-family: var(--font-letter); font-weight: 700; color: var(--ink); }
 </style>
-<script src="hub.js"></script>
+<script src="hub.js?v=6"></script>
 </head>
 <body data-view="home" data-game="letters" data-text="1">
 <div id="home"><h1>What shall we play?</h1><div class="opts" id="home-by" role="group" aria-label="Arrange games"></div><div class="grid" id="home-grid"></div></div>
@@ -2009,7 +2009,7 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
   targetEl.addEventListener("pointerdown", sayBig);
   function paintMute() {
     Array.prototype.forEach.call(document.querySelectorAll(".speaker"), function (b) {
-      b.innerHTML = HubIcons.svg(muted ? "sound-off" : "sound");
+      if (window.HubIcons) b.innerHTML = HubIcons.svg(muted ? "sound-off" : "sound");
       b.classList.toggle("muted", muted);
       b.setAttribute("aria-pressed", String(muted));
       b.setAttribute("aria-label", muted ? "Sound is off. Tap to turn sound on" : "Sound is on. Tap to turn sound off");
