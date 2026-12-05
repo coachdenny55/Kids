@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bubbles">
+<meta name="theme-color" content="#cfe3ef">
+<title>Bubbles</title>
+<style>
+html,body{margin:0;height:100%;background:#cfe3ef;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:-apple-system,system-ui,sans-serif}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+#gear{position:fixed;left:14px;top:14px;width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
+#gear.dim{opacity:.4}
+#gear svg{width:36px;height:36px;display:block}
+#ring{position:fixed;left:14px;top:14px;width:56px;height:56px;border-radius:50%;border:5px solid #fff;opacity:0;transform:scale(.6);z-index:6;pointer-events:none;box-sizing:border-box}
+#ring.on{opacity:.9;transform:scale(1.3);transition:transform 1s linear,opacity .2s}
+#menu{position:fixed;inset:0;background:rgba(15,20,30,.72);display:none;z-index:10;padding:16px;box-sizing:border-box;overflow:auto}
+#menu.open{display:flex}
+.panel{margin:auto;background:#fff;border-radius:26px;padding:22px 26px;max-width:560px;width:100%;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#667}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+#countGrid button span{font-size:20px;white-space:nowrap;letter-spacing:-4px;line-height:32px}
+.grid button{font-size:13px;padding:8px 2px;border-radius:16px;border:3px solid #dde;background:#f4f6fa;color:#223;font-weight:600}
+.grid button span{display:block;font-size:26px;margin-bottom:2px}
+.grid button.sel{border-color:#2a7de1;background:#e4f0ff}
+.grid button .hub-icon{width:26px;height:26px;display:block;margin:0 auto 2px;color:#8e8e93}
+#hub{margin-top:10px;width:100%;font-size:17px;padding:12px;border:3px solid #dde;border-radius:18px;background:#f4f6fa;color:#223;font-weight:600}
+#go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
+.tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
+</style>
+<script src="hub.js"></script></head><body>
+<canvas id="c"></canvas>
+<div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
+<div id="menu"><div class="panel">
+<h1>Bubbles &#129767;</h1>
+<h2>Colors</h2><div class="grid" id="themeGrid"></div>
+<h2>How many bubbles</h2><div class="grid three" id="countGrid"></div>
+<h2>Speed</h2><div class="grid three" id="speedGrid"></div>
+<h2>Sound</h2><div class="grid three" id="soundGrid"></div>
+<button id="go">Back to the bubbles</button>
+<button id="hub" data-hub-exit>Hold for all apps</button>
+<div class="tip">Bubbles float up and loop forever. Tap a bubble to pop it, or slide a finger through them. Every pop is a soft note from one calm scale, so any order of pops sounds fine. There is no score and nothing to win. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
+</div></div>
+<script>
+"use strict";
+const q=new URLSearchParams(location.search);
+const $=id=>document.getElementById(id);
+const cv=$('c'),g=cv.getContext('2d');
+
+/* ---------- settings (kept on this iPad only) ---------- */
+const THEMES={
+  sky:   {name:'Sky',   icon:'☁️', top:'#bcd9ec',bot:'#eef4ef',glow:'rgba(255,255,255,.5)'},
+  sea:   {name:'Sea',   icon:'\u{1F30A}',    top:'#7fb6c4',bot:'#cfe6df',glow:'rgba(230,250,245,.35)'},
+  sunset:{name:'Sunset',icon:'\u{1F305}',    top:'#e9c7c4',bot:'#f6e6cf',glow:'rgba(255,245,230,.45)'},
+  night: {name:'Night', icon:'\u{1F319}',    top:'#2a3554',bot:'#4c5a7a',glow:'rgba(200,210,255,.12)'}
+};
+const COUNTS={few:6,some:10,many:16}, SPEEDS={slow:.6,gentle:1,brisk:1.5};
+let cfg={theme:'sky',count:'some',speed:'gentle',snd:true};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('bubbles.cfg')||'{}'))}catch(e){}
+if(!THEMES[cfg.theme])cfg.theme='sky';if(!COUNTS[cfg.count])cfg.count='some';if(!SPEEDS[cfg.speed])cfg.speed='gentle';
+for(const k of ['theme','count','speed'])if(q.has(k))cfg[k]=q.get(k);
+if(q.has('mute'))cfg.snd=false;
+function saveCfg(){try{localStorage.setItem('bubbles.cfg',JSON.stringify(cfg))}catch(e){}}
+
+/* ---------- seeded random, so test runs repeat ---------- */
+let seed=q.has('seed')?(+q.get('seed')>>>0)||1:(Math.random()*4294967295>>>0)||1;
+function rnd(){seed^=seed<<13;seed>>>=0;seed^=seed>>>17;seed^=seed<<5;seed>>>=0;return seed/4294967296}
+const rr=(a,b)=>a+(b-a)*rnd();
+
+/* ---------- layout, high-DPR canvas (capped so big iPads stay smooth) ---------- */
+let W=0,H=0,DPR=1,U=1; // U = size unit, based on the shorter side
+function layout(){
+  W=innerWidth;H=innerHeight;
+  DPR=Math.min(devicePixelRatio||1,2);
+  const cap=3.6e6;if(W*H*DPR*DPR>cap)DPR=Math.sqrt(cap/(W*H));
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  U=Math.min(W,H)/100;bgCache=null;
+}
+
+/* ---------- background: soft gradient plus a few slow, faint light spots ---------- */
+let bgCache=null;
+function buildBg(){
+  const th=THEMES[cfg.theme],c=document.createElement('canvas');
+  c.width=cv.width;c.height=cv.height;const b=c.getContext('2d');
+  const lg=b.createLinearGradient(0,0,0,c.height);lg.addColorStop(0,th.top);lg.addColorStop(1,th.bot);
+  b.fillStyle=lg;b.fillRect(0,0,c.width,c.height);bgCache=c;
+}
+const glows=[{x:.2,y:.25,r:38,p:0},{x:.78,y:.6,r:46,p:2.1},{x:.45,y:.85,r:30,p:4.2}];
+
+/* ---------- bubble sprites: drawn once per color, then scaled ---------- */
+// A soap-film rim (a soft rainbow sheen), a faint inside, and two small highlights.
+const SPR=256,sprites={};
+function sprite(hue){
+  const key=hue|0;if(sprites[key])return sprites[key];
+  const c=document.createElement('canvas');c.width=c.height=SPR;const b=c.getContext('2d');
+  const R=SPR/2-4,cx=SPR/2,cy=SPR/2;
+  // faint body
+  let rg=b.createRadialGradient(cx,cy,R*.2,cx,cy,R);
+  rg.addColorStop(0,'hsla('+hue+',70%,92%,0.05)');rg.addColorStop(.8,'hsla('+hue+',70%,88%,0.10)');rg.addColorStop(1,'hsla('+hue+',70%,85%,0.28)');
+  b.fillStyle=rg;b.beginPath();b.arc(cx,cy,R,0,7);b.fill();
+  // rainbow rim
+  let rim;
+  try{rim=b.createConicGradient(-0.6,cx,cy);
+    [[0,hue],[.25,hue+60],[.5,hue+150],[.75,hue+230],[1,hue+360]].forEach(s=>rim.addColorStop(s[0],'hsla('+(s[1]%360)+',75%,72%,0.75)'));
+  }catch(e){rim='hsla('+hue+',70%,72%,0.7)'}
+  b.lineWidth=R*.07;b.strokeStyle=rim;b.beginPath();b.arc(cx,cy,R-b.lineWidth/2,0,7);b.stroke();
+  b.lineWidth=R*.025;b.strokeStyle='rgba(255,255,255,.55)';b.beginPath();b.arc(cx,cy,R-R*.02,0,7);b.stroke();
+  // highlights
+  b.fillStyle='rgba(255,255,255,.8)';
+  b.save();b.translate(cx-R*.42,cy-R*.45);b.rotate(-.75);b.beginPath();b.ellipse(0,0,R*.2,R*.09,0,0,7);b.fill();b.restore();
+  b.fillStyle='rgba(255,255,255,.55)';b.beginPath();b.arc(cx+R*.45,cy+R*.42,R*.06,0,7);b.fill();
+  sprites[key]=c;return c;
+}
+
+/* ---------- bubbles ---------- */
+const HUES=[195,280,330,40,150,220];
+let bubbles=[],pops=[],drops=[],T=0;
+function newBubble(startOnScreen){
+  const r=rr(6,13)*U*(W>H?1.05:1);
+  return {r,x:rr(r,W-r),y:startOnScreen?rr(r,H+r):H+r+rr(0,H*.35),
+    vy:rr(5.5,9)*U*(1.4-r/(20*U)),   // smaller bubbles rise a little faster
+    sw:rr(.25,.5),sp:rr(0,6.3),amp:rr(2,5)*U,x0:0,hue:HUES[(rnd()*HUES.length)|0]+rr(-12,12),
+    wob:rr(0,6.3),a:startOnScreen?1:1};
+}
+function fill(startOnScreen){
+  const want=COUNTS[cfg.count];
+  while(bubbles.length<want){const b=newBubble(startOnScreen);b.x0=b.x;bubbles.push(b)}
+  // if the grown-up chose fewer, let extra bubbles float away rather than vanish
+}
+function update(dt){
+  T+=dt;const sp=SPEEDS[cfg.speed];
+  for(const b of bubbles){
+    b.y-=b.vy*sp*dt;b.sp+=b.sw*sp*dt;b.wob+=dt*1.6;
+    b.x=b.x0+Math.sin(b.sp)*b.amp;
+  }
+  // bubbles leave only by floating off the top, so nothing pops in or out
+  const want=COUNTS[cfg.count];
+  for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];if(b.y<-b.r*1.2){bubbles.splice(i,1)}}
+  while(bubbles.length<want){const b=newBubble(false);b.x0=Math.min(Math.max(b.x,b.r+b.amp),W-b.r-b.amp);bubbles.push(b)}
+  for(let i=pops.length-1;i>=0;i--){pops[i].t+=dt;if(pops[i].t>.45)pops.splice(i,1)}
+  for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.t+=dt;d.vy+=60*U*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.t>.6)drops.splice(i,1)}
+}
+function render(){
+  if(!bgCache)buildBg();
+  g.setTransform(1,0,0,1,0,0);g.drawImage(bgCache,0,0);
+  g.setTransform(DPR,0,0,DPR,0,0);
+  const th=THEMES[cfg.theme];
+  // very slow light spots for depth
+  for(const s of glows){
+    const x=(s.x+Math.sin(T*.05+s.p)*.04)*W,y=(s.y+Math.cos(T*.04+s.p)*.03)*H,r=s.r*U;
+    const rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,th.glow);rg.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=rg;g.fillRect(x-r,y-r,r*2,r*2);
+  }
+  for(const b of bubbles){
+    const sx=1+Math.sin(b.wob)*.03,sy=1-Math.sin(b.wob)*.03,d=b.r*2;
+    g.drawImage(sprite(b.hue),b.x-b.r*sx,b.y-b.r*sy,d*sx,d*sy);
+  }
+  // a pop: a thin ring that widens and fades, plus a few droplets
+  for(const p of pops){
+    const k=p.t/.45,e=1-Math.pow(1-k,2);
+    g.globalAlpha=(1-k)*.7;g.strokeStyle='hsl('+p.hue+',60%,'+(cfg.theme==='night'?'85%':'97%')+')';
+    g.lineWidth=Math.max(1,p.r*.06*(1-k));g.beginPath();g.arc(p.x,p.y,p.r*(1+.35*e),0,7);g.stroke();
+  }
+  for(const d of drops){
+    g.globalAlpha=Math.max(0,1-d.t/.6)*.8;g.fillStyle='hsl('+d.hue+',60%,92%)';
+    g.beginPath();g.arc(d.x,d.y,d.s,0,7);g.fill();
+  }
+  g.globalAlpha=1;
+}
+
+/* ---------- popping ---------- */
+function popAt(x,y){
+  for(let i=bubbles.length-1;i>=0;i--){
+    const b=bubbles[i],dx=x-b.x,dy=y-b.y,slack=Math.max(10,b.r*.25);
+    if(dx*dx+dy*dy<(b.r+slack)*(b.r+slack)){pop(i);return true}
+  }
+  return false;
+}
+function pop(i){
+  const b=bubbles[i];bubbles.splice(i,1);
+  pops.push({x:b.x,y:b.y,r:b.r,hue:b.hue,t:0});
+  const n=5+((rnd()*3)|0);
+  for(let k=0;k<n;k++){const a=k/n*6.28+rr(-.3,.3),v=rr(18,34)*U;
+    drops.push({x:b.x+Math.cos(a)*b.r*.9,y:b.y+Math.sin(a)*b.r*.9,vx:Math.cos(a)*v,vy:Math.sin(a)*v-10*U,s:Math.max(1.2,U*.45),hue:b.hue,t:0})}
+  popSound(b.r/U);
+}
+
+/* ---------- sound: soft "bloop" notes from one pentatonic scale ---------- */
+// Bigger bubbles sing lower notes. Any order of notes sounds calm together.
+const SCALE=[523.25,587.33,659.25,783.99,880.00,1046.5,1174.66]; // C major pentatonic, C5 to D6
+let AC=null,master=null;
+function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+  if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;
+    master=AC.createGain();master.gain.value=.5;master.connect(lp);lp.connect(AC.destination)}
+  if(AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}return true}catch(e){return false}}
+let lastPop=0,recent=0;
+function popSound(size){
+  if(!audioOK())return;
+  const t=AC.currentTime;
+  // swiping through many bubbles at once stays soft instead of getting louder
+  recent=Math.max(0,recent-(t-lastPop)*6)+1;lastPop=t;
+  const vol=.32/Math.sqrt(recent);
+  const idx=Math.max(0,Math.min(SCALE.length-1,Math.round((13-size)/7*(SCALE.length-1)+rr(-1,1))));
+  const f=SCALE[idx];
+  const o=AC.createOscillator(),gn=AC.createGain();o.type='sine';
+  o.frequency.setValueAtTime(f*.62,t);o.frequency.exponentialRampToValueAtTime(f,t+.045);
+  gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(vol,t+.012);gn.gain.exponentialRampToValueAtTime(.0001,t+.32);
+  o.connect(gn);gn.connect(master);o.start(t);o.stop(t+.35);
+  // a quiet soft "pff" of air
+  const len=Math.floor(AC.sampleRate*.05),buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);
+  const ns=AC.createBufferSource(),bp=AC.createBiquadFilter(),ng=AC.createGain();
+  ns.buffer=buf;bp.type='bandpass';bp.frequency.value=1800;bp.Q.value=.8;ng.gain.value=vol*.35;
+  ns.connect(bp);bp.connect(ng);ng.connect(master);ns.start(t);
+}
+
+/* ---------- touch: tap, or slide a finger through bubbles ---------- */
+const down=new Set();
+const menu=$('menu');
+cv.addEventListener('pointerdown',e=>{e.preventDefault();audioOK();down.add(e.pointerId);popAt(e.clientX,e.clientY)});
+cv.addEventListener('pointermove',e=>{if(down.has(e.pointerId))popAt(e.clientX,e.clientY)});
+['pointerup','pointercancel','pointerleave'].forEach(n=>cv.addEventListener(n,e=>down.delete(e.pointerId)));
+
+/* ---------- grown-up menu ---------- */
+const gear=$('gear'),ring=$('ring');gear.innerHTML=HubIcons.svg('gear');
+function grid(id,items,cur,set){
+  const el=$(id);el.innerHTML='';
+  items.forEach(it=>{const b=document.createElement('button');b.innerHTML=(it[1].charAt(0)==='<'?it[1]:'<span>'+it[1]+'</span>')+it[2];
+    if(cur===it[0])b.className='sel';b.onclick=()=>{set(it[0]);saveCfg();buildMenu()};el.appendChild(b)});
+}
+function buildMenu(){
+  grid('themeGrid',Object.keys(THEMES).map(k=>[k,THEMES[k].icon,THEMES[k].name]),cfg.theme,v=>{cfg.theme=v;bgCache=null;setTheme()});
+  grid('countGrid',[['few','\u{1FAE7}','Few'],['some','\u{1FAE7}\u{1FAE7}','Some'],['many','\u{1FAE7}\u{1FAE7}\u{1FAE7}','Many']],cfg.count,v=>{cfg.count=v});
+  grid('speedGrid',[['slow','\u{1F422}','Slow'],['gentle','\u{1F343}','Gentle'],['brisk','\u{1F4A8}','Brisk']],cfg.speed,v=>{cfg.speed=v});
+  grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)popSound(9)});
+}
+function setTheme(){const c=THEMES[cfg.theme].top;document.body.style.background=c;document.querySelector('meta[name=theme-color]').content=c}
+function openMenu(){buildMenu();menu.classList.add('open')}
+function closeMenu(){menu.classList.remove('open');showGear()}
+$('go').onclick=closeMenu;
+let holdT=0,gearTimer=0;
+function showGear(){gear.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>gear.classList.add('dim'),6000)}
+gear.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring.classList.remove('on');void ring.offsetWidth;ring.classList.add('on');clearTimeout(holdT);holdT=setTimeout(()=>{ring.classList.remove('on');openMenu()},1000)});
+const endHold=()=>{clearTimeout(holdT);ring.classList.remove('on')};
+gear.addEventListener('pointerup',endHold);gear.addEventListener('pointercancel',endHold);gear.addEventListener('pointerleave',endHold);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(!menu.classList.contains('open'))e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+let wl=null;async function wake(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){}}
+let lastTs=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();lastTs=0}});wake();
+
+/* ---------- boot ---------- */
+addEventListener('resize',()=>{layout();for(const b of bubbles){b.x0=Math.min(Math.max(b.x0,b.r),W-b.r)}});
+layout();setTheme();fill(true);for(const b of bubbles)b.x0=Math.min(Math.max(b.x,b.r+b.amp),W-b.r-b.amp);
+const STILL=q.has('still');
+if(q.has('t'))update(+q.get('t'));
+if(q.has('menu'))openMenu();
+if(q.has('nogear'))gear.style.display='none';else showGear();
+function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(!STILL&&!menu.classList.contains('open'))update(dt);render()}
+requestAnimationFrame(frame);
+// for testing: BB.step(seconds), BB.popAt(x,y), BB.bubbles
+window.BB={step(s){for(let i=0;i<s*30;i++)update(1/30);render()},popAt,get bubbles(){return bubbles},get pops(){return pops}};
+</script></body></html>
