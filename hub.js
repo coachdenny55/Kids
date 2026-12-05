@@ -5,6 +5,31 @@
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
   }
+  // One set of simple, flat, single-color grey icons for every app's grown-up
+  // controls: the settings gear and the sound speaker (a line through it = off).
+  // Use: el.innerHTML = HubIcons.svg("gear" | "sound" | "sound-off").
+  var GEAR = "M19.96 10.02L22.85 10.19L22.85 13.81L19.96 13.98L19.03 16.23L20.95 18.4L18.4 20.95L16.23 19.03L13.98 19.96L13.81 22.85L10.19 22.85L10.02 19.96L7.77 19.03L5.6 20.95L3.05 18.4L4.97 16.23L4.04 13.98L1.15 13.81L1.15 10.19L4.04 10.02L4.97 7.77L3.05 5.6L5.6 3.05L7.77 4.97L10.02 4.04L10.19 1.15L13.81 1.15L13.98 4.04L16.23 4.97L18.4 3.05L20.95 5.6L19.03 7.77Z" +
+    "M12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2Z";
+  var SPEAKER = "M2.5 8.5h4.2L12.5 3.8v16.4L6.7 15.5H2.5Z";
+  var WAVES = "M15.6 8.6a4.8 4.8 0 0 1 0 6.8M18.6 5.6a9 9 0 0 1 0 12.8";
+  var maskN = 0;
+  function svg(name) {
+    var body;
+    if (name === "gear") {
+      body = '<path fill="currentColor" fill-rule="evenodd" d="' + GEAR + '"/>';
+    } else if (name === "sound") {
+      body = '<path fill="currentColor" d="' + SPEAKER + '"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="' + WAVES + '"/>';
+    } else {
+      // Muted: the speaker and its waves, with a gap cut around one diagonal line.
+      var id = "hubmute" + (++maskN);
+      body = '<mask id="' + id + '"><rect width="24" height="24" fill="#fff"/><path d="M3 3L21 21" stroke="#000" stroke-width="5.5" stroke-linecap="round"/></mask>' +
+        '<g mask="url(#' + id + ')"><path fill="currentColor" d="' + SPEAKER + '"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="' + WAVES + '"/></g>' +
+        '<path d="M3 3L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>';
+    }
+    return '<svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + body + "</svg>";
+  }
+  window.HubIcons = { GREY: "#8e8e93", svg: svg };
+
   var HOLD_MS = 1500;
   var css = document.createElement("style");
   css.textContent =
