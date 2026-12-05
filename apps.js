@@ -28,5 +28,9 @@ self.APPS = [
   { name: "Nursery Rhymes", file: "LittleLetters.html", href: "LittleLetters.html?set=read",  shelf: "read",  emoji: "\u{1F4D6}", color: "#E9DDB5" }
 ];
 
+// Recorded sound files (in sounds/), cached for offline use like the apps.
+// Every file here must be CC0 / public domain and listed in sounds/CREDITS.md.
+self.SOUND_FILES = [];
+
 // Files every page needs, besides the apps themselves.
 self.SHARED_FILES = ["./", "./index.html", "./apps.js", "./hub.js", "./manifest.webmanifest", "./icon.png"];

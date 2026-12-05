@@ -30,6 +30,53 @@
   }
   window.HubIcons = { GREY: "#8e8e93", svg: svg };
 
+  // Recorded sounds, shared by every app. Files live in sounds/ (short mono .m4a,
+  // which every iPad plays) and are listed in SOUND_FILES in apps.js, so the
+  // service worker keeps them for offline use. Each file is fetched and decoded
+  // once, into the app's own Web Audio context.
+  //   HubSounds.load(ctx, ["sounds/a.m4a", ...], done)  // done() when all tried
+  //   HubSounds.play(ctx, "sounds/a.m4a", {gain: .5, rate: 1, when: 0, dest: node})
+  // play() returns the playing source (call .stop() to cut it), or null if the
+  // file isn't ready yet (it starts loading then, so the next tap works).
+  var sbufs = {}, swait = {};
+  function loadOne(ctx, url, cb) {
+    if (sbufs[url]) { if (cb) cb(sbufs[url]); return; }
+    if (swait[url]) { if (cb) swait[url].push(cb); return; }
+    swait[url] = cb ? [cb] : [];
+    function done(b) {
+      var list = swait[url]; if (!list) return; delete swait[url];
+      if (b) sbufs[url] = b;
+      list.forEach(function (f) { f(b || null); });
+    }
+    var x = new XMLHttpRequest();
+    x.open("GET", url, true); x.responseType = "arraybuffer";
+    x.onload = function () {
+      if (x.status && x.status !== 200) { done(null); return; }
+      // Callback form: older iPads don't return a promise from decodeAudioData.
+      try { var p = ctx.decodeAudioData(x.response, done, function () { done(null); }); if (p && p.catch) p.catch(function () {}); }
+      catch (e) { done(null); }
+    };
+    x.onerror = function () { done(null); };
+    x.send();
+  }
+  function loadAll(ctx, urls, cb) {
+    var left = urls.length; if (!left) { if (cb) cb(); return; }
+    urls.forEach(function (u) { loadOne(ctx, u, function () { if (--left === 0 && cb) cb(); }); });
+  }
+  function play(ctx, url, o) {
+    o = o || {}; var b = sbufs[url];
+    if (!b) { loadOne(ctx, url); return null; }
+    try {
+      var s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = b; if (o.rate) s.playbackRate.value = o.rate;
+      g.gain.value = o.gain == null ? 1 : o.gain;
+      s.connect(g); g.connect(o.dest || ctx.destination);
+      s.start(o.when || 0);
+      return s;
+    } catch (e) { return null; }
+  }
+  window.HubSounds = { load: loadAll, play: play, ready: function (url) { return !!sbufs[url]; } };
+
   var HOLD_MS = 1500;
   var css = document.createElement("style");
   css.textContent =
