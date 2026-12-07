@@ -39,6 +39,8 @@ a.tile {
 a.tile:active { transform: scale(.97); }
 a.tile:focus-visible { outline: 4px solid #2d5a7b; outline-offset: 3px; }
 .tile .pic { font-size: calc(var(--tile) * .45); line-height: 1; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+a.tile { position: relative; }
+.tile .tag { position: absolute; top: 12px; right: 14px; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--soft); background: rgba(255,255,255,.6); border-radius: 10px; padding: 3px 8px; }
 .tile .name { font-size: clamp(16px, calc(var(--tile) * .1), 23px); font-weight: 700; text-align: center; padding: 0 10px; }
 footer { color: var(--soft); font-size: 13px; line-height: 1.5; margin: 30px auto 0; max-width: 560px; text-align: center; }
 </style>
@@ -66,7 +68,9 @@ footer { color: var(--soft); font-size: 13px; line-height: 1.5; margin: 30px aut
       t.setAttribute("aria-label", a.name);
       var p = document.createElement("span"); p.className = "pic"; p.setAttribute("aria-hidden", "true"); p.textContent = a.emoji;
       var n = document.createElement("span"); n.className = "name"; n.textContent = a.name;
-      t.appendChild(p); t.appendChild(n); grid.appendChild(t);
+      t.appendChild(p); t.appendChild(n);
+      if (a.tag) { var g = document.createElement("span"); g.className = "tag"; g.textContent = a.tag; t.appendChild(g); }
+      grid.appendChild(t);
     });
     sec.appendChild(grid); root.appendChild(sec);
   });
