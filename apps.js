@@ -9,22 +9,28 @@
 self.HUB_NAME = "Window Seat";
 
 // Bump this whenever any file changes, so iPads pick up the new version.
-self.CACHE_VERSION = 5;
+self.CACHE_VERSION = 13;
 
 self.SHELVES = [
   { id: "watch", name: "Watch" },
   { id: "play",  name: "Play" },
+  { id: "games", name: "Games" },
   { id: "learn", name: "Learn" },
   { id: "read",  name: "Read" }
 ];
 
 // file: the HTML file to cache. href (optional): where the tile goes, when it
 // opens part of a file. Little Letters is one file split across three shelves.
+// tag (optional): a small word on the tile's corner, such as "Learn" for a game
+// that also teaches. Every game goes on the Games shelf, so a new game is one line
+// here with shelf: "games".
 self.APPS = [
   { name: "Road Trip",      file: "RoadTrip.html",      shelf: "watch", emoji: "\u{1F697}", color: "#BFD8C9" },
   { name: "Snow Day",       file: "SnowDay.html",       shelf: "watch", emoji: "\u26C4",    color: "#D3E0EE" },
-  { name: "Thinking Games", file: "LittleLetters.html", href: "LittleLetters.html?set=play",  shelf: "play",  emoji: "\u{1F9E9}", color: "#C9D3E6" },
   { name: "Little Letters", file: "LittleLetters.html", href: "LittleLetters.html?set=learn", shelf: "learn", emoji: "\u{1F524}", color: "#E8C4B8" },
+  { name: "Tic-Tac-Toe",    file: "TicTacToe.html",     shelf: "games", emoji: "\u2B55",    color: "#EBD9C6" },
+  { name: "Four in a Row",  file: "FourInARow.html",    shelf: "games", emoji: "\u{1F7E1}", color: "#C8D7E8" },
+  { name: "Thinking Games", file: "LittleLetters.html", href: "LittleLetters.html?set=play",  shelf: "games", emoji: "\u{1F9E9}", color: "#C9D3E6", tag: "Learn" },
   { name: "Nursery Rhymes", file: "LittleLetters.html", href: "LittleLetters.html?set=read",  shelf: "read",  emoji: "\u{1F4D6}", color: "#E9DDB5" }
 ];
 

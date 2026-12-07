@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tic-Tac-Toe">
+<meta name="theme-color" content="#f4efe7">
+<title>Tic-Tac-Toe</title>
+<style>
+html,body{margin:0;height:100%;background:#f4efe7;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:-apple-system,system-ui,sans-serif}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+#ins{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#gear{position:fixed;left:14px;top:14px;width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
+#gear.dim{opacity:.4}
+#gear svg{width:36px;height:36px;display:block}
+#ring{position:fixed;left:14px;top:14px;width:56px;height:56px;border-radius:50%;border:5px solid #fff;opacity:0;transform:scale(.6);z-index:6;pointer-events:none;box-sizing:border-box}
+#ring.on{opacity:.9;transform:scale(1.3);transition:transform 1s linear,opacity .2s}
+#menu{position:fixed;inset:0;background:rgba(15,20,30,.72);display:none;z-index:10;padding:16px;box-sizing:border-box;overflow:auto}
+#menu.open{display:flex}
+.panel{margin:auto;background:#fff;border-radius:26px;padding:22px 26px;max-width:560px;width:100%;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#667}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid button{font-size:13px;padding:8px 2px;border-radius:16px;border:3px solid #dde;background:#f4f6fa;color:#223;font-weight:600}
+.grid button span{display:block;font-size:26px;margin-bottom:2px;white-space:nowrap}
+.grid button.sel{border-color:#2a7de1;background:#e4f0ff}
+.grid button .hub-icon{width:26px;height:26px;display:block;margin:0 auto 2px;color:#8e8e93}
+#hub{margin-top:10px;width:100%;font-size:17px;padding:12px;border:3px solid #dde;border-radius:18px;background:#f4f6fa;color:#223;font-weight:600}
+#go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
+.tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
+.sec[hidden]{display:none}
+</style>
+<script src="hub.js"></script></head><body>
+<canvas id="c"></canvas><div id="ins"></div>
+<div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
+<div id="menu"><div class="panel">
+<h1>Tic-Tac-Toe</h1>
+<h2>Players</h2><div class="grid two" id="playersGrid"></div>
+<div class="sec" id="levelSec"><h2>Computer</h2><div class="grid" id="levelGrid"></div></div>
+<div class="sec" id="seatSec"><h2>Where the players sit</h2><div class="grid two" id="seatGrid"></div></div>
+<h2>Sound</h2><div class="grid two" id="soundGrid"></div>
+<button id="go">Back to the game</button>
+<button id="hub" data-hub-exit>Hold for all apps</button>
+<div class="tip">Tap a square to play. The circle that glows shows whose turn it is. When a game ends, tap the round arrow to play again; the other player goes first next time. Easy plays at random and often misses its own wins, so little ones win a lot; Medium sometimes blocks; Hard never loses. "Across the table" is for two players with the iPad flat between them: each player's circle sits on their own side. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above.</div>
+</div></div>
+<script>
+"use strict";
+const q=new URLSearchParams(location.search);
+const $=id=>document.getElementById(id);
+const cv=$('c'),g=cv.getContext('2d');
+
+/* ---------- settings (kept on this iPad only) ---------- */
+const KEY='tictactoe.cfg',LEVELS=['easy','medium','hard'];
+let cfg={players:1,level:'easy',seat:'side',snd:true};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+if(q.has('players'))cfg.players=+q.get('players');
+if(q.has('level'))cfg.level=q.get('level');
+if(q.has('seat'))cfg.seat=q.get('seat');
+if(q.has('mute'))cfg.snd=false;
+if(cfg.players!==2)cfg.players=1;if(!LEVELS.includes(cfg.level))cfg.level='easy';if(cfg.seat!=='across')cfg.seat='side';
+function saveCfg(){try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}}
+const across=()=>cfg.players===2&&cfg.seat==='across';
+const isAI=p=>cfg.players===1&&p===1;
+
+/* ---------- colors: soft, calm ---------- */
+const COL=['#e0826b','#4e9e96'],BG='#f4efe7',LINE='#d6cab9',INK='#8a7e72';
+
+/* ---------- seeded random, so test runs repeat ---------- */
+let seed=q.has('seed')?(+q.get('seed')>>>0)||1:(Math.random()*4294967295>>>0)||1;
+function rnd(){seed^=seed<<13;seed>>>=0;seed^=seed>>>17;seed^=seed<<5;seed>>>=0;return seed/4294967296}
+const rr=(a,b)=>a+(b-a)*rnd();
+const pick=a=>a[(rnd()*a.length)|0];
+
+/* ---------- layout ---------- */
+// The board is square. Each player has a round "turn light" that glows on their turn.
+// Side by side: both lights next to the board. Across the table: one light at the
+// bottom and one at the top, turned to face the far player.
+let W=0,H=0,DPR=1,P=60,B={x:0,y:0,s:100};const pods=[{x:0,y:0,rot:0},{x:0,y:0,rot:0}];
+function layout(){
+  W=innerWidth;H=innerHeight;
+  DPR=Math.min(devicePixelRatio||1,2);const cap=3.6e6;if(W*H*DPR*DPR>cap)DPR=Math.sqrt(cap/(W*H));
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  const s0=getComputedStyle($('ins')),it=parseFloat(s0.paddingTop)||0,ir=parseFloat(s0.paddingRight)||0,ib=parseFloat(s0.paddingBottom)||0,il=parseFloat(s0.paddingLeft)||0;
+  const L=il,T=it,w=W-il-ir,h=H-it-ib,m=Math.min(w,h);
+  P=Math.max(54,Math.min(120,m*.15));const pad=Math.max(12,m*.035);let s;
+  if(across()&&w>h*1.1){
+    // wide screen: each light sits in its player's own corner (bottom left, top right)
+    s=Math.min(h-2*pad,w-2*(P+3*pad),720);B={x:L+(w-s)/2,y:T+(h-s)/2,s};
+    const gx=(w-s)/4;pods[0]={x:L+gx,y:T+h-pad-P/2,rot:0};pods[1]={x:L+w-gx,y:T+pad+P/2,rot:Math.PI};
+  }else if(across()){
+    s=Math.min(w-2*pad,h-2*(P+2*pad),720);B={x:L+(w-s)/2,y:T+(h-s)/2,s};
+    pods[0]={x:L+w/2,y:T+h-pad-P/2,rot:0};pods[1]={x:L+w/2,y:T+pad+P/2,rot:Math.PI};
+  }else if(w>h*1.1){
+    s=Math.min(h-2*pad,w-2*(P+3*pad),720);B={x:L+(w-s)/2,y:T+(h-s)/2,s};
+    const gx=(w-s)/4;pods[0]={x:L+gx,y:T+h/2,rot:0};pods[1]={x:L+w-gx,y:T+h/2,rot:0};
+  }else{
+    s=Math.min(w-2*pad,h-P-5*pad,720);
+    const y0=T+Math.max(pad,(h-(s+P+2*pad))/2);B={x:L+(w-s)/2,y:y0,s};
+    const py=B.y+s+2*pad+P/2;pods[0]={x:L+w/2-P*.85,y:py,rot:0};pods[1]={x:L+w/2+P*.85,y:py,rot:0};
+  }
+}
+
+/* ---------- game state ---------- */
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let board,turn=0,starter=0,over=false,winner=-1,winLine=null,marks=[],endT=0,aiAt=0,clearing=-1,T=0;
+function newGame(){
+  board=Array(9).fill(-1);marks=[];over=false;winner=-1;winLine=null;endT=0;clearing=-1;
+  turn=starter;starter^=1;   // the other player starts next time
+  if(isAI(turn))aiAt=T+rr(.8,1.1);
+}
+function winOf(b){for(const l of LINES){const v=b[l[0]];if(v>=0&&v===b[l[1]]&&v===b[l[2]])return l}return null}
+const empties=b=>b.map((v,i)=>v<0?i:-1).filter(i=>i>=0);
+function place(i,p){
+  if(over||board[i]>=0)return;
+  board[i]=p;marks.push({i,p,t:0});tok(p);
+  const w=winOf(board);
+  if(w){over=true;winner=p;winLine=w;setTimeout(()=>chime(isAI(p)?'soft':'win'),350)}
+  else if(!empties(board).length){over=true;winner=-1;setTimeout(()=>chime('soft'),300)}
+  else{turn^=1;if(isAI(turn))aiAt=T+rr(.7,1.1)}
+}
+
+/* ---------- the computer ---------- */
+// Easy: random squares; it never blocks and usually even passes up its own win,
+// so a small child wins often. Medium: takes wins, blocks most of the time. Hard: perfect play.
+function findWin(b,p){for(const i of empties(b)){b[i]=p;const w=winOf(b);b[i]=-1;if(w)return i}return -1}
+function mm(b,p,me,depth){
+  const w=winOf(b);if(w)return b[w[0]]===me?10-depth:depth-10;
+  const e=empties(b);if(!e.length)return 0;
+  let best=p===me?-99:99;
+  for(const i of e){b[i]=p;const v=mm(b,p^1,me,depth+1);b[i]=-1;best=p===me?Math.max(best,v):Math.min(best,v)}
+  return best;
+}
+function aiMove(){
+  const b=board.slice(),me=turn,e=empties(b),win=findWin(b,me),block=findWin(b,me^1);
+  if(cfg.level==='easy'){const calm=e.filter(i=>{b[i]=me;const w=winOf(b);b[i]=-1;return !w});return calm.length&&rnd()<.75?pick(calm):pick(e)}
+  if(cfg.level==='medium'){if(win>=0)return win;if(block>=0&&rnd()<.75)return block;if(b[4]<0&&rnd()<.5)return 4;return pick(e)}
+  if(e.length===9)return pick([0,2,4,6,8]);
+  let best=-99,bestI=[];
+  for(const i of e){b[i]=me;const v=mm(b,me^1,me,1);b[i]=-1;if(v>best){best=v;bestI=[i]}else if(v===best)bestI.push(i)}
+  return pick(bestI);
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  T+=dt;for(const m of marks)m.t+=dt;
+  if(over)endT+=dt;
+  if(clearing>=0){clearing+=dt;if(clearing>.4)newGame();return}
+  if(!over&&isAI(turn)&&T>=aiAt&&!menu.classList.contains('open'))place(aiMove(),turn);
+}
+
+/* ---------- drawing ---------- */
+const ease=k=>1-Math.pow(1-Math.min(1,Math.max(0,k)),3);
+function drawMark(p,cx,cy,r,k,lw){
+  g.strokeStyle=COL[p];g.lineWidth=lw;g.lineCap='round';
+  if(p===0){
+    const a=ease(k*2),b=ease(k*2-1);
+    g.beginPath();g.moveTo(cx-r,cy-r);g.lineTo(cx-r+2*r*a,cy-r+2*r*a);g.stroke();
+    if(b>0){g.beginPath();g.moveTo(cx+r,cy-r);g.lineTo(cx+r-2*r*b,cy-r+2*r*b);g.stroke()}
+  }else{
+    g.beginPath();g.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*ease(k)*1.0001);g.stroke();
+  }
+}
+const cellC=i=>{const c=B.s/3;return[B.x+(i%3+.5)*c,B.y+((i/3|0)+.5)*c]};
+function againR(){return Math.max(38,B.s*.12)}
+function render(){
+  g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle=BG;g.fillRect(0,0,W,H);
+  const s=B.s,c=s/3,fade=clearing>=0?Math.max(0,1-clearing/.4):1;
+  // grid
+  g.strokeStyle=LINE;g.lineWidth=Math.max(4,s*.022);g.lineCap='round';
+  const inset=s*.05;
+  for(let k=1;k<3;k++){
+    g.beginPath();g.moveTo(B.x+k*c,B.y+inset);g.lineTo(B.x+k*c,B.y+s-inset);g.stroke();
+    g.beginPath();g.moveTo(B.x+inset,B.y+k*c);g.lineTo(B.x+s-inset,B.y+k*c);g.stroke();
+  }
+  // marks
+  const dimOthers=over&&winLine?Math.min(1,endT/.6)*.55:0;
+  for(const m of marks){
+    const [x,y]=cellC(m.i);
+    g.globalAlpha=fade*(winLine&&!winLine.includes(m.i)?1-dimOthers:1);
+    drawMark(m.p,x,y,c*.27,m.t/.32,Math.max(5,c*.1));
+  }
+  g.globalAlpha=1;
+  // the winning line, drawn slowly
+  if(winLine){
+    const k=ease((endT-.25)/.5);
+    if(k>0){
+      const [ax,ay]=cellC(winLine[0]),[bx,by]=cellC(winLine[2]),ex=(bx-ax)*.18,ey=(by-ay)*.18;
+      const sx=ax-ex,sy=ay-ey,tx=bx+ex,ty=by+ey;
+      g.globalAlpha=.45*fade;g.strokeStyle=COL[winner];g.lineWidth=Math.max(6,c*.08);
+      g.beginPath();g.moveTo(sx,sy);g.lineTo(sx+(tx-sx)*k,sy+(ty-sy)*k);g.stroke();g.globalAlpha=1;
+    }
+  }
+  for(let p=0;p<2;p++)drawPod(p);
+  // play-again button
+  if(over&&clearing<0){
+    const k=ease((endT-1.6)/.6);
+    if(k>0){
+      const r=againR(),x=B.x+s/2,y=B.y+s/2;
+      g.globalAlpha=k*.96;g.fillStyle='#fff';g.shadowColor='rgba(0,0,0,.12)';g.shadowBlur=18;g.shadowOffsetY=4;
+      g.beginPath();g.arc(x,y,r,0,7);g.fill();g.shadowColor='transparent';
+      g.strokeStyle=INK;g.lineWidth=r*.13;g.lineCap='round';
+      const ar=r*.46,a0=-Math.PI*.35+T*0,a1=a0+Math.PI*1.55;
+      g.beginPath();g.arc(x,y,ar,a0,a1);g.stroke();
+      const hx=x+Math.cos(a1)*ar,hy=y+Math.sin(a1)*ar,dir=a1+Math.PI/2,hs=r*.22;
+      g.fillStyle=INK;g.beginPath();
+      g.moveTo(hx+Math.cos(dir)*hs*1.1,hy+Math.sin(dir)*hs*1.1);
+      g.lineTo(hx+Math.cos(dir-Math.PI/2)*hs,hy+Math.sin(dir-Math.PI/2)*hs);
+      g.lineTo(hx+Math.cos(dir+Math.PI/2)*hs,hy+Math.sin(dir+Math.PI/2)*hs);g.fill();
+      g.globalAlpha=1;
+    }
+  }
+}
+// A player's turn light: their mark in a soft circle that breathes on their turn.
+function drawPod(p){
+  const o=pods[p],r=P/2,active=!over&&clearing<0&&turn===p,won=over&&winner===p;
+  g.save();g.translate(o.x,o.y);g.rotate(o.rot);
+  const br=.5+.5*Math.sin(T*2.4);
+  g.fillStyle=COL[p];g.globalAlpha=active?.16+.06*br:.08;g.beginPath();g.arc(0,0,r,0,7);g.fill();
+  if(active){g.globalAlpha=.35+.3*br;g.strokeStyle=COL[p];g.lineWidth=Math.max(3,r*.08);g.beginPath();g.arc(0,0,r-g.lineWidth/2,0,7);g.stroke()}
+  g.globalAlpha=active||won||(over&&winner<0)?1:.4;
+  drawMark(p,0,0,r*.42,1,Math.max(4,r*.17));
+  // the computer "thinks" with three slow dots
+  if(active&&isAI(p)){
+    for(let k=0;k<3;k++){g.globalAlpha=.3+.5*Math.max(0,Math.sin(T*4-k*.9));g.fillStyle=COL[p];g.beginPath();g.arc((k-1)*r*.28,r*.72,r*.07,0,7);g.fill()}
+  }
+  // a small star for the winner
+  if(won){
+    const k=ease((endT-.5)/.5);
+    if(k>0){g.globalAlpha=k;g.fillStyle='#f2c14e';star(0,-r*1.18+Math.sin(T*2)*r*.05,r*.3*k)}
+  }
+  g.restore();g.globalAlpha=1;
+}
+function star(x,y,R){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr2=i%2?R*.45:R;g.lineTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2)}g.closePath();g.fill()}
+
+/* ---------- sound: soft wooden taps and a gentle chime ---------- */
+let AC=null,master=null;
+function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+  if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;
+    master=AC.createGain();master.gain.value=.5;master.connect(lp);lp.connect(AC.destination)}
+  if(AC.state!=='running'){const pr=AC.resume();if(pr&&pr.catch)pr.catch(()=>{})}return true}catch(e){return false}}
+function note(f,t,vol,dur,type){
+  const o=AC.createOscillator(),gn=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+  gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(vol,t+.012);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(gn);gn.connect(master);o.start(t);o.stop(t+dur+.05);return o;
+}
+function tok(p){
+  if(!audioOK())return;const t=AC.currentTime,f=p?349.23:440;
+  const o=note(f,t,.28,.22);o.frequency.setValueAtTime(f*1.5,t);o.frequency.exponentialRampToValueAtTime(f,t+.03);
+  note(f*2.01,t,.05,.08,'triangle');
+}
+function chime(kind){
+  if(!audioOK())return;const t=AC.currentTime;
+  const ns=kind==='win'?[523.25,659.25,783.99,1046.5]:[587.33,523.25];
+  ns.forEach((f,i)=>note(f,t+i*.16,.16,1.1));
+}
+
+/* ---------- touch ---------- */
+const menu=$('menu');
+function tap(x,y){
+  audioOK();
+  if(clearing>=0)return;
+  if(over){
+    if(endT>1.6){const r=againR(),dx=x-(B.x+B.s/2),dy=y-(B.y+B.s/2);if(dx*dx+dy*dy<r*r*1.6)clearing=0}
+    return;
+  }
+  if(isAI(turn))return;
+  const c=B.s/3,cx=Math.floor((x-B.x)/c),cy=Math.floor((y-B.y)/c);
+  if(cx<0||cy<0||cx>2||cy>2)return;
+  place(cy*3+cx,turn);
+}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();tap(e.clientX,e.clientY)});
+
+/* ---------- grown-up menu ---------- */
+const gear=$('gear'),ring=$('ring');gear.innerHTML=HubIcons.svg('gear');
+let restart=false;
+function grid(id,items,cur,set){
+  const el=$(id);el.innerHTML='';
+  items.forEach(it=>{const b=document.createElement('button');b.innerHTML=(it[1].charAt(0)==='<'?it[1]:'<span>'+it[1]+'</span>')+it[2];
+    if(cur===it[0])b.className='sel';b.onclick=()=>{set(it[0]);saveCfg();buildMenu()};el.appendChild(b)});
+}
+function buildMenu(){
+  grid('playersGrid',[[1,'\u{1F9D2}\u{1F4BB}','1 player'],[2,'\u{1F9D2}\u{1F9D2}','2 players']],cfg.players,v=>{if(v!==cfg.players)restart=true;cfg.players=v;layout()});
+  grid('levelGrid',[['easy','\u{1F331}','Easy'],['medium','\u{1F33F}','Medium'],['hard','\u{1F333}','Hard']],cfg.level,v=>{cfg.level=v});
+  grid('seatGrid',[['side','\u{1F9D2}\u{1F9D2}','Side by side'],['across','\u{1F9D2}↕️','Across the table']],cfg.seat,v=>{cfg.seat=v;layout()});
+  grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)tok(0)});
+  $('levelSec').hidden=cfg.players!==1;$('seatSec').hidden=cfg.players!==2;
+}
+function openMenu(){restart=false;buildMenu();menu.classList.add('open')}
+function closeMenu(){menu.classList.remove('open');showGear();if(restart){starter=0;newGame()}else if(isAI(turn)&&!over)aiAt=T+.8}
+$('go').onclick=closeMenu;
+let holdT=0,gearTimer=0;
+function showGear(){gear.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>gear.classList.add('dim'),6000)}
+gear.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring.classList.remove('on');void ring.offsetWidth;ring.classList.add('on');clearTimeout(holdT);holdT=setTimeout(()=>{ring.classList.remove('on');openMenu()},1000)});
+const endHold=()=>{clearTimeout(holdT);ring.classList.remove('on')};
+gear.addEventListener('pointerup',endHold);gear.addEventListener('pointercancel',endHold);gear.addEventListener('pointerleave',endHold);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(!menu.classList.contains('open'))e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+let wl=null;async function wake(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){}}
+let lastTs=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();lastTs=0}});wake();
+
+/* ---------- boot ---------- */
+addEventListener('resize',layout);
+layout();newGame();
+// test: ?moves=4,0,8 plays those squares in turn (computer moves included)
+if(q.has('moves')){const ai=cfg.players;cfg.players=2;q.get('moves').split(',').forEach(i=>place(+i,turn));cfg.players=ai;if(isAI(turn)&&!over)aiAt=T+.8}
+if(q.has('t'))update(+q.get('t'));
+if(q.has('menu'))openMenu();
+if(q.has('nogear'))gear.style.display='none';else showGear();
+const STILL=q.has('still');
+function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(!STILL)update(dt);render()}
+requestAnimationFrame(frame);
+// for testing: TT.step(seconds), TT.tap(x,y), TT.state, TT.aiMove()
+window.TT={step(s){for(let i=0;i<s*30;i++)update(1/30);render()},tap,aiMove,place,
+  get state(){return{board:board.slice(),turn,over,winner,cfg}},get board(){return B},newGame};
+</script></body></html>
