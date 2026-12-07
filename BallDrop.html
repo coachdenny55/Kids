@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ball Drop">
+<meta name="theme-color" content="#dfe8e6">
+<title>Ball Drop</title>
+<style>
+html,body{margin:0;height:100%;background:#dfe8e6;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:-apple-system,system-ui,sans-serif}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+.kb{position:fixed;width:68px;height:68px;border-radius:50%;border:0;padding:0;display:flex;align-items:center;justify-content:center;z-index:4;touch-action:none;box-shadow:0 3px 0 rgba(0,0,0,.08);transition:transform .12s,opacity .4s}
+.kb:active{transform:scale(.94)}
+.kb svg{width:56%;height:56%;display:block}
+#play{background:#7fb08a}
+#undo,#hint{background:#f4f1ea}
+.kb.off{opacity:.35}
+#gear{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
+#gear.dim{opacity:.4}
+#gear svg{width:36px;height:36px;display:block}
+#ring{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:56px;height:56px;border-radius:50%;border:5px solid #fff;opacity:0;transform:scale(.6);z-index:6;pointer-events:none;box-sizing:border-box}
+#ring.on{opacity:.9;transform:scale(1.3);transition:transform 1s linear,opacity .2s}
+#menu{position:fixed;inset:0;background:rgba(15,20,30,.72);display:none;z-index:10;padding:16px;box-sizing:border-box;overflow:auto}
+#menu.open{display:flex}
+.panel{margin:auto;background:#fff;border-radius:26px;padding:22px 26px;max-width:560px;width:100%;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#667}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grid.levels{grid-template-columns:repeat(6,minmax(0,1fr))}
+.grid button{font-size:13px;padding:8px 2px;border-radius:16px;border:3px solid #dde;background:#f4f6fa;color:#223;font-weight:600}
+.grid button span{display:block;font-size:26px;margin-bottom:2px}
+.grid.levels button{font-size:20px;padding:10px 0;position:relative}
+.grid.levels button.done::after{content:'\2713';position:absolute;right:5px;top:2px;font-size:12px;color:#4a8a5a}
+.grid button.sel{border-color:#2a7de1;background:#e4f0ff}
+.grid button .hub-icon{width:26px;height:26px;display:block;margin:0 auto 2px;color:#8e8e93}
+#hub{margin-top:10px;width:100%;font-size:17px;padding:12px;border:3px solid #dde;border-radius:18px;background:#f4f6fa;color:#223;font-weight:600}
+#go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
+.tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
+</style>
+<script src="hub.js"></script></head><body>
+<canvas id="c"></canvas>
+<button class="kb" id="play" aria-label="Drop the ball"></button>
+<button class="kb" id="undo" aria-label="Take back the last line"></button>
+<button class="kb" id="hint" aria-label="Show a hint"></button>
+<div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
+<div id="menu"><div class="panel">
+<h1>Ball Drop &#129530;</h1>
+<h2>How hard</h2><div class="grid" id="diffGrid"></div>
+<h2>Level</h2><div class="grid levels" id="levelGrid"></div>
+<h2>Sound</h2><div class="grid" id="soundGrid"></div>
+<button id="go">Back to the game</button>
+<button id="hub" data-hub-exit>Hold for all apps</button>
+<div class="tip">Draw lines with a finger so the ball rolls into the basket, then press the green button (or tap the ball) to drop it. The pencil shows how much line is left; the curved arrow takes back the last line and gives its pencil back. The light bulb shows a faint idea for a line. If the ball misses, it simply comes back to the top and the lines stay, so you can change them and try again. There is no timer and no score.<br><br><b>Easy</b> has wide baskets and lots of pencil, and offers the hint on its own after a quiet while. <b>Medium</b> adds walls and pegs. <b>Hard</b> has narrower baskets, less pencil and more in the way. Each level of difficulty remembers its own level.<br><br>To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
+</div></div>
+<script>
+"use strict";
+const q=new URLSearchParams(location.search);
+const $=id=>document.getElementById(id);
+const cv=$('c'),g=cv.getContext('2d');
+
+/* ---------- settings (kept on this iPad only) ---------- */
+const DIFFS=['easy','medium','hard'];
+let cfg={diff:'easy',snd:true,level:{easy:0,medium:0,hard:0},done:{easy:[],medium:[],hard:[]}};
+try{const s=JSON.parse(localStorage.getItem('balldrop.cfg')||'{}');
+  if(DIFFS.includes(s.diff))cfg.diff=s.diff;if(typeof s.snd==='boolean')cfg.snd=s.snd;
+  for(const d of DIFFS){if(s.level&&s.level[d]>=0)cfg.level[d]=s.level[d]|0;if(s.done&&Array.isArray(s.done[d]))cfg.done[d]=s.done[d]}}catch(e){}
+if(DIFFS.includes(q.get('diff')))cfg.diff=q.get('diff');
+if(q.has('mute'))cfg.snd=false;
+function saveCfg(){if(q.has('nosave'))return;try{localStorage.setItem('balldrop.cfg',JSON.stringify(cfg))}catch(e){}}
+const DI=()=>DIFFS.indexOf(cfg.diff);
+
+/* ---------- levels ----------
+   The board is 100 x 100 units, y goes down. The floor is at y=96.
+   start: where the ball waits. basket: x = middle, y = bottom (floor if left out),
+   w = inside width for [easy, medium, hard]. ink = pencil length for [easy, medium, hard].
+   items: planks {a,b} and pegs {p,r}. d: which difficulties have it ("mh" = medium and hard;
+   left out = all). bouncy: a springy pad. sol: one way to solve it per difficulty (the hint),
+   checked by the test script, never drawn unless the hint is asked for. */
+const FLOOR=96,BALL_R=2.6,LINE_R=0.9,PLANK_R=1.5;
+const LEVELS=[
+ /* 1 just drop */
+ {start:[50,10],basket:{x:50,w:[22,18,15]},ink:[70,60,45],items:[],
+  sol:[[],[],[]]},
+ /* 2 one ramp to the right */
+ {start:[26,10],basket:{x:74,w:[22,17,14]},ink:[110,60,50],items:[],
+  sol:[[[[13,48],[39,55]]],[[[24,19],[40,29]]],[[[14,45],[38,59]]]]},
+ /* 3 one ramp to the left, a peg on hard */
+ {start:[76,10],basket:{x:24,w:[22,17,14]},ink:[110,75,60],items:[{p:[48,74],r:3,d:'h'}],
+  sol:[[[[79,25],[67,34]]],[[[77,27],[46,32]]],[[[85,31],[58,50]]]]},
+ /* 4 over the wall */
+ {start:[20,10],basket:{x:80,w:[22,17,14]},ink:[120,90,45],items:[{a:[52,60],b:[52,96]}],
+  sol:[[[[16,36],[38,43]]],[[[8,12],[47,23]]],[[[17,28],[39,41]]]]},
+ /* 5 a shelf right under the ball */
+ {start:[50,10],basket:{x:16,w:[22,17,14]},ink:[120,60,45],items:[{a:[36,42],b:[64,42]},{a:[34,74],b:[34,96],d:'h'}],
+  sol:[[[[64,23],[47,27]]],[[[61,33],[46,37]]],[[[52,15],[65,26]]]]},
+ /* 6 around the long shelf */
+ {start:[84,10],basket:{x:82,w:[22,17,14]},ink:[160,120,95],items:[{a:[38,46],b:[100,46]},{p:[60,74],r:3,d:'mh'}],
+  sol:[[[[98,12],[77,25]],[[12,68],[62,80]]],[[[97,22],[74,25]],[[2,48],[52,68]]],[[[98,37],[85,41]],[[16,57],[55,69]]]]},
+ /* 7 the springy pad */
+ {start:[16,10],basket:{x:82,w:[22,17,14]},ink:[110,80,60],items:[{a:[8,66],b:[30,74],bouncy:1},{a:[56,58],b:[56,96],d:'mh'}],
+  sol:[[[[13,36],[46,54]]],[[[2,12],[39,29]]],[[[24,12],[59,27]]]]},
+ /* 8 the basket up on a ledge */
+ {start:[18,10],basket:{x:76,y:62,w:[22,17,14]},ink:[130,95,70],items:[{a:[60,64],b:[96,64]},{a:[60,64],b:[60,96]}],
+  sol:[[[[13,25],[47,40]]],[[[16,28],[56,34]]],[[[15,26],[55,34]]]]},
+ /* 9 pegs */
+ {start:[50,10],basket:{x:78,w:[22,17,14]},ink:[120,60,45],items:[{p:[50,40],r:3},{p:[40,56],r:3,d:'mh'},{p:[62,56],r:3,d:'mh'},{p:[30,72],r:3,d:'h'},{p:[72,72],r:3,d:'h'}],
+  sol:[[[[37,27],[55,31]]],[[[35,17],[58,20]]],[[[33,18],[52,32]]]]},
+ /* 10 zigzag between two shelves */
+ {start:[14,10],basket:{x:16,w:[22,17,14]},ink:[180,110,90],items:[{a:[0,38],b:[66,38]},{a:[34,66],b:[100,66]}],
+  sol:[[[[12,22],[24,31]],[[98,44],[70,62]]],[[[12,28],[26,35]],[[98,42],[77,52]]],[[[5,29],[26,34]],[[98,37],[69,49]]]]},
+ /* 11 a roof over the basket */
+ {start:[50,10],basket:{x:50,w:[22,17,14]},ink:[170,115,80],items:[{a:[36,72],b:[64,72]},{a:[86,30],b:[86,60],d:'h'}],
+  sol:[[[[31,37],[58,41]],[[98,73],[52,85]]],[[[52,30],[70,37]],[[8,76],[37,83]]],[[[38,23],[55,27]],[[85,66],[63,84]]]]},
+ /* 12 the long way down */
+ {start:[86,10],basket:{x:86,y:70.5,w:[22,17,14]},ink:[200,155,120],items:[{a:[70,72],b:[100,72]},{a:[70,30],b:[100,30]},{a:[70,30],b:[70,42],d:'mh'},{p:[40,62],r:3,d:'h'}],
+  sol:[[[[98,13],[79,24]],[[29,30],[65,40]]],[[[98,11],[80,21]],[[34,40],[68,52]],[[2,56],[17,63]]],[[[98,19],[83,26]],[[11,36],[72,52]]]]}
+];
+
+/* ---------- build the shapes of one level for one difficulty ---------- */
+// Every solid thing is a capsule: a segment a-b with a radius r (a peg has a==b).
+function buildLevel(L,di){
+  const dc='emh'[di],caps=[],deco=[];
+  for(const it of L.items){
+    if(it.d&&!it.d.includes(dc))continue;
+    if(it.p)caps.push({ax:it.p[0],ay:it.p[1],bx:it.p[0],by:it.p[1],r:it.r||3,kind:'peg'});
+    else caps.push({ax:it.a[0],ay:it.a[1],bx:it.b[0],by:it.b[1],r:it.r||PLANK_R,kind:it.bouncy?'bouncy':'plank'});
+  }
+  const bx=L.basket.x,by=L.basket.y||FLOOR,bw=L.basket.w[di],bh=9,wr=1.1;
+  const basket={x:bx,y:by,w:bw,h:bh};
+  caps.push({ax:bx-bw/2-wr,ay:by-bh,bx:bx-bw/2-wr,by:by,r:wr,kind:'basket'});
+  caps.push({ax:bx+bw/2+wr,ay:by-bh,bx:bx+bw/2+wr,by:by,r:wr,kind:'basket'});
+  caps.push({ax:bx-bw/2-wr,ay:by+wr*.2,bx:bx+bw/2+wr,by:by+wr*.2,r:wr,kind:'basket'});
+  // floor across the whole board
+  caps.push({ax:-20,ay:FLOOR+50,bx:120,by:FLOOR+50,r:50,kind:'floor'});
+  return {L,di,caps,basket,start:L.start,ink:L.ink[di],sol:(L.sol&&L.sol[di])||[]};
+}
+
+/* ---------- physics (pure, also used by the test script) ---------- */
+const G=150,SUB=10;
+function newBall(lv){return {x:lv.start[0],y:lv.start[1],vx:0,vy:0,ang:0,contact:0,impact:0,bouncy:0}}
+function segCaps(strokes){const out=[];for(const s of strokes)for(let i=1;i<s.length;i++)out.push({ax:s[i-1][0],ay:s[i-1][1],bx:s[i][0],by:s[i][1],r:LINE_R,kind:'line'});
+  for(const s of strokes)if(s.length===1)out.push({ax:s[0][0],ay:s[0][1],bx:s[0][0],by:s[0][1],r:LINE_R,kind:'line'});return out}
+function physStep(b,caps,dt){
+  const h=dt/SUB;b.contact=0;b.impact=0;b.bouncy=0;
+  for(let k=0;k<SUB;k++){
+    b.vy+=G*h;
+    const sp=Math.hypot(b.vx,b.vy);if(sp>160){b.vx*=160/sp;b.vy*=160/sp}
+    b.x+=b.vx*h;b.y+=b.vy*h;
+    for(const c of caps){
+      const ex=c.bx-c.ax,ey=c.by-c.ay,l2=ex*ex+ey*ey;
+      let t=l2>0?((b.x-c.ax)*ex+(b.y-c.ay)*ey)/l2:0;t=t<0?0:t>1?1:t;
+      const px=c.ax+ex*t,py=c.ay+ey*t,dx=b.x-px,dy=b.y-py,d2=dx*dx+dy*dy,m=BALL_R+c.r;
+      if(d2>=m*m||d2<1e-9)continue;
+      const d=Math.sqrt(d2),nx=dx/d,ny=dy/d;
+      b.x+=nx*(m-d);b.y+=ny*(m-d);
+      const vn=b.vx*nx+b.vy*ny;
+      if(vn<0){
+        const imp=-vn,bn=c.kind==='bouncy';
+        const e=bn?(imp>6?0.95:0.3):(imp>10?0.28:0);
+        b.vx-=(1+e)*vn*nx;b.vy-=(1+e)*vn*ny;
+        if(bn&&imp>6){b.vx+=nx*30;b.vy+=ny*30;b.bouncy=Math.max(b.bouncy,imp)}
+        b.impact=Math.max(b.impact,imp);
+      }
+      // a little rolling drag along the surface, so a ball in a dip settles
+      const tx=-ny,ty=nx,vt=b.vx*tx+b.vy*ty,f=1-0.35*h;
+      b.vx-=vt*(1-f)*tx;b.vy-=vt*(1-f)*ty;
+      b.contact=Math.max(b.contact,1);b.ang+=vt/BALL_R*h;
+    }
+  }
+}
+function inBasket(b,bk){return b.x>bk.x-bk.w/2+.5&&b.x<bk.x+bk.w/2-.5&&b.y>bk.y-bk.h&&b.y<bk.y}
+function outOfBoard(b){return b.y>112||b.x<-14||b.x>114}
+// Runs a whole drop without drawing. Returns 'win', 'out' or 'stuck'.
+function simulate(lv,strokes,maxT){
+  const caps=lv.caps.concat(segCaps(strokes)),b=newBall(lv);let still=0,inb=0;
+  for(let t=0;t<(maxT||20);t+=1/60){
+    physStep(b,caps,1/60);
+    if(inBasket(b,lv.basket)){inb+=1/60;if(inb>.25)return 'win'}else inb=0;
+    if(outOfBoard(b))return 'out';
+    if(Math.hypot(b.vx,b.vy)<4){still+=1/60;if(still>1.2)return 'stuck'}else still=0;
+  }
+  return 'stuck';
+}
+function strokeLen(s){let l=0;for(let i=1;i<s.length;i++)l+=Math.hypot(s[i][0]-s[i-1][0],s[i][1]-s[i-1][1]);return l}
+
+/* ---------- layout: a square board, with the buttons in the space beside it ---------- */
+let W=0,H=0,DPR=1,S=0,BX=0,BY=0,K=1,LAND=true,bgCache=null;
+const SAFE={l:0,r:0,t:0,b:0};
+function readSafe(){const d=document.createElement('div');d.style.cssText='position:fixed;left:env(safe-area-inset-left);right:env(safe-area-inset-right);top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);visibility:hidden';
+  document.body.appendChild(d);const r=d.getBoundingClientRect();SAFE.l=r.left;SAFE.t=r.top;SAFE.r=innerWidth-r.right;SAFE.b=innerHeight-r.bottom;d.remove()}
+function layout(){
+  W=innerWidth;H=innerHeight;readSafe();
+  DPR=Math.min(devicePixelRatio||1,2);const cap=3.6e6;if(W*H*DPR*DPR>cap)DPR=Math.sqrt(cap/(W*H));
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  LAND=W>=H;const band=Math.max(86,Math.min(W,H)*.13),m=8;
+  if(LAND){S=Math.min(H-SAFE.t-SAFE.b-2*m,W-SAFE.l-SAFE.r-2*band);BX=(W-S)/2;BY=SAFE.t+(H-SAFE.t-SAFE.b-S)/2}
+  else{S=Math.min(W-SAFE.l-SAFE.r-2*m,H-SAFE.t-SAFE.b-2*band);BX=(W-S)/2;BY=SAFE.t+(H-SAFE.t-SAFE.b-S)/2}
+  K=S/100;bgCache=null;
+  const bs=Math.round(Math.max(56,Math.min(76,band*.72))),gap=Math.round(bs*.32);
+  const btns=[$('hint'),$('undo'),$('play')];
+  btns.forEach((el,i)=>{el.style.width=el.style.height=bs+'px';
+    let x,y;
+    if(LAND){x=BX+S+(W-SAFE.r-(BX+S))/2-bs/2;y=BY+S/2+(i-1)*(bs+gap)-bs/2;if(i===2)y+=gap*1.2}
+    else{y=BY+S+(H-SAFE.b-(BY+S))/2-bs/2;x=W/2+(i-1)*(bs+gap)-bs/2;if(i===2)x+=gap*1.2}
+    el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px'});
+}
+const wx=x=>BX+x*K,wy=y=>BY+y*K;
+
+/* ---------- game state ---------- */
+let lv=null,strokes=[],cur=null,ball=null,state='ready',stT=0,fade=1,T=0,still=0,inb=0,hintT=-1,idle=0,autoHinted=false,celebrate=0,sparks=[],used=0,lastNoInk=0;
+let trans=0,transTo=-1,acc=0; // fade between levels
+function levelIndex(){return Math.min(cfg.level[cfg.diff]|0,LEVELS.length-1)}
+function loadLevel(i){
+  cfg.level[cfg.diff]=i;saveCfg();
+  lv=buildLevel(LEVELS[i],DI());strokes=[];cur=null;used=0;ball=newBall(lv);state='ready';fade=1;still=0;inb=0;hintT=-1;idle=0;autoHinted=false;celebrate=0;sparks=[];
+  updateButtons();
+}
+function inkLeft(){return Math.max(0,lv.ink-used)}
+function recount(){used=0;for(const s of strokes)used+=strokeLen(s);if(cur)used+=strokeLen(cur)}
+function drop(){
+  if(state!=='ready')return;audioOK();state='rolling';acc=0;still=0;inb=0;idle=0;hintT=-1;updateButtons();
+}
+function bringBack(){if(state==='rolling'){state='fadeout';stT=0}}
+function updateButtons(){
+  $('play').innerHTML=state==='ready'?ICONS.play:ICONS.back;
+  $('undo').classList.toggle('off',!strokes.length);
+}
+
+/* ---------- drawing with a finger ---------- */
+let drawId=null;
+function toWorld(e){return [(e.clientX-BX)/K,(e.clientY-BY)/K]}
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault();audioOK();idle=0;
+  if(state==='win'||trans)return;
+  const [x,y]=toWorld(e);
+  if(state==='ready'&&Math.hypot(x-ball.x,y-ball.y)<BALL_R+5){drop();return}
+  if(drawId!==null)return;
+  if(x<-2||x>102||y<-2||y>102)return;
+  if(inkLeft()<=0.5){noInk();return}
+  drawId=e.pointerId;cur=[[clamp(x,0,100),clamp(y,0,100)]];
+});
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerId!==drawId||!cur)return;idle=0;
+  let [x,y]=toWorld(e);x=clamp(x,0,100);y=clamp(y,0,100);
+  const p=cur[cur.length-1];let dx=x-p[0],dy=y-p[1],d=Math.hypot(dx,dy);
+  if(d<1.4)return;
+  const left=inkLeft();if(left<=0.01){noInk();return}
+  if(d>left){x=p[0]+dx*left/d;y=p[1]+dy*left/d;d=left}
+  cur.push([x,y]);used+=d;
+});
+function endStroke(e){
+  if(e.pointerId!==drawId)return;drawId=null;
+  if(cur&&cur.length>1&&strokeLen(cur)>1.5){strokes.push(cur);scratch()}
+  cur=null;recount();updateButtons();
+}
+['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,endStroke));
+function clamp(v,a,b){return v<a?a:v>b?b:v}
+function noInk(){const t=performance.now();if(t-lastNoInk>900){lastNoInk=t;tone(196,.07,.18,'sine')}}
+
+/* ---------- kid buttons ---------- */
+const ICONS={
+  play:'<svg viewBox="0 0 24 24"><path fill="#fff" d="M8 5.2v13.6a1 1 0 0 0 1.5.86l10.6-6.8a1 1 0 0 0 0-1.72L9.5 4.34A1 1 0 0 0 8 5.2Z"/></svg>',
+  back:'<svg viewBox="0 0 24 24"><path d="M5.5 12a6.5 6.5 0 1 0 2.2-4.9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path fill="#fff" d="M3.6 4.2 9.6 4.4 6.4 9.6Z"/></svg>',
+  undo:'<svg viewBox="0 0 24 24"><path d="M9 6 4.5 10.5 9 15" fill="none" stroke="#7a8288" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10.5h9a5 5 0 0 1 0 10h-3" fill="none" stroke="#7a8288" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  hint:'<svg viewBox="0 0 24 24"><path fill="#e9c46a" d="M12 2.5a6.8 6.8 0 0 0-4 12.3c.6.5 1 1.2 1 2V17h6v-.2c0-.8.4-1.5 1-2A6.8 6.8 0 0 0 12 2.5Z"/><rect x="9" y="18.2" width="6" height="1.8" rx=".9" fill="#a8a29a"/><rect x="10" y="20.8" width="4" height="1.6" rx=".8" fill="#a8a29a"/></svg>'
+};
+$('undo').innerHTML=ICONS.undo;$('hint').innerHTML=ICONS.hint;
+function btn(el,fn){el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioOK();idle=0;fn()})}
+btn($('play'),()=>{if(trans||state==='win')return;if(state==='ready')drop();else bringBack()});
+btn($('undo'),()=>{if(trans||state==='win'||!strokes.length)return;strokes.pop();recount();updateButtons();tone(330,.05,.12,'sine')});
+btn($('hint'),()=>{if(trans||state==='win')return;hintT=0});
+
+/* ---------- sound: quiet and soft ---------- */
+let AC=null,master=null,rollG=null;
+function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+  if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3000;
+    master=AC.createGain();master.gain.value=.5;master.connect(lp);lp.connect(AC.destination);
+    // a soft rolling rumble: looped noise, low-passed, its volume follows the ball
+    const len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);let last=0;
+    for(let i=0;i<len;i++){last=last*.97+(Math.random()*2-1)*.03;d[i]=last*6}
+    const src=AC.createBufferSource();src.buffer=buf;src.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=260;
+    rollG=AC.createGain();rollG.gain.value=0;src.connect(f);f.connect(rollG);rollG.connect(master);src.start();
+  }
+  if(AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}return true}catch(e){return false}}
+function tone(f,vol,len,type,bend){
+  if(!audioOK())return;const t=AC.currentTime,o=AC.createOscillator(),gn=AC.createGain();o.type=type||'sine';
+  o.frequency.setValueAtTime(f*(bend||1),t);if(bend)o.frequency.exponentialRampToValueAtTime(f,t+.06);
+  gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(vol,t+.01);gn.gain.exponentialRampToValueAtTime(.0001,t+len);
+  o.connect(gn);gn.connect(master);o.start(t);o.stop(t+len+.05);
+}
+let lastTok=0;
+function tok(imp,bouncy){
+  const t=performance.now();if(t-lastTok<70)return;lastTok=t;
+  if(bouncy){tone(330,Math.min(.16,.05+bouncy/400),.35,'sine',.6);return}
+  const v=Math.min(.18,imp/260);if(v<.025)return;tone(150+Math.min(imp,80)*1.6,v,.12,'triangle');
+}
+function scratch(){tone(880,.025,.06,'sine')}
+function chime(){if(!audioOK())return;[523.25,659.25,783.99,1046.5].forEach((f,i)=>setTimeout(()=>{tone(f,.11,.9,'sine');tone(f*2,.025,.5,'sine')},i*130))}
+function rollSound(sp,contact){if(!AC||!rollG)return;const v=cfg.snd&&contact&&state==='rolling'?Math.min(.5,sp/140):0;rollG.gain.setTargetAtTime(v,AC.currentTime,.05)}
+
+/* ---------- update ---------- */
+function update(dt){
+  T+=dt;idle+=dt;
+  if(trans){trans+=dt;if(transTo>=0&&trans>=.6){loadLevel(transTo);transTo=-1}if(trans>=1.2)trans=0}
+  if(hintT>=0){hintT+=dt;if(hintT>4)hintT=-1}
+  if(cfg.diff==='easy'&&state==='ready'&&!autoHinted&&idle>18&&!cur&&lv.sol.length){autoHinted=true;hintT=0}
+  for(const s of sparks){s.t+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=4*dt}
+  sparks=sparks.filter(s=>s.t<1.6);
+  if(state==='rolling'){
+    // fixed 1/60 s physics steps, so a drop goes the same way on every screen
+    const caps=lv.caps.concat(segCaps(cur&&cur.length>1?strokes.concat([cur]):strokes));
+    acc+=dt;let imp=0,bou=0,con=0;
+    while(acc>=1/60&&state==='rolling'){acc-=1/60;
+      physStep(ball,caps,1/60);imp=Math.max(imp,ball.impact);bou=Math.max(bou,ball.bouncy);con=Math.max(con,ball.contact);
+      const sp=Math.hypot(ball.vx,ball.vy);
+      if(inBasket(ball,lv.basket)){inb+=1/60;if(inb>.25)win()}else inb=0;
+      if(state==='rolling'){
+        if(outOfBoard(ball)){state='fadeout';stT=0}
+        else if(sp<4){still+=1/60;if(still>1.2){state='fadeout';stT=0}}else still=0;
+      }
+    }
+    if(imp>0)tok(imp,bou);
+    rollSound(Math.hypot(ball.vx,ball.vy),con);
+  }else rollSound(0,0);
+  if(state==='fadeout'){stT+=dt;fade=Math.max(0,1-stT/.45);
+    if(stT>=.45){ball=newBall(lv);state='fadein';stT=0}}
+  if(state==='fadein'){stT+=dt;fade=Math.min(1,stT/.4);if(stT>=.4){state='ready';fade=1;updateButtons()}}
+  if(state==='win'){stT+=dt;celebrate=stT;
+    physStep(ball,lv.caps.concat(segCaps(strokes)),dt);
+    if(stT>2.2&&!trans){next()}}
+}
+function win(){
+  state='win';stT=0;chime();rollSound(0,0);
+  const i=levelIndex(),d=cfg.done[cfg.diff];if(!d.includes(i))d.push(i);saveCfg();
+  const bk=lv.basket;for(let k=0;k<10;k++)sparks.push({x:bk.x+(Math.random()-.5)*bk.w,y:bk.y-bk.h,vx:(Math.random()-.5)*8,vy:-8-Math.random()*10,t:-k*.06,hue:[38,95,195,330][k%4]});
+}
+function next(){trans=0.0001;transTo=(levelIndex()+1)%LEVELS.length}
+function goLevel(i){trans=0.0001;transTo=i}
+
+/* ---------- drawing the picture ---------- */
+const COL={bg1:'#dfe8e6',bg2:'#eef0e6',paper:'#fbf8f1',dot:'rgba(120,130,140,.18)',floor:'#c9d8b8',floorTop:'#b7cba2',plank:'#c9a77c',plankEdge:'#b28f63',peg:'#9fb4c7',bouncy:'#79b8b0',line:'#46536b',pipe:'#8fb39a',pipeDark:'#7a9e86',ball:'#e8875d',ballDark:'#d27149',basket:'#c58b52',basketDark:'#a7713f',basketBack:'#8f6136'};
+function buildBg(){
+  const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const b=c.getContext('2d');
+  const lg=b.createLinearGradient(0,0,0,c.height);lg.addColorStop(0,COL.bg1);lg.addColorStop(1,COL.bg2);b.fillStyle=lg;b.fillRect(0,0,c.width,c.height);
+  b.setTransform(DPR,0,0,DPR,0,0);
+  // the paper board, with a faint dot grid to help line things up
+  b.fillStyle='rgba(0,0,0,.05)';rrect(b,BX+2,BY+4,S,S,K*3);b.fill();
+  b.fillStyle=COL.paper;rrect(b,BX,BY,S,S,K*3);b.fill();
+  b.save();rrect(b,BX,BY,S,S,K*3);b.clip();
+  b.fillStyle=COL.dot;for(let y=5;y<FLOOR;y+=10)for(let x=5;x<100;x+=10){b.beginPath();b.arc(wx(x),wy(y),Math.max(1,K*.35),0,7);b.fill()}
+  b.fillStyle=COL.floor;b.fillRect(BX,wy(FLOOR),S,S);b.fillStyle=COL.floorTop;b.fillRect(BX,wy(FLOOR),S,K*.9);
+  b.restore();bgCache=c;
+}
+function rrect(b,x,y,w,h,r){b.beginPath();b.moveTo(x+r,y);b.arcTo(x+w,y,x+w,y+h,r);b.arcTo(x+w,y+h,x,y+h,r);b.arcTo(x,y+h,x,y,r);b.arcTo(x,y,x+w,y,r);b.closePath()}
+function capsule(c,col){g.strokeStyle=col;g.lineWidth=c.r*2*K;g.lineCap='round';g.beginPath();g.moveTo(wx(c.ax),wy(c.ay));g.lineTo(wx(c.bx),wy(c.by));g.stroke()}
+function drawStroke(s,col,alpha,dash){
+  if(!s.length)return;g.save();g.globalAlpha=alpha;g.strokeStyle=col;g.lineWidth=LINE_R*2*K;g.lineCap='round';g.lineJoin='round';
+  if(dash)g.setLineDash([K*.1,K*2.6]);
+  g.beginPath();g.moveTo(wx(s[0][0]),wy(s[0][1]));for(let i=1;i<s.length;i++)g.lineTo(wx(s[i][0]),wy(s[i][1]));
+  if(s.length===1)g.lineTo(wx(s[0][0])+.01,wy(s[0][1]));g.stroke();g.restore();
+}
+function drawBall(b,a){
+  if(a<=0)return;g.save();g.globalAlpha=a;const x=wx(b.x),y=wy(b.y),r=BALL_R*K;
+  g.fillStyle=COL.ball;g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  // a stripe, so you can see it roll
+  g.save();g.beginPath();g.arc(x,y,r,0,7);g.clip();g.translate(x,y);g.rotate(b.ang);g.fillStyle=COL.ballDark;g.fillRect(-r,-r*.22,r*2,r*.44);g.restore();
+  g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.arc(x-r*.35,y-r*.38,r*.28,0,7);g.fill();g.restore();
+}
+function drawBasketBack(bk){
+  const l=wx(bk.x-bk.w/2-2.2),r=wx(bk.x+bk.w/2+2.2),t=wy(bk.y-bk.h),bt=wy(bk.y+1.3);
+  g.fillStyle=COL.basketBack;rrect(g,l,t,r-l,bt-t,K*1.2);g.fill();
+}
+function drawBasketFront(bk,pulse){
+  const cx=wx(bk.x),half=(bk.w/2+2.2)*K*(1+pulse*.05),t=wy(bk.y-bk.h*.42),bt=wy(bk.y+1.3);
+  g.fillStyle=COL.basket;rrect(g,cx-half,t,half*2,bt-t,K*1.2);g.fill();
+  g.strokeStyle=COL.basketDark;g.lineWidth=K*.6;
+  for(let i=1;i<3;i++){const y=t+(bt-t)*i/3;g.beginPath();g.moveTo(cx-half+K,y);g.lineTo(cx+half-K,y);g.stroke()}
+  // the rim and the two side walls
+  g.fillStyle=COL.basketDark;
+  rrect(g,cx-half,wy(bk.y-bk.h)-K*.6,K*2.2,bt-wy(bk.y-bk.h)+K*.6,K*1.1);g.fill();
+  rrect(g,cx+half-K*2.2,wy(bk.y-bk.h)-K*.6,K*2.2,bt-wy(bk.y-bk.h)+K*.6,K*1.1);g.fill();
+}
+function drawPipe(s){
+  const x=wx(s[0]),w=7.6*K,bot=wy(s[1]-BALL_R-1.2);
+  g.fillStyle=COL.pipe;g.fillRect(x-w/2,BY,w,bot-BY);
+  g.fillStyle=COL.pipeDark;rrect(g,x-w/2-K*1.1,bot-K*2.2,w+K*2.2,K*2.6,K*.9);g.fill();
+}
+function drawPencil(){
+  // the pencil gets shorter as the lines use it up
+  const f=lv?inkLeft()/lv.ink:1;
+  let len,th,cx,cy;
+  if(LAND){const bw=BX;len=Math.min(S*.5,H*.5);th=Math.max(16,Math.min(26,bw*.2));cx=bw/2+SAFE.l/2;cy=BY+S*.4}
+  else{const bh=BY-SAFE.t;len=Math.min(S*.55,W*.6);th=Math.max(16,Math.min(26,bh*.2));cx=W/2;cy=SAFE.t+bh/2+8}
+  g.save();g.translate(cx,cy);if(LAND)g.rotate(Math.PI/2);
+  const tip=th*1.3,x1=len/2,x0=x1-tip-(len-tip)*f;
+  // empty slot
+  g.fillStyle='rgba(70,83,107,.08)';rrect(g,-len/2,-th/2,len,th,th/2);g.fill();
+  // the wooden tip and lead
+  g.fillStyle='#e8cfa4';g.beginPath();g.moveTo(x1-tip,-th/2);g.lineTo(x1,0);g.lineTo(x1-tip,th/2);g.closePath();g.fill();
+  g.fillStyle=COL.line;g.beginPath();g.moveTo(x1-tip*.35,-th*.175);g.lineTo(x1,0);g.lineTo(x1-tip*.35,th*.175);g.closePath();g.fill();
+  if(x1-tip-x0>0.5){
+    g.fillStyle='#f2c45a';g.fillRect(x0,-th/2,x1-tip-x0,th);
+    g.fillStyle='#e3ae3d';g.fillRect(x0,-th/6,x1-tip-x0,th/3);
+    g.fillStyle='#e7a3a0';rrect(g,x0-th*.55,-th/2,th*.75,th,th*.3);g.fill();
+    g.fillStyle='#b9bfc4';g.fillRect(x0-th*.05,-th/2,th*.3,th);
+  }
+  g.restore();
+}
+function drawDots(){
+  const n=LEVELS.length,r=Math.max(4,Math.min(6,S*.008)),gap=r*3.2,cur=levelIndex(),done=cfg.done[cfg.diff];
+  for(let i=0;i<n;i++){
+    let x,y;
+    if(LAND){x=(BX+SAFE.l)/2+((i%6)-2.5)*gap;y=BY+S*.82+Math.floor(i/6)*gap}
+    else{x=W/2+(i-(n-1)/2)*gap;y=BY+S+r*2.6}
+    g.beginPath();g.arc(x,y,r,0,7);
+    if(i===cur){g.fillStyle='#e8875d';g.fill()}
+    else if(done.includes(i)){g.fillStyle='#9fb79f';g.fill()}
+    else{g.strokeStyle='rgba(70,83,107,.3)';g.lineWidth=1.5;g.stroke()}
+  }
+}
+function render(){
+  g.setTransform(1,0,0,1,0,0);
+  if(!bgCache)buildBg();g.drawImage(bgCache,0,0);
+  g.setTransform(DPR,0,0,DPR,0,0);
+  drawPencil();
+  drawDots();
+  // everything on the board fades together between levels
+  const ta=trans?Math.abs(1-trans/.6):1;
+  g.save();g.globalAlpha=Math.max(0,Math.min(1,ta));
+  rrect(g,BX,BY,S,S,K*3);g.clip();
+  const bk=lv.basket,pulse=state==='win'?Math.sin(Math.min(1,celebrate/.5)*Math.PI):0;
+  drawPipe(lv.start);
+  drawBasketBack(bk);
+  for(const c of lv.caps){
+    if(c.kind==='plank'){capsule(c,COL.plankEdge);const c2=Object.assign({},c,{r:c.r*.62});capsule(c2,COL.plank)}
+    else if(c.kind==='peg'){g.fillStyle=COL.peg;g.beginPath();g.arc(wx(c.ax),wy(c.ay),c.r*K,0,7);g.fill();g.fillStyle='rgba(255,255,255,.3)';g.beginPath();g.arc(wx(c.ax)-c.r*K*.3,wy(c.ay)-c.r*K*.3,c.r*K*.3,0,7);g.fill()}
+    else if(c.kind==='bouncy'){const sq=ball&&ball.bouncy?1:0;capsule(c,COL.bouncy);g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=K*.5;g.setLineDash([K*1.2,K*1.2]);g.beginPath();g.moveTo(wx(c.ax),wy(c.ay));g.lineTo(wx(c.bx),wy(c.by));g.stroke();g.setLineDash([])}
+  }
+  if(hintT>=0){const a=Math.sin(Math.min(1,hintT/4)*Math.PI)*.55;for(const s of lv.sol)drawStroke(s,'#e0a83a',a,true)}
+  const winA=state==='win'?Math.max(.35,1-celebrate/1.6):1;
+  for(const s of strokes)drawStroke(s,COL.line,winA);
+  if(cur)drawStroke(cur,COL.line,1);
+  drawBall(ball,fade);
+  drawBasketFront(bk,pulse);
+  for(const s of sparks){if(s.t<0)continue;const a=1-s.t/1.6;g.fillStyle='hsla('+s.hue+',60%,65%,'+a*.8+')';g.beginPath();g.arc(wx(s.x),wy(s.y),K*(.9+s.t*.6),0,7);g.fill()}
+  // a gentle glow on the ball while it waits, to say "tap me"
+  if(state==='ready'&&!trans){const a=.18+.12*Math.sin(T*2.2);g.strokeStyle='rgba(232,135,93,'+a+')';g.lineWidth=K*.8;g.beginPath();g.arc(wx(ball.x),wy(ball.y),(BALL_R+1.6+.4*Math.sin(T*2.2))*K,0,7);g.stroke()}
+  g.restore();
+}
+
+/* ---------- grown-up menu ---------- */
+const menu=$('menu'),gear=$('gear'),ring=$('ring');gear.innerHTML=HubIcons.svg('gear');
+function grid(id,items,cur,set,cls){
+  const el=$(id);el.innerHTML='';
+  items.forEach(it=>{const b=document.createElement('button');b.innerHTML=(String(it[1]).charAt(0)==='<'?it[1]:it[1]===''?'':'<span>'+it[1]+'</span>')+it[2];
+    b.className=(cur===it[0]?'sel ':'')+((cls&&cls(it[0]))||'');b.onclick=()=>{set(it[0]);saveCfg();buildMenu()};el.appendChild(b)});
+}
+function buildMenu(){
+  grid('diffGrid',[['easy','\u{1F331}','Easy'],['medium','\u{1F33F}','Medium'],['hard','\u{1F333}','Hard']],cfg.diff,v=>{if(v!==cfg.diff){cfg.diff=v;loadLevel(levelIndex())}});
+  grid('levelGrid',LEVELS.map((L,i)=>[i,'',String(i+1)]),levelIndex(),v=>{loadLevel(v)},v=>cfg.done[cfg.diff].includes(v)?'done':'');
+  grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)chime()});
+}
+function openMenu(){buildMenu();menu.classList.add('open')}
+function closeMenu(){menu.classList.remove('open');showGear()}
+$('go').onclick=closeMenu;
+let holdT=0,gearTimer=0;
+function showGear(){gear.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>gear.classList.add('dim'),6000)}
+gear.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring.classList.remove('on');void ring.offsetWidth;ring.classList.add('on');clearTimeout(holdT);holdT=setTimeout(()=>{ring.classList.remove('on');openMenu()},1000)});
+const endHold=()=>{clearTimeout(holdT);ring.classList.remove('on')};
+gear.addEventListener('pointerup',endHold);gear.addEventListener('pointercancel',endHold);gear.addEventListener('pointerleave',endHold);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(!menu.classList.contains('open'))e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+let wl=null;async function wake(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){}}
+let lastTs=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();lastTs=0}});wake();
+
+/* ---------- boot ---------- */
+addEventListener('resize',layout);
+layout();
+loadLevel(q.has('level')?clamp((+q.get('level')||1)-1,0,LEVELS.length-1):levelIndex());
+if(q.has('sol')){strokes=lv.sol.map(s=>s.map(p=>p.slice()));recount();updateButtons()}
+if(q.has('hint'))hintT=1.5;
+if(q.has('menu'))openMenu();
+if(q.has('nogear'))gear.style.display='none';else showGear();
+const STILL=q.has('still');
+function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(!STILL&&!menu.classList.contains('open'))update(dt);render()}
+requestAnimationFrame(frame);
+// for testing: BD.sim(levelIndex, diffIndex, strokes) runs a drop without drawing; BD.step(s) moves time on.
+window.BD={toScreen:(x,y)=>[wx(x),wy(y)],get levelIndex(){return levelIndex()},LEVELS,buildLevel,simulate,strokeLen,step(s){for(let i=0;i<s*60;i++)update(1/60);render()},drop,
+  sim(i,di,st){return simulate(buildLevel(LEVELS[i],di),st)},
+  setStrokes(st){strokes=st;recount();updateButtons()},get state(){return state},get ball(){return ball},get lv(){return lv}};
+</script></body></html>
