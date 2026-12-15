@@ -14,7 +14,7 @@
   - Music symbols (treble clef, sharp, flat) are outlines from the Bravura font,
     SIL Open Font License 1.1, (c) Steinberg Media Technologies GmbH.
   Test helpers: ?menu  ?mode=piano|simple  ?scale=major|penta|minor  ?root=C|D|E|F|G|A|Bb
-  ?inst=piano|bells|flute|guitar|accordion|soft  ?lengths=med|slow|off  ?noplay
+  ?inst=piano|bells|flute|guitar|accordion|soft  ?lengths=hold|0.5|1|2|4  ?beat=med|slow  ?gaps=ignore|rests|snap  ?noplay
   ?demo (puts a short tune of mixed note lengths on the staff, silently)
   and window.MM.press(midi) / MM.release(midi) / MM.play() / MM.stop() / MM.notes.
 -->
@@ -54,6 +54,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 .grid button span{display:block;font-size:24px;margin-bottom:2px}
 .grid button.sel{border-color:#2a7de1;background:#e4f0ff}
 .grid.notes button{font-size:22px;padding:10px 2px}
+.grid.lens{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.lens button{padding:8px 4px;line-height:1.2}
 #hub{margin-top:10px;width:100%;font-size:17px;padding:12px;border:3px solid #dde;border-radius:18px;background:#f4f6fa;color:#223;font-weight:600}
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
@@ -71,16 +72,19 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 <h2>Scale</h2><div class="grid" id="scaleGrid"></div>
 <h2>Starting note</h2><div class="grid notes" id="rootGrid"></div>
 <h2>Letters on the keys</h2><div class="grid" id="labGrid"></div>
-<h2>Note lengths</h2><div class="grid" id="lenGrid"></div>
+<h2>Note lengths</h2><div class="grid lens" id="lenGrid"></div>
+<h2>Beat</h2><div class="grid" id="beatGrid"></div>
+<h2>Pauses between notes</h2><div class="grid lens" id="gapGrid"></div>
 <h2>Play-back button</h2><div class="grid" id="pbGrid"></div>
 <button id="go">Back to playing</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">Piano keys are a real keyboard, two octaves from middle C on an iPad (one octave on a phone). Keys of the chosen scale get a small colored dot. Color keys hold only the notes of the chosen scale, so any key sounds good with any other; Pentatonic is the gentlest. Each note shows its letter and its place on the treble staff, and each letter keeps the same color everywhere. Sliding a finger along the keys plays each one. The longer a key is held, the longer the sound and the longer the note on the staff: a quick tap is an eighth note (with a flag), about one beat a quarter note, two beats a half note (hollow), four beats a whole note (no stem). Medium beat is 120 beats a minute, Slow beat 80; Off shows every note as a quarter note. After two or more notes, a grey play button appears on the staff: it plays the notes on the staff back in their written lengths (pauses between notes are not written, so they are left out), lighting up each note as it sounds. The instruments above the keys can be changed by the child. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
+<div class="tip">Piano keys are a real keyboard, two octaves from middle C on an iPad (one octave on a phone). Keys of the chosen scale get a small colored dot. Color keys hold only the notes of the chosen scale, so any key sounds good with any other; Pentatonic is the gentlest. Each note shows its letter and its place on the treble staff, and each letter keeps the same color everywhere. Sliding a finger along the keys plays each one. The longer a key is held, the longer the sound. With Note lengths by how long it's held, the note on the staff grows too: a quick tap is an eighth note (with a flag), about one beat a quarter note, two beats a half note (hollow), four beats a whole note (no stem); or pick one length for every note. The beat is 120 a minute (Medium) or 80 (Slow). Pauses between notes can be left out, written as rests, or snapped away (each note lasts until the next one starts, so tapping along to a steady beat writes a tidy rhythm). A pause of more than a few seconds starts afresh. After two or more notes, a grey play button appears on the staff: it plays the staff back in its written lengths, rests included, lighting up each note as it sounds. The instruments above the keys can be changed by the child. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
 </div></div>
 <script>
 "use strict";
 // Bravura outlines (SIL OFL 1.1): treble clef U+E050, sharp U+E262, flat U+E260,
-// note heads black/half/whole U+E0A4/E0A3/E0A2, eighth flags up/down U+E240/E241
+// note heads black/half/whole U+E0A4/E0A3/E0A2, eighth flags up/down U+E240/E241,
+// rests whole/half/quarter/eighth U+E4E3-E4E6
 const GLYPH={GCLEF:"M376 415C374 427 376 428 382 434C490 535 572 662 572 815C572 902 548 988 507 1048C492 1070 466 1098 455 1098C441 1098 410 1072 390 1050C316 968 292 843 292 739C292 681 299 616 306 575C308 563 309 561 297 551C153 432 0 289 0 87C0 -87 119 -252 364 -252C387 -252 413 -250 433 -246C444 -244 446 -243 448 -255C460 -322 475 -409 475 -456C475 -604 375 -622 316 -622C262 -622 236 -606 236 -593C236 -586 245 -583 268 -576C299 -567 335 -540 335 -482C335 -427 300 -380 239 -380C172 -380 132 -433 132 -495C132 -560 171 -658 322 -658C389 -658 519 -628 519 -458C519 -401 501 -306 490 -244C488 -232 489 -233 503 -227C604 -187 671 -102 671 11C671 139 577 252 430 252C404 252 404 252 401 270ZM470 943C503 943 530 916 530 861C530 750 435 660 356 591C349 585 345 586 343 599C339 625 337 659 337 691C337 847 409 943 470 943ZM361 262C364 243 364 244 346 238C258 208 201 129 201 44C201 -46 248 -110 316 -133C324 -136 336 -139 343 -139C351 -139 355 -134 355 -128C355 -121 347 -118 340 -115C298 -97 268 -54 268 -8C268 49 307 92 368 109C384 113 386 112 388 101L438 -197C440 -208 439 -208 424 -211C408 -214 388 -216 368 -216C193 -216 80 -119 80 20C80 79 90 158 173 252C233 319 279 356 326 394C336 402 338 401 340 390ZM430 103C428 115 429 118 441 117C522 110 589 42 589 -46C589 -109 551 -160 495 -188C483 -194 481 -194 479 -182Z",
 SHARP:"M237 118C244 121 249 129 249 135V206C249 211 246 214 242 214C240 214 239 214 237 213C237 213 217 205 212 204C205 204 198 209 198 217V339C198 345 192 350 184 350C174 350 168 345 168 339V209C167 199 164 186 155 180C143 173 109 159 92 155C83 155 80 167 80 175V295C80 301 73 306 66 306C56 306 50 301 50 295V160C50 146 44 136 38 133C32 130 12 122 12 122C5 120 0 112 0 106V35C0 29 3 26 9 26L11 27C12 27 27 33 35 37L36 38C44 38 50 28 50 20V-79C50 -90 45 -99 39 -102C33 -104 12 -113 12 -113C5 -115 0 -123 0 -129V-200C0 -206 3 -209 9 -209L11 -208C12 -208 26 -202 35 -199C36 -198 37 -198 38 -198C45 -198 50 -209 50 -214V-337C50 -343 56 -348 63 -348C73 -348 80 -343 80 -337V-198C80 -185 85 -178 90 -176L151 -151C151 -151 152 -151 152 -151L154 -150C163 -150 168 -162 168 -168V-293C168 -299 174 -304 181 -304C192 -304 198 -299 198 -293V-151C198 -143 202 -131 209 -128C216 -125 237 -117 237 -117C244 -114 249 -106 249 -100V-29C249 -24 246 -21 242 -21C240 -21 239 -21 237 -22L211 -32C205 -32 198 -26 198 -14V79C198 86 203 105 211 108ZM168 -45C162 -65 115 -85 92 -85C86 -85 81 -83 80 -80C78 -76 77 -54 77 -30C77 1 78 36 80 44C82 61 128 82 153 82C160 82 166 80 168 76C170 71 172 46 172 19C172 -8 170 -36 168 -45Z",
 FLAT:"M12 -170C15 -174 18 -175 21 -175C24 -175 27 -173 27 -173C57 -156 81 -129 106 -112C195 -50 226 11 226 57C226 114 182 150 136 153C119 153 95 145 81 136C75 131 64 122 59 122C57 122 56 122 54 123C47 126 43 133 43 140C44 162 50 402 50 422C50 433 41 439 31 439C17 439 1 429 0 411C0 411 4 -160 12 -170ZM47 -81C47 -81 44 -21 44 19C44 35 45 47 46 51C53 71 93 100 116 100C145 100 157 67 157 42C157 -12 111 -66 68 -93C64 -95 61 -96 58 -96C49 -96 47 -86 47 -81Z",
@@ -88,28 +92,40 @@ HEAD_BLACK:"M97 -125C186 -125 295 -43 295 42C295 93 255 125 198 125C88 125 0 44 
 HEAD_HALF:"M97 -125C262 -125 295 9 295 42C295 93 254 125 196 125C47 125 0 10 0 -42C0 -95 42 -125 97 -125ZM75 -87C54 -87 42 -76 35 -64C32 -58 29 -51 29 -44C29 5 174 84 221 84C240 84 251 75 258 63C261 57 264 51 264 44C264 1 123 -87 75 -87Z",
 HEAD_WHOLE:"M216 125C83 125 0 70 0 2C0 -65 57 -125 206 -125C370 -125 422 -68 422 2C422 73 309 125 216 125ZM111 63C122 98 159 103 190 103C259 103 314 29 314 -31C314 -62 301 -90 268 -98C258 -101 247 -102 237 -102C201 -102 164 -78 143 -50C123 -27 108 7 108 39C108 47 109 55 111 63Z",
 FLAG_UP:"M238 -790C238 -790 264 -695 264 -617C264 -492 212 -374 149 -274C98 -195 56 -109 40 -13C37 3 29 9 19 9C8 9 0 6 0 -6V-245C66 -257 161 -393 197 -478C212 -512 221 -569 221 -628C221 -673 214 -720 197 -765C195 -771 194 -776 194 -780C194 -796 204 -805 210 -809C216 -813 233 -807 238 -790Z",
-FLAG_DOWN:"M240 760C254 718 261 668 261 623C261 564 236 480 221 446C184 362 134 281 0 236V1C0 -9 8 -14 16 -14C25 -14 38 -8 40 8C57 103 131 190 182 269C245 368 306 487 306 612C306 690 286 761 278 793C275 804 269 808 262 808C247 808 230 789 240 760Z"};
+FLAG_DOWN:"M240 760C254 718 261 668 261 623C261 564 236 480 221 446C184 362 134 281 0 236V1C0 -9 8 -14 16 -14C25 -14 38 -8 40 8C57 103 131 190 182 269C245 368 306 487 306 612C306 690 286 761 278 793C275 804 269 808 262 808C247 808 230 789 240 760Z",
+REST_WHOLE:"M282 -109V-17C282 -2 270 9 256 9H26C11 9 0 -2 0 -17V-109C0 -123 11 -135 26 -135H256C270 -135 282 -123 282 -109Z",
+REST_HALF:"M282 24V116C282 131 270 142 256 142H26C11 142 0 131 0 116V24C0 10 11 -2 26 -2H256C270 -2 282 10 282 24Z",
+REST_QUARTER:"M78 -38C94 -58 108 -77 121 -98C123 -102 127 -110 127 -112C127 -113 127 -115 126 -116C124 -120 120 -121 115 -121C111 -121 103 -119 99 -118C98 -118 96 -118 95 -118L87 -115C35 -115 1 -162 1 -211C1 -261 44 -310 117 -366C125 -372 135 -375 143 -375C150 -375 157 -373 158 -369C159 -366 160 -364 160 -362C160 -353 152 -345 144 -338C131 -338 120 -311 118 -302C115 -294 114 -285 114 -276C114 -235 135 -203 177 -203C206 -203 239 -214 256 -220L257 -221C261 -222 263 -222 265 -222C268 -222 270 -221 270 -218C270 -206 244 -173 233 -161C195 -115 164 -78 164 -22C164 -21 164 -20 164 -19L165 -12C165 -11 165 -10 165 -9C169 49 205 97 231 138C234 143 235 148 235 153C235 163 231 172 231 172C231 172 83 348 66 365C61 370 54 373 48 373C38 373 28 366 28 352C28 347 29 342 32 336C36 325 93 274 93 202C93 165 78 122 33 75C23 65 19 54 19 46C19 32 29 22 29 22Z",
+REST_8TH:"M134 107C134 144 104 174 67 174C30 174 0 144 0 107C0 86 12 68 27 56C43 45 62 39 81 39C95 39 109 42 120 46C134 50 143 54 156 61C158 62 160 62 161 62C165 62 166 58 166 53C166 50 166 46 165 42C162 27 90 -172 72 -238C72 -250 95 -251 101 -251C112 -251 126 -249 136 -241C139 -239 237 112 237 112C241 130 246 146 247 151C247 161 237 166 235 167C233 167 230 167 224 163C217 157 167 97 134 97Z"};
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);
 
 /* ---------- settings ---------- */
-const DEF={mode:'simple',scale:'penta',root:'C',labels:true,inst:'piano',lengths:'med',playBtn:true};
+const DEF={mode:'simple',scale:'penta',root:'C',labels:true,inst:'piano',lengths:'hold',beat:'med',gaps:'ignore',playBtn:true};
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('minimixer')||'{}'))}catch(e){}
 function saveCfg(){try{localStorage.setItem('minimixer',JSON.stringify(cfg))}catch(e){}}
-for(const k of ['mode','scale','root','inst','lengths'])if(q.has(k))cfg[k]=q.get(k);
+// (earlier test builds stored lengths as med/slow/off)
+if(cfg.lengths==='off')cfg.lengths='1';else if(cfg.lengths==='med'||cfg.lengths==='slow'){cfg.beat=cfg.lengths;cfg.lengths='hold'}
+for(const k of ['mode','scale','root','inst','lengths','beat','gaps'])if(q.has(k))cfg[k]=q.get(k);
 if(q.has('noplay'))cfg.playBtn=false;
 
 /* ---------- note lengths ---------- */
-// How long a key is held picks the note: about half a beat or less = eighth, one beat = quarter,
-// two = half, four = whole (the cut-offs sit halfway between, on a log scale).
+// Note lengths (grown-up menu): 'hold' = how long a key is held picks the note: about half a beat or
+// less = eighth, one beat = quarter, two = half, four = whole (cut-offs halfway between, on a log scale).
+// Or every note gets one fixed length: '0.5' eighth, '1' quarter, '2' half, '4' whole.
 // The beat is a quarter note: 0.5 s (Medium, 120 per minute) or 0.75 s (Slow, 80 per minute).
+// Gaps between notes (grown-up menu): 'ignore' (not written), 'rests' (a pause of half a beat or more
+// is written as a rest and kept in play back), or 'snap' (each note lasts until the next one starts,
+// so quick taps in a steady beat read as a tidy rhythm; only with lengths by hold).
 const BEATS={slow:.75,med:.5};
-function beatSec(){return BEATS[cfg.lengths]||.5}
+function beatSec(){return BEATS[cfg.beat]||.5}
+const quant=b=>b<.707?.5:b<1.414?1:b<2.83?2:4;
 function beatsFor(sec){
-  if(!BEATS[cfg.lengths])return 1;// lengths off: every note is a quarter note
-  const b=sec/beatSec();return b<.707?.5:b<1.414?1:b<2.83?2:4;
+  if(cfg.lengths!=='hold')return +cfg.lengths||1;
+  return quant(sec/beatSec());
 }
+const LONG_PAUSE=6;// beats: a pause this long starts afresh (no rest, no snapping across it)
 
 /* ---------- music theory ---------- */
 const LETTERS='CDEFGAB',NAT=[0,2,4,5,7,9,11];
@@ -291,10 +307,19 @@ const cv=$('staff'),cx=cv.getContext('2d');let CW=0,CH=0,DPR=1;
 const P_CLEF=new Path2D(GLYPH.GCLEF),P_SHARP=new Path2D(GLYPH.SHARP),P_FLAT=new Path2D(GLYPH.FLAT);
 const P_HEAD={.5:new Path2D(GLYPH.HEAD_BLACK),1:new Path2D(GLYPH.HEAD_BLACK),2:new Path2D(GLYPH.HEAD_HALF),4:new Path2D(GLYPH.HEAD_WHOLE)};
 const P_FLAG_UP=new Path2D(GLYPH.FLAG_UP),P_FLAG_DOWN=new Path2D(GLYPH.FLAG_DOWN);
-let NOTES=[];// {sp, x, born, gone, held, beats}
-// A new note starts as an eighth and grows (quarter, half, whole) while its key is held.
-function showNote(m,beats){const n={sp:spell(m),x:null,born:performance.now()/1000,gone:0,held:false,beats:beats||beatsFor(0)};NOTES.push(n);dirty=true;updatePlayBtn();return n}
-function endNote(n){if(!n||!n.held)return;n.held=false;n.beats=beatsFor(performance.now()/1000-n.born);dirty=true;updatePlayBtn()}
+const P_REST={4:new Path2D(GLYPH.REST_WHOLE),2:new Path2D(GLYPH.REST_HALF),1:new Path2D(GLYPH.REST_QUARTER),.5:new Path2D(GLYPH.REST_8TH)};
+let NOTES=[];// {sp, x, born, gone, held, beats, ended} or a rest {rest:true, beats}
+let lastEnd=0;// when the last key was let go (for rests)
+// With lengths by hold, a new note starts as an eighth and grows (quarter, half, whole) while its key is held.
+function showNote(m,beats){
+  const now=performance.now()/1000,held=NOTES.some(n=>n.held);
+  if(beats===undefined&&!held){
+    const prev=[...NOTES].reverse().find(n=>!n.gone&&!n.rest);
+    if(cfg.gaps==='rests'&&lastEnd&&prev){const b=(now-lastEnd)/beatSec();if(b>=.35&&b<LONG_PAUSE)NOTES.push({rest:true,beats:quant(b),x:null,born:now,gone:0})}
+    if(cfg.gaps==='snap'&&cfg.lengths==='hold'&&prev&&prev.ended){const b=(now-prev.born)/beatSec();if(b<LONG_PAUSE)prev.beats=quant(b)}
+  }
+  const n={sp:spell(m),x:null,born:now,gone:0,held:false,beats:beats||beatsFor(0)};NOTES.push(n);dirty=true;updatePlayBtn();return n}
+function endNote(n){if(!n||!n.held)return;const now=performance.now()/1000;n.held=false;n.ended=true;n.beats=beatsFor(now-n.born);lastEnd=now;dirty=true;updatePlayBtn()}
 let dirty=true;
 function sizeStaff(){DPR=Math.min(2.5,window.devicePixelRatio||1);const r=cv.getBoundingClientRect();CW=r.width;CH=r.height;cv.width=Math.round(CW*DPR);cv.height=Math.round(CH*DPR);dirty=true}
 function drawStaff(now){
@@ -325,7 +350,7 @@ function drawStaff(now){
     if(n.gone){a*=Math.max(0,1-(now-n.gone)/.5);anim=true}
     if(n.x<x0-s*.5){a*=Math.max(0,1-(x0-s*.5-n.x)/gap)}
     if(a<=0)continue;
-    drawNote(n,n.x,yOf,s,a,n===newest);
+    if(n.rest)drawRest(n,n.x,yOf,s,a,n===newest);else drawNote(n,n.x,yOf,s,a,n===newest);
   }
   return anim;
 }
@@ -333,6 +358,13 @@ function drawStaff(now){
 // stems 0.12 thick and 3.5 long, attached 0.168 above/below the head's middle.
 const K=1.12;// heads, stems and flags drawn a little larger than print, for small eyes
 function glyph(path,x,y,s,rule){cx.save();cx.translate(x,y);cx.scale(s*K/250,-s*K/250);cx.fill(path,rule);cx.restore()}
+// Rests: whole hangs from the fourth line, half sits on the middle line, quarter and eighth centre on it.
+function drawRest(n,x,yOf,s,a,big){
+  const b=n.beats,w=1.1*s*K;
+  cx.globalAlpha=a;cx.fillStyle=mix('#fbf8f2','#6f685f',big?1:.55);
+  glyph(P_REST[b]||P_REST[1],x-w/2,yOf(b===4?6:4),s);
+  cx.globalAlpha=1;
+}
 function drawNote(n,x,yOf,s,a,big){
   // Older notes are paler: mixed with the paper color (not see-through, so a flag over its stem stays even).
   const pale=big?1:.55,sp=n.sp,b=n.beats,col=mix('#fbf8f2',DEEP[sp.letter],pale),p=sp.pos,y=yOf(p),u=s*K;
@@ -366,9 +398,9 @@ function drawNote(n,x,yOf,s,a,big){
 let PB=null;
 const playBtn=$('play');
 function playIcon(stop){return '<svg viewBox="0 0 36 36" fill="currentColor" aria-hidden="true">'+(stop?'<rect x="9" y="9" width="18" height="18" rx="3"/>':'<path d="M11 6.5v23a1.5 1.5 0 0 0 2.3 1.3l18-11.5a1.5 1.5 0 0 0 0-2.6l-18-11.5A1.5 1.5 0 0 0 11 6.5z"/>')+'</svg>'}
-function phrase(){return NOTES.filter(n=>!n.gone&&!n.held)}
+function phrase(){const l=NOTES.filter(n=>!n.gone&&!n.held);while(l.length&&l[0].rest)l.shift();return l}
 function updatePlayBtn(){
-  const show=cfg.playBtn&&(PB||phrase().length>=2&&!NOTES.some(n=>n.held));
+  const show=cfg.playBtn&&(PB||phrase().filter(n=>!n.rest).length>=2&&!NOTES.some(n=>n.held));
   playBtn.classList.toggle('on',!!show);playBtn.innerHTML=playIcon(!!PB);
   playBtn.setAttribute('aria-label',PB?'Stop':'Play back');
 }
@@ -377,7 +409,8 @@ function startPlayback(){
   stopPlayback();
   const bus=AC.createGain();bus.connect(OUT);
   const beat=beatSec(),t0=AC.currentTime+.15;let t=t0;
-  const items=list.map(n=>{const d=n.beats*beat,it={n,start:t,end:t+d,key:KEYS.find(k=>k.m===n.sp.midi)};
+  const items=list.map(n=>{const d=n.beats*beat,it={n,start:t,end:t+d,key:n.rest?null:KEYS.find(k=>k.m===n.sp.midi)};
+    if(n.rest){t+=d;return it}
     const v=startNote(n.sp.midi,t,bus);if(v)try{v.v.release(t+Math.max(d*.92,d-.06))}catch(e){}
     t+=d;return it});
   PB={bus,items,end:t,cur:null,lit:null};dirty=true;updatePlayBtn();
@@ -417,7 +450,9 @@ function buildMenu(){
   grid('scaleGrid',[['penta','Pentatonic','\u{1F33F}'],['major','Major','☀️'],['minor','Minor','\u{1F319}']],cfg.scale,v=>cfg.scale=v);
   grid('rootGrid',ROOTS.map(r=>[r[0],r[0]]),cfg.root.replace('b','♭'),v=>cfg.root=v);
   grid('labGrid',[[true,'On','\u{1F524}'],[false,'Off','⬜']],cfg.labels,v=>cfg.labels=v);
-  grid('lenGrid',[['med','Medium beat','\u{1F6B6}'],['slow','Slow beat','\u{1F422}'],['off','Off','⬜']],cfg.lengths,v=>cfg.lengths=v);
+  grid('lenGrid',[['hold','By how long it\'s held','\u{270B}'],['0.5','Always eighth','\u{266A}'],['1','Always quarter','\u{2669}'],['2','Always half','\u{1D15E}'],['4','Always whole','\u{1D15D}']],cfg.lengths,v=>cfg.lengths=v);
+  grid('beatGrid',[['med','Medium','\u{1F6B6}'],['slow','Slow','\u{1F422}']],cfg.beat,v=>cfg.beat=v);
+  grid('gapGrid',[['ignore','Not written','⬜'],['rests','Rests','\u{1D13D}'],['snap','Snap to next note','\u{1F9F2}']],cfg.gaps,v=>cfg.gaps=v);
   grid('pbGrid',[[true,'On','▶️'],[false,'Off','⬜']],cfg.playBtn,v=>{cfg.playBtn=v;stopPlayback()});
 }
 function openMenu(){stopPlayback();buildMenu();menu.classList.add('open')}
@@ -441,6 +476,6 @@ if(q.has("menu"))openMenu();
 if(q.has('nogear'))gear.style.display='none';else showGear();
 function frame(){requestAnimationFrame(frame);stepPlayback();if(dirty){dirty=drawStaff(performance.now()/1000)}else drawStaff.last=0}
 requestAnimationFrame(frame);
-window.MM={play:startPlayback,stop:stopPlayback,get notes(){return NOTES.map(n=>n.sp.text+':'+n.beats)},press(m){const k=KEYS.find(k=>k.m===m);if(k)press(k,'t'+m)},release(m){lift('t'+m)},spell,get keys(){return KEYS.map(k=>k.sp.text)},INST,buildBus,pluck};
-if(q.has('demo')){const lens=[1,.5,.5,2,1,4,1,.5];SCALE.slice(0,8).forEach((n,i)=>setTimeout(()=>showNote(n.midi,cfg.lengths==='off'?1:lens[i]),i*30))}
+window.MM={play:startPlayback,stop:stopPlayback,get notes(){return NOTES.filter(n=>!n.gone).map(n=>(n.rest?'rest':n.sp.text)+':'+n.beats)},press(m){const k=KEYS.find(k=>k.m===m);if(k)press(k,'t'+m)},release(m){lift('t'+m)},spell,get keys(){return KEYS.map(k=>k.sp.text)},INST,buildBus,pluck};
+if(q.has('demo')){const lens=[1,.5,.5,2,1,4,1,.5];SCALE.slice(0,8).forEach((n,i)=>setTimeout(()=>showNote(n.midi,cfg.lengths==='hold'?lens[i]:+cfg.lengths),i*30))}
 </script></body></html>
