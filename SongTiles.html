@@ -16,7 +16,7 @@
     the grown-up menu. Every sound is made on the device with Web Audio (the
     instruments are Mini Mixer's), so it works offline.
   Test helpers: ?menu ?nogear ?song=twinkle|mary|...|jingle|wewish|joy|silent ?speed=wait|slow|med|quick
-  ?keys=song|any ?inst=piano|bells|flute|guitar|accordion|soft ?at=BEATS (freeze the song at a beat)
+  ?view=color|piano ?keys=song|any ?inst=piano|bells|flute|guitar|accordion|soft ?at=BEATS (freeze the song at a beat)
   and window.ST.press(midi) / release(midi) / start() / listen() / stop() / step(seconds) / song.
 -->
 <style>
@@ -36,6 +36,12 @@ html,body{margin:0;height:100%;background:#f1ebe0;overflow:hidden;touch-action:n
 .key{position:absolute;top:0;bottom:0;box-sizing:border-box;border-radius:20px;display:flex;align-items:flex-end;justify-content:center;-webkit-tap-highlight-color:transparent;transition:background .25s,transform .12s,box-shadow .5s}
 .key .lab{font-weight:700;pointer-events:none;padding-bottom:14px;opacity:.85}
 .key.down{transform:translateY(3px) scale(.985)}
+.key.white{background:#fffdf8;border:1px solid #d8cfc1;border-radius:0 0 12px 12px;z-index:1}
+.key.black{background:#45434a;border-radius:0 0 8px 8px;bottom:auto;z-index:2;flex-direction:column;align-items:center}
+.key.white,.key.black{flex-direction:column;align-items:center;justify-content:flex-end}
+.key .dot{width:12px;height:12px;border-radius:50%;margin-bottom:8px;pointer-events:none}
+.key.white .lab{padding-bottom:10px}.key.black .lab{padding-bottom:8px;color:#e8e4dc!important}
+.key.white.down{transform:translateY(2px)}.key.black.down{transform:translateY(1px)}
 .key.glow{animation:glow 1.8s ease-in-out infinite}
 @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,0),0 0 0 0 var(--g)}50%{box-shadow:0 0 0 4px rgba(255,255,255,.9),0 0 18px 6px var(--g)}}
 #gear{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
@@ -73,11 +79,12 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 <h2>Christmas</h2><div class="grid songs" id="xmasGrid"></div>
 <div id="src"></div>
 <h2>Speed</h2><div class="grid" id="speedGrid"></div>
-<h2>Keys</h2><div class="grid two" id="keysGrid"></div>
+<h2>Keys</h2><div class="grid two" id="viewGrid"></div>
+<h2>Helper</h2><div class="grid two" id="keysGrid"></div>
 <h2>Letters on keys and tiles</h2><div class="grid" id="labGrid"></div>
 <button id="go">Back to playing</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">Tiles fall toward the keys, and each one reaches the line just as its note is due: play that key as the tile meets the line. A long tile is a long note. The keys hold only the notes the song uses, so every press sounds right. Nothing is scored and nothing fails. At Wait for me each tile stops at the line, and its key glows softly, until that key is played; it is the easiest way to learn a new song. Slow, Medium and Quick keep moving (60, 80 and 120 beats a minute), and a missed tile just fades away. The grey headphones play the song by itself first, so it can be heard before trying; the grey play button (or any key) starts it. With Keys set to Any key plays the song, every key plays the next note, so even the youngest player makes the tune. Every song is public domain; where each comes from is shown under the song list. The instruments above the keys can be changed by the child. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
+<div class="tip">Tiles fall toward the keys, and each one reaches the line just as its note is due: play that key as the tile meets the line. A long tile is a long note. The keys hold only the notes the song uses, so every press sounds right. Nothing is scored and nothing fails. At Wait for me each tile stops at the line, and its key glows softly, until that key is played; it is the easiest way to learn a new song. Slow, Medium and Quick keep moving (60, 80 and 120 beats a minute), and a missed tile just fades away. The grey headphones play the song by itself first, so it can be heard before trying; the grey play button (or any key) starts it. With Helper set to Any key plays the song, every key plays the next note, so even the youngest player makes the tune. Keys: Color keys hold only the song's notes (simplest). Piano keys show a real keyboard with black keys, and the keys the song uses get a small colored dot, for learning where the notes really are. Every song is public domain; where each comes from is shown under the song list. The instruments above the keys can be changed by the child. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
 </div></div>
 <script>
 "use strict";
@@ -85,17 +92,22 @@ const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);
 
 /* ---------- settings ---------- */
-const DEF={song:'twinkle',speed:'wait',keys:'song',labels:true,inst:'piano'};
+const DEF={song:'twinkle',speed:'wait',view:'color',keys:'song',labels:true,inst:'piano'};
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('songtiles')||'{}'))}catch(e){}
 function saveCfg(){try{localStorage.setItem('songtiles',JSON.stringify(cfg))}catch(e){}}
-for(const k of ['song','speed','keys','inst'])if(q.has(k))cfg[k]=q.get(k);
+for(const k of ['song','speed','view','keys','inst'])if(q.has(k))cfg[k]=q.get(k);
 
 /* ---------- colors (the same letter colors as Mini Mixer) ---------- */
 const LETTERS='CDEFGAB',NAT=[0,2,4,5,7,9,11];
 const SOFT={C:'#efb2a8',D:'#f2c8a0',E:'#eedc9a',F:'#c4dca6',G:'#a9d6cf',A:'#b5c6ea',B:'#d2bfe4'};
 const DEEP={C:'#c9604f',D:'#cf8541',E:'#b79a2a',F:'#6f9a43',G:'#3f8f84',A:'#5374b8',B:'#8a63ad'};
-const letterOf=m=>LETTERS[NAT.indexOf(((m%12)+12)%12)]||'C';
+// Natural notes keep their letter's color. A sharp sits between two letters, so it gets a blend of both.
+function noteInfo(m){const pc=((m%12)+12)%12,i=NAT.indexOf(pc);
+  if(i>=0){const L=LETTERS[i];return{name:L,black:false,soft:SOFT[L],deep:DEEP[L]}}
+  const a=LETTERS[NAT.indexOf(pc-1)],b=LETTERS[(NAT.indexOf(pc-1)+1)%7];
+  return{name:a+'\u266F',black:true,soft:mix(SOFT[a],SOFT[b],.5),deep:mix(DEEP[a],DEEP[b],.5)}}
+function mix(a,b,t){const p=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
 
 /* ---------- sound ---------- */
 let AC=null,OUT=null;
@@ -173,7 +185,7 @@ function stopNote(n){if(!n||!AC)return;const r=Math.max(AC.currentTime,n.t+(n.in
 if(!INST[cfg.inst])cfg.inst='piano';
 
 /* ---------- songs ---------- */
-/* Every song is public domain, all in C with no sharps or flats.
+/* Every song is public domain. Most are in C; a few need a sharp (written F#4).
    Notes are name+octave:beats, played in order (a quarter note is one beat). */
 const SONGS={
   twinkle:{name:'Twinkle, Twinkle, Little Star',src:'Tune: the French song "Ah! vous dirai-je, maman", printed 1761. Words: Jane Taylor, 1806.',
@@ -202,18 +214,24 @@ const SONGS={
     n:'G4:1 C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1 G4:1 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:1 A4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:3'},
   joy:{name:'Joy to the World',src:'Words: Isaac Watts, 1719. Tune as arranged by Lowell Mason, 1839.',
     n:'C5:1 B4:.75 A4:.25 G4:1.5 F4:.5 E4:1 D4:1 C4:1.5 G4:.5 A4:1.5 A4:.5 B4:1.5 B4:.5 C5:2.5 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 E4:.5 E4:.5 E4:.5 E4:.5 E4:.75 F4:.25 G4:1.5 F4:.25 E4:.25 D4:.5 D4:.5 D4:.5 D4:.75 E4:.25 F4:1.5 E4:.25 D4:.25 C4:.5 C5:1 A4:.5 G4:.75 F4:.25 E4:.5 F4:.5 E4:1 D4:1 C4:2'},
+  deck:{name:'Deck the Halls',src:'Tune: the Welsh carol "Nos Galan", 1500s. English words: Thomas Oliphant, 1862.',
+    n:'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2 G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2 D4:1.5 E4:.5 F4:1 D4:1 E4:1.5 F4:.5 G4:1 D4:1 E4:.5 F#4:.5 G4:1 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:2 G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 A4:.5 A4:.5 A4:.5 A4:.5 G4:1.5 F4:.5 E4:1 D4:1 C4:2'},
+  child:{name:'What Child Is This',src:'Tune: "Greensleeves", English, registered in London in 1580. Words: William Chatterton Dix, 1865.',
+    n:'D4:1 F4:2 G4:1 A4:1.5 B4:.5 A4:1 G4:2 E4:1 C4:1.5 D4:.5 E4:1 F4:2 D4:1 D4:1.5 C#4:.5 D4:1 E4:2 C#4:1 A3:2 D4:1 F4:2 G4:1 A4:1.5 B4:.5 A4:1 G4:2 E4:1 C4:1.5 D4:.5 E4:1 F4:1.5 E4:.5 D4:1 C#4:1.5 B3:.5 C#4:1 D4:3 C5:3 C5:1.5 B4:.5 A4:1 G4:2 E4:1 C4:1.5 D4:.5 E4:1 F4:2 D4:1 D4:1.5 C#4:.5 D4:1 E4:2 C#4:1 A3:3 C5:3 C5:1.5 B4:.5 A4:1 G4:2 E4:1 C4:1.5 D4:.5 E4:1 F4:1.5 E4:.5 D4:1 C#4:1.5 B3:.5 C#4:1 D4:3'},
+  comeall:{name:'O Come, All Ye Faithful',src:'Tune "Adeste Fideles", usually credited to John Francis Wade, about 1751. English words: Frederick Oakeley, 1841.',
+    n:'C4:1 C4:2 G3:1 C4:1 D4:2 G3:2 E4:1 D4:1 E4:1 F4:1 E4:2 D4:1 C4:1 C4:2 B3:1 A3:1 B3:1 C4:1 D4:1 E4:1 B3:2 A3:1.5 G3:.5 G3:3 G4:2 F4:1 E4:1 F4:2 E4:2 D4:1 E4:1 C4:1 D4:1 B3:1.5 A3:.5 G3:1 C4:1 C4:1 B3:1 C4:1 D4:1 C4:2 G3:1 E4:1 E4:1 D4:1 E4:1 F4:1 E4:2 D4:1 E4:1 F4:1 E4:1 D4:1 C4:1 B3:2 C4:1 F4:1 E4:2 D4:1.5 C4:.5 C4:3'},
   silent:{name:'Silent Night',src:'Music: Franz Xaver Gruber; words: Joseph Mohr; Austria, 1818. English words: John Freeman Young, 1859.',
     n:'G4:.75 A4:.25 G4:.5 E4:1.5 G4:.75 A4:.25 G4:.5 E4:1.5 D5:1 D5:.5 B4:1.5 C5:1 C5:.5 G4:1.5 A4:1 A4:.5 C5:.75 B4:.25 A4:.5 G4:.75 A4:.25 G4:.5 E4:1.5 A4:1 A4:.5 C5:.75 B4:.25 A4:.5 G4:.75 A4:.25 G4:.5 E4:1.5 D5:1 D5:.5 F5:.75 D5:.25 B4:.5 C5:1.5 E5:1.5 C5:.75 G4:.25 E4:.5 G4:.75 F4:.25 D4:.5 C4:3'}
 };
 const SONG_ORDER=['hotcross','mary','twinkle','row','london','frere','macdonald','oldman','birthday','ode'];
-const XMAS_ORDER=['jingle','wewish','joy','silent'];
+const XMAS_ORDER=['jingle','wewish','deck','joy','silent','comeall','child'];
 // beat = seconds per beat
 const SPEEDS={wait:{name:'Wait for me',beat:.8,wait:true,icon:'\u{1F422}'},slow:{name:'Slow',beat:1,icon:'\u{1F40C}'},med:{name:'Medium',beat:.75,icon:'\u{1F6B6}'},quick:{name:'Quick',beat:.5,icon:'\u{1F407}'}};
 if(!SONGS[cfg.song])cfg.song='twinkle';if(!SPEEDS[cfg.speed])cfg.speed='wait';
 const LEAD=3;// beats of tiles falling before the first note
 function parseSong(id){
   const sg=SONGS[id]||SONGS.twinkle;let t=0;
-  const notes=sg.n.split(' ').map(tok=>{const [nm,b]=tok.split(':'),m=12*(+nm.slice(1)+1)+NAT[LETTERS.indexOf(nm[0])],n={m,start:t,beats:+b,state:0,fade:0};t+=+b;return n});
+  const notes=sg.n.split(' ').map(tok=>{const [nm,b]=tok.split(':'),acc=nm[1]==='#'?1:0,m=12*(+nm.slice(1+acc)+1)+NAT[LETTERS.indexOf(nm[0])]+acc,n={m,start:t,beats:+b,state:0,fade:0};t+=+b;return n});
   return {id,name:sg.name,notes,len:t,run:false,listen:false,pos:-LEAD,last:0};
 }
 let SONG=parseSong(cfg.song);
@@ -258,19 +276,39 @@ const kb=$('kb');let KEYS=[],glowM=null;
 function buildKeys(){
   kb.innerHTML='';KEYS=[];
   const W=kb.clientWidth,notes=[...new Set(SONG.notes.map(n=>n.m))].sort((a,b)=>a-b);
-  const gap=Math.max(6,W*.012),kw=(W-gap*(notes.length-1))/notes.length;
-  notes.forEach((m,i)=>{
-    const el=document.createElement('div'),L=letterOf(m);el.className='key';
-    el.style.left=i*(kw+gap)+'px';el.style.width=kw+'px';el.style.background=SOFT[L];el.style.setProperty('--g',DEEP[L]+'88');
-    const lab=document.createElement('div');lab.className='lab';lab.textContent=L;lab.style.color=DEEP[L];
-    lab.style.fontSize=Math.max(18,Math.min(34,kw*.36))+'px';lab.style.display=cfg.labels?'':'none';
-    el.appendChild(lab);kb.appendChild(el);KEYS.push({el,m,L,x:i*(kw+gap),w:kw});
-  });
-  glowM=null;
+  if(cfg.view==='piano'){
+    // Piano keys: a real keyboard, at least an octave wide, from the C at or below the song's lowest note
+    // (or from that note itself when it is a G, A or B, so the keys stay wide). Keys the song uses get a small dot.
+    let lo=notes[0];if(noteInfo(lo).black)lo--;if(lo%12<7)while(lo%12!==0)lo--;
+    let hi=Math.max(notes[notes.length-1],lo+12);if(noteInfo(hi).black)hi++;
+    const whites=[];for(let m=lo;m<=hi;m++)if(!noteInfo(m).black)whites.push(m);
+    const ww=W/whites.length;
+    whites.forEach((m,i)=>{addKey(m,'white',i*ww,ww,notes);
+      if(m+1<=hi&&noteInfo(m+1).black)addKey(m+1,'black',(i+1)*ww-ww*.31,ww*.62,notes)});
+  }else{
+    // Color keys: just the notes the song uses, big and side by side.
+    const gap=Math.max(6,W*.012),kw=(W-gap*(notes.length-1))/notes.length;
+    notes.forEach((m,i)=>addKey(m,'color',i*(kw+gap),kw,notes));
+  }
+  glowM=null;paintKeys();
 }
-function keyDown(k,on){k.el.classList.toggle('down',on);k.el.style.background=on?mix(SOFT[k.L],DEEP[k.L],.45):SOFT[k.L]}
+function addKey(m,cls,x,w,used){
+  const info=noteInfo(m),el=document.createElement('div');el.className='key '+(cls==='color'?'':cls);
+  el.style.left=x+'px';el.style.width=w+'px';el.style.setProperty('--g',info.deep+'88');
+  if(cls==='color')el.style.background=info.soft;
+  if(cls!=='color'&&used.includes(m)){const d=document.createElement('div');d.className='dot';d.style.background=info.deep;el.appendChild(d)}
+  const lab=document.createElement('div');lab.className='lab';lab.textContent=info.name;
+  if(cls!=='black')lab.style.color=info.deep;
+  lab.style.fontSize=(cls==='color'?Math.max(18,Math.min(34,w*.36)):cls==='white'?Math.min(24,w*.42):Math.min(14,w*.34))+'px';
+  lab.style.display=cfg.labels?'':'none';
+  el.appendChild(lab);kb.appendChild(el);KEYS.push({el,m,cls,name:info.name,soft:info.soft,deep:info.deep,x,w});
+}
+function paintKeys(){const H=kb.clientHeight;for(const k of KEYS)if(k.cls==='black')k.el.style.height=(H*.6)+'px'}
+function keyDown(k,on){k.el.classList.toggle('down',on);
+  if(k.cls==='color')k.el.style.background=on?mix(k.soft,k.deep,.45):k.soft;
+  else if(k.cls==='white')k.el.style.background=on?k.soft:'';
+  else k.el.style.background=on?k.deep:''}
 function setGlow(m){if(m===glowM)return;glowM=m;for(const k of KEYS)k.el.classList.toggle('glow',k.m===m)}
-function mix(a,b,t){const p=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16)),A=p(a),B=p(b);return'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'}
 
 // Fingers: each plays the key under it; sliding onto another key plays that one.
 const touches=new Map();
@@ -315,21 +353,21 @@ function drawTiles(now){
   cx.fillText(SONG.name,CW/2,Math.min(38,top*.55),Math.max(60,CW-260));
   // lanes line up with the keys below (the keys row and this box share the same left edge and width)
   const ox=kb.getBoundingClientRect().left-cv.getBoundingClientRect().left;
-  for(const k of KEYS){cx.fillStyle=k.m===glowM?'rgba(0,0,0,.05)':'rgba(0,0,0,.022)';rr(ox+k.x+k.w*.06,top,k.w*.88,span,10);cx.fill()}
+  for(const k of KEYS){cx.fillStyle=k.m===glowM?'rgba(0,0,0,.06)':k.cls==='black'?'rgba(0,0,0,.035)':'rgba(0,0,0,.022)';rr(ox+k.x+k.w*.06,top,k.w*.88,span,10);cx.fill()}
   cx.strokeStyle='#d6ccbc';cx.lineWidth=3;cx.lineCap='round';cx.beginPath();cx.moveTo(10,line);cx.lineTo(CW-10,line);cx.stroke();
   cx.save();cx.beginPath();cx.rect(0,top-2,CW,CH);cx.clip();
   const pos=SONG.pos,nx=SONG.run&&!SONG.listen?nextNote():null;let anim=SONG.run;
-  for(const n of SONG.notes){
-    const k=KEYS.find(k=>k.m===n.m);if(!k)continue;
+  for(const pass of [0,1])for(const n of SONG.notes){
+    const k=KEYS.find(k=>k.m===n.m);if(!k||(k.cls==='black')!==(pass===1))continue;
     const yb=line-(n.start-pos)*ppb,h=Math.max(14,n.beats*ppb-6),yt=yb-h;
     if(yb<top-2||yt>CH+20)continue;
-    let a=SONG.run?1:.55,col=SOFT[k.L],lift=0;
-    if(n.state===1){const f=(now-n.fade)/.7;if(f>=1)continue;a=1-f;col=DEEP[k.L];lift=f*12;anim=true}
+    let a=SONG.run?1:.55,col=k.soft,lift=0;
+    if(n.state===1){const f=(now-n.fade)/.7;if(f>=1)continue;a=1-f;col=k.deep;lift=f*12;anim=true}
     else if(n.state===2){const f=(now-n.fade)/.9;if(f>=1)continue;a=.5*(1-f);anim=true}
     const x=ox+k.x+k.w*.1,w=k.w*.8;
     cx.globalAlpha=a;cx.fillStyle=col;rr(x,yt-lift,w,h,Math.min(14,w*.18));cx.fill();
-    if(n===nx){cx.strokeStyle=DEEP[k.L];cx.lineWidth=3;cx.stroke()}
-    if(cfg.labels&&h>22){cx.fillStyle=n.state===1?'#fff':DEEP[k.L];cx.font='700 '+Math.min(28,w*.38,h*.6)+'px -apple-system,system-ui,sans-serif';cx.textBaseline='bottom';cx.fillText(k.L,x+w/2,yb-lift-Math.min(10,h*.15))}
+    if(n===nx){cx.strokeStyle=k.deep;cx.lineWidth=3;cx.stroke()}
+    if(cfg.labels&&h>22){cx.fillStyle=n.state===1?'#fff':k.deep;cx.font='700 '+Math.min(28,w*(k.name.length>1?.3:.38),h*.6)+'px -apple-system,system-ui,sans-serif';cx.textBaseline='bottom';cx.fillText(k.name,x+w/2,yb-lift-Math.min(10,h*.15))}
     cx.globalAlpha=1;
   }
   cx.restore();
@@ -340,7 +378,7 @@ function drawTiles(now){
 function layout(){
   const H=innerHeight;
   // keys take about a third of the screen: big enough for small hands, leaving room for the tiles to fall
-  kb.style.height=Math.round(Math.max(110,Math.min(300,H*(H<520?.3:.33))))+'px';
+  kb.style.height=Math.round(Math.max(110,Math.min(300,H*(H<520?.3:.33))))+'px';// piano keys get the same height, so lanes stay put when switching
   buildKeys();sizeTiles();updateBtns();
 }
 
@@ -352,7 +390,8 @@ function buildMenu(){
   grid('xmasGrid',XMAS_ORDER.map(id=>[id,SONGS[id].name]),cfg.song,v=>{cfg.song=v;SONG=parseSong(v)});
   $('src').textContent='Where it comes from: '+SONGS[cfg.song].src;
   grid('speedGrid',Object.keys(SPEEDS).map(id=>[id,SPEEDS[id].name,SPEEDS[id].icon]),cfg.speed,v=>{cfg.speed=v});
-  grid('keysGrid',[['song','Each key plays its note','\u{1F3B9}'],['any','Any key plays the song','✨']],cfg.keys,v=>{cfg.keys=v});
+  grid('viewGrid',[['color','Color keys (simple)','\u{1F7E6}'],['piano','Piano keys (learn the notes)','\u{1F3B9}']],cfg.view,v=>{cfg.view=v});
+  grid('keysGrid',[['song','Off: each key plays its note','\u{1F3B5}'],['any','Any key plays the song','✨']],cfg.keys,v=>{cfg.keys=v});
   grid('labGrid',[[true,'On','\u{1F524}'],[false,'Off','⬜']],cfg.labels,v=>{cfg.labels=v});
 }
 function openMenu(){stopListen();resetSong();buildMenu();menu.classList.add('open')}
@@ -380,5 +419,5 @@ function frame(){requestAnimationFrame(frame);const now=performance.now()/1000;
   stepSong(now);if(dirty||SONG.run)dirty=drawTiles(now)}
 requestAnimationFrame(frame);
 window.ST={press(m){const k=KEYS.find(k=>k.m===m);if(k)press(k,'t'+m)},release(m){lift('t'+m)},start:()=>songStart(false),listen:()=>songStart(true),stop:resetSong,
-  step(s){for(;s>1e-6;s-=.1){const t=performance.now()/1000;SONG.last=t-Math.min(.1,s);stepSong(t)}dirty=true},get song(){return SONG},get keys(){return KEYS.map(k=>k.L)},get glow(){return glowM}};
+  step(s){for(;s>1e-6;s-=.1){const t=performance.now()/1000;SONG.last=t-Math.min(.1,s);stepSong(t)}dirty=true},get song(){return SONG},get keys(){return KEYS.map(k=>k.name)},get glow(){return glowM}};
 </script></body></html>
