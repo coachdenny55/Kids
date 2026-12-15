@@ -11,7 +11,7 @@
 self.HUB_NAME = "Window Seat";
 
 // Bump this whenever any file changes, so iPads pick up the new version.
-self.CACHE_VERSION = 17;
+self.CACHE_VERSION = 20;
 
 self.SHELVES = [
   { id: "watch", name: "Watch" },
@@ -33,6 +33,7 @@ self.APPS = [
   { name: "Car Window",      file: "CarWindow.html",     shelf: "watch", emoji: "\u{1FA9F}", color: "#CFE0D8" },
   { name: "Bubbles",         file: "Bubbles.html",       shelf: "games", emoji: "\u{1FAE7}", color: "#CFE3EF" },
   { name: "Mini Mixer",      file: "MiniMixer.html",     shelf: "games", emoji: "\u{1F3B9}", color: "#E6D3B8" },
+  { name: "Song Tiles",      file: "SongTiles.html",     shelf: "games", emoji: "\u{1F3B5}", color: "#D9CFE6" },
   { name: "Train Set",       file: "TrainSet.html",      shelf: "games", emoji: "\u{1F682}", color: "#E3CFAE" },
   { name: "Tic-Tac-Toe",     file: "TicTacToe.html",     shelf: "games", emoji: "\u2B55",    color: "#EBD9C6" },
   { name: "Four in a Row",   file: "FourInARow.html",    shelf: "games", emoji: "\u{1F7E1}", color: "#C8D7E8" },
