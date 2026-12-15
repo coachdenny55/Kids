@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Four in a Row">
+<meta name="theme-color" content="#eef1ec">
+<title>Four in a Row</title>
+<style>
+html,body{margin:0;height:100%;background:#eef1ec;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:-apple-system,system-ui,sans-serif}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+#ins{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#gear{position:fixed;left:14px;top:14px;width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
+#gear.dim{opacity:.4}
+#gear svg{width:36px;height:36px;display:block}
+#ring{position:fixed;left:14px;top:14px;width:56px;height:56px;border-radius:50%;border:5px solid #fff;opacity:0;transform:scale(.6);z-index:6;pointer-events:none;box-sizing:border-box}
+#ring.on{opacity:.9;transform:scale(1.3);transition:transform 1s linear,opacity .2s}
+#menu{position:fixed;inset:0;background:rgba(15,20,30,.72);display:none;z-index:10;padding:16px;box-sizing:border-box;overflow:auto}
+#menu.open{display:flex}
+.panel{margin:auto;background:#fff;border-radius:26px;padding:22px 26px;max-width:560px;width:100%;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#667}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid button{font-size:13px;padding:8px 2px;border-radius:16px;border:3px solid #dde;background:#f4f6fa;color:#223;font-weight:600}
+.grid button span{display:block;font-size:26px;margin-bottom:2px;white-space:nowrap}
+.grid button.sel{border-color:#2a7de1;background:#e4f0ff}
+.grid button .hub-icon{width:26px;height:26px;display:block;margin:0 auto 2px;color:#8e8e93}
+#hub{margin-top:10px;width:100%;font-size:17px;padding:12px;border:3px solid #dde;border-radius:18px;background:#f4f6fa;color:#223;font-weight:600}
+#go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
+.tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
+.sec[hidden]{display:none}
+</style>
+<script src="hub.js"></script></head><body>
+<canvas id="c"></canvas><div id="ins"></div>
+<div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
+<div id="menu"><div class="panel">
+<h1>Four in a Row</h1>
+<h2>Players</h2><div class="grid two" id="playersGrid"></div>
+<div class="sec" id="levelSec"><h2>Computer</h2><div class="grid" id="levelGrid"></div></div>
+<div class="sec" id="seatSec"><h2>Where the players sit</h2><div class="grid two" id="seatGrid"></div></div>
+<h2>Sound</h2><div class="grid two" id="soundGrid"></div>
+<button id="go">Back to the game</button>
+<button id="hub" data-hub-exit>Hold for all apps</button>
+<div class="tip">Tap a column to drop a piece; four in a row wins (across, up and down, or slanted). The circle that glows shows whose turn it is. When a game ends, tap the round arrow to play again; the other player goes first next time. Easy plays at random and often misses its own wins, so little ones win a lot; Medium sometimes blocks; Hard plays carefully and looks several moves ahead. "Across the table" is for two players with the iPad flat between them: each player's circle sits on their own side, and the board turns sideways so both players see it the same way. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above.</div>
+</div></div>
+<script>
+"use strict";
+const q=new URLSearchParams(location.search);
+const $=id=>document.getElementById(id);
+const cv=$('c'),g=cv.getContext('2d');
+
+/* ---------- settings (kept on this iPad only) ---------- */
+const KEY='fourinarow.cfg',LEVELS=['easy','medium','hard'];
+let cfg={players:1,level:'easy',seat:'side',snd:true};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+if(q.has('players'))cfg.players=+q.get('players');
+if(q.has('level'))cfg.level=q.get('level');
+if(q.has('seat'))cfg.seat=q.get('seat');
+if(q.has('mute'))cfg.snd=false;
+if(cfg.players!==2)cfg.players=1;if(!LEVELS.includes(cfg.level))cfg.level='easy';if(cfg.seat!=='across')cfg.seat='side';
+function saveCfg(){try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}}
+const across=()=>cfg.players===2&&cfg.seat==='across';
+const isAI=p=>cfg.players===1&&p===1;
+
+/* ---------- colors: soft, calm ---------- */
+const COL=['#e0826b','#e6b94f'],BG='#eef1ec',BOARD='#7299c2',INK='#7d8a96';
+const NC=7,NR=6;
+
+/* ---------- seeded random, so test runs repeat ---------- */
+let seed=q.has('seed')?(+q.get('seed')>>>0)||1:(Math.random()*4294967295>>>0)||1;
+function rnd(){seed^=seed<<13;seed>>>=0;seed^=seed>>>17;seed^=seed<<5;seed>>>=0;return seed/4294967296}
+const rr=(a,b)=>a+(b-a)*rnd();
+const pick=a=>a[(rnd()*a.length)|0];
+
+/* ---------- layout ---------- */
+// Upright board: pieces fall down. Across the table: the board lies sideways with
+// its floor on the left edge, so both players (top and bottom) see it from the side.
+let W=0,H=0,DPR=1,P=60,cs=40,bx=0,by=0,side=false,frame=null,boardImg=null;
+const pods=[{x:0,y:0,rot:0},{x:0,y:0,rot:0}];
+const ENTRY=.95;   // space for the drop, in cells
+function fitBoard(x,y,w,h){
+  const f=.2,gw=side?NR+2*f+ENTRY:NC+2*f,gh=side?NC+2*f:NR+2*f+ENTRY;
+  cs=Math.min(w/gw,h/gh,110);
+  const x0=x+(w-gw*cs)/2,y0=y+(h-gh*cs)/2;
+  if(side){bx=x0+f*cs;by=y0+f*cs}else{bx=x0+f*cs;by=y0+ENTRY*cs+f*cs}
+  const fw=(side?NR:NC)+2*f,fh=(side?NC:NR)+2*f;
+  frame={x:bx-f*cs,y:by-f*cs,w:fw*cs,h:fh*cs};
+}
+function layout(){
+  W=innerWidth;H=innerHeight;
+  DPR=Math.min(devicePixelRatio||1,2);const cap=3.6e6;if(W*H*DPR*DPR>cap)DPR=Math.sqrt(cap/(W*H));
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  const s0=getComputedStyle($('ins')),it=parseFloat(s0.paddingTop)||0,ir=parseFloat(s0.paddingRight)||0,ib=parseFloat(s0.paddingBottom)||0,il=parseFloat(s0.paddingLeft)||0;
+  const L=il,T=it,w=W-il-ir,h=H-it-ib,m=Math.min(w,h);
+  P=Math.max(54,Math.min(120,m*.15));const pad=Math.max(12,m*.035);
+  side=across();
+  if(side&&w>h*1.1){
+    // wide screen: each light sits in its player's own corner (bottom left, top right)
+    fitBoard(L+P+3*pad,T+pad,w-2*(P+3*pad),h-2*pad);
+    const gx=(frame.x-L)/2;pods[0]={x:L+gx,y:T+h-pad-P/2,rot:0};pods[1]={x:L+w-gx,y:T+pad+P/2,rot:Math.PI};
+  }else if(side){
+    fitBoard(L+pad,T+P+2*pad,w-2*pad,h-2*(P+2*pad));
+    pods[0]={x:L+w/2,y:T+h-pad-P/2,rot:0};pods[1]={x:L+w/2,y:T+pad+P/2,rot:Math.PI};
+  }else if(w>h*1.1){
+    fitBoard(L+P+3*pad,T+pad,w-2*(P+3*pad),h-2*pad);
+    const gx=(frame.x-L)/2;pods[0]={x:L+gx,y:T+h/2,rot:0};pods[1]={x:L+w-gx,y:T+h/2,rot:0};
+  }else{
+    fitBoard(L+pad,T+pad,w-2*pad,h-P-5*pad);
+    const top=frame.y-ENTRY*cs,blockH=frame.y+frame.h-top,shift=Math.max(0,(h-(blockH+P+2*pad))/2-(top-T));
+    by+=shift;frame.y+=shift;
+    const py=frame.y+frame.h+2*pad+P/2;pods[0]={x:L+w/2-P*.85,y:py,rot:0};pods[1]={x:L+w/2+P*.85,y:py,rot:0};
+  }
+  buildBoard();
+}
+// Screen position of column c, row r (r may be fractional while a piece falls; 0 = floor).
+function cellXY(c,r){return side?[bx+(r+.5)*cs,by+(c+.5)*cs]:[bx+(c+.5)*cs,by+(NR-1-r+.5)*cs]}
+function colAt(x,y){
+  if(side){if(x<frame.x||x>frame.x+frame.w+ENTRY*cs)return -1;const c=Math.floor((y-by)/cs);return c>=0&&c<NC?c:-1}
+  if(y<frame.y-ENTRY*cs||y>frame.y+frame.h)return -1;const c=Math.floor((x-bx)/cs);return c>=0&&c<NC?c:-1;
+}
+// The board is drawn once, with holes cut out, and laid over the pieces.
+function buildBoard(){
+  const c=document.createElement('canvas');c.width=Math.ceil(frame.w*DPR);c.height=Math.ceil(frame.h*DPR);
+  const b=c.getContext('2d');b.scale(DPR,DPR);
+  b.fillStyle=BOARD;rrect(b,0,0,frame.w,frame.h,cs*.32);b.fill();
+  b.globalCompositeOperation='destination-out';
+  for(let cc=0;cc<NC;cc++)for(let r=0;r<NR;r++){const [x,y]=cellXY(cc,r);b.beginPath();b.arc(x-frame.x,y-frame.y,cs*.38,0,7);b.fill()}
+  b.globalCompositeOperation='source-over';b.strokeStyle='rgba(30,50,80,.14)';b.lineWidth=Math.max(1.5,cs*.035);
+  for(let cc=0;cc<NC;cc++)for(let r=0;r<NR;r++){const [x,y]=cellXY(cc,r);b.beginPath();b.arc(x-frame.x,y-frame.y,cs*.38,0,7);b.stroke()}
+  boardImg=c;
+}
+function rrect(b,x,y,w,h,r){b.beginPath();b.moveTo(x+r,y);b.arcTo(x+w,y,x+w,y+h,r);b.arcTo(x+w,y+h,x,y+h,r);b.arcTo(x,y+h,x,y,r);b.arcTo(x,y,x+w,y,r);b.closePath()}
+
+/* ---------- game state ---------- */
+// grid[c*NR+r] = -1 empty, 0 or 1 = player. hts[c] = pieces in column c.
+let grid,hts,turn=0,starter=0,over=false,winner=-1,winCells=null,pieces=[],endT=0,aiAt=0,clearing=-1,T=0,nMoves=0;
+function newGame(){
+  grid=new Int8Array(NC*NR).fill(-1);hts=new Int8Array(NC);pieces=[];nMoves=0;
+  over=false;winner=-1;winCells=null;endT=0;clearing=-1;
+  turn=starter;starter^=1;   // the other player starts next time
+  if(isAI(turn))aiAt=T+rr(.9,1.2);
+}
+const at=(c,r)=>c>=0&&c<NC&&r>=0&&r<NR?grid[c*NR+r]:-2;
+function lineThrough(c,r){
+  const p=at(c,r);
+  for(const [dc,dr] of [[1,0],[0,1],[1,1],[1,-1]]){
+    const cells=[[c,r]];
+    for(let k=1;at(c+dc*k,r+dr*k)===p;k++)cells.push([c+dc*k,r+dr*k]);
+    for(let k=1;at(c-dc*k,r-dr*k)===p;k++)cells.push([c-dc*k,r-dr*k]);
+    if(cells.length>=4)return cells;
+  }
+  return null;
+}
+const busy=()=>pieces.some(p=>!p.done);
+function drop(c,p){
+  if(over||hts[c]>=NR)return false;
+  const r=hts[c]++;grid[c*NR+r]=p;nMoves++;
+  pieces.push({c,r,p,y:NR+.45,v:0,done:false,hit:false});
+  const w=lineThrough(c,r);
+  if(w){over=true;winner=p;winCells=w;endT=-fallTime(r)}
+  else if(nMoves===NC*NR){over=true;winner=-1;endT=-fallTime(r)}
+  else{turn^=1;if(isAI(turn))aiAt=T+fallTime(r)+rr(.6,.9)}
+  return true;
+}
+const fallTime=r=>Math.sqrt(2*(NR+.45-r)/GRAV)+.15;
+const GRAV=38;
+
+/* ---------- the computer ---------- */
+// Easy: random columns, a little toward the middle; never blocks and usually
+// passes up its own win, so a small child wins often. Medium: takes wins, usually blocks,
+// avoids handing over a win. Hard: looks 7 moves ahead.
+const open=()=>[...Array(NC).keys()].filter(c=>hts[c]<NR);
+function play(c,p){grid[c*NR+hts[c]]=p;hts[c]++}
+function undo(c){hts[c]--;grid[c*NR+hts[c]]=-1}
+function winsAt(c,p){if(hts[c]>=NR)return false;play(c,p);const w=lineThrough(c,hts[c]-1);undo(c);return !!w}
+function weighted(cols){const wt=c=>4-Math.abs(c-3);let s=0;for(const c of cols)s+=wt(c);let x=rnd()*s;for(const c of cols){x-=wt(c);if(x<=0)return c}return cols[cols.length-1]}
+const WINDOWS=[];
+for(let c=0;c<NC;c++)for(let r=0;r<NR;r++)for(const [dc,dr] of [[1,0],[0,1],[1,1],[1,-1]]){
+  const ec=c+3*dc,er=r+3*dr;if(ec<NC&&er>=0&&er<NR)WINDOWS.push([0,1,2,3].map(k=>(c+k*dc)*NR+r+k*dr));
+}
+function evalFor(p){
+  let s=0;for(let r=0;r<NR;r++){const v=grid[3*NR+r];if(v===p)s+=3;else if(v===(p^1))s-=3}
+  for(const w of WINDOWS){let m=0,o=0;for(const i of w){const v=grid[i];if(v===p)m++;else if(v>=0)o++}
+    if(o===0){if(m===3)s+=5;else if(m===2)s+=2}else if(m===0){if(o===3)s-=5;else if(o===2)s-=2}}
+  return s;
+}
+const ORDER=[3,2,4,1,5,0,6];
+function negamax(d,a,b,p,n){
+  if(n===NC*NR)return 0;
+  if(d===0)return evalFor(p);
+  for(const c of ORDER){
+    if(hts[c]>=NR)continue;
+    play(c,p);const v=lineThrough(c,hts[c]-1)?1000+d:-negamax(d-1,-b,-a,p^1,n+1);undo(c);
+    if(v>a){a=v;if(a>=b)break}
+  }
+  return a;
+}
+function aiMove(){
+  const me=turn,cols=open();
+  const win=cols.find(c=>winsAt(c,me)),block=cols.find(c=>winsAt(c,me^1));
+  if(cfg.level==='easy'){const calm=cols.filter(c=>!winsAt(c,me));return calm.length&&rnd()<.75?weighted(calm):weighted(cols)}
+  if(cfg.level==='medium'){
+    if(win!==undefined)return win;if(block!==undefined&&rnd()<.85)return block;
+    const safe=cols.filter(c=>{play(c,me);const bad=hts[c]<NR&&winsAt(c,me^1);undo(c);return !bad});
+    return weighted(safe.length?safe:cols);
+  }
+  if(win!==undefined)return win;
+  let best=-1e9,bestC=[];
+  for(const c of ORDER){
+    if(hts[c]>=NR)continue;
+    play(c,me);const v=-negamax(6,-1e9,1e9,me^1,nMoves+1);undo(c);
+    if(v>best){best=v;bestC=[c]}else if(v===best)bestC.push(c);
+  }
+  return pick(bestC);
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  T+=dt;if(over)endT+=dt;
+  for(const p of pieces){
+    if(p.done&&clearing<0)continue;
+    p.v+=GRAV*dt;p.y-=p.v*dt;
+    if(clearing<0&&p.y<=p.r){
+      p.y=p.r;
+      if(!p.hit){p.hit=true;plink(p.p,p.r)}
+      if(p.v>4){p.v=-p.v*.18}else{p.v=0;p.done=true}
+    }
+  }
+  if(clearing>=0){clearing+=dt;if(clearing>1.3)newGame();return}
+  if(!over&&isAI(turn)&&T>=aiAt&&!busy()&&!menu.classList.contains('open'))drop(aiMove(),turn);
+  if(over&&endT>=.15&&!chimed){chimed=true;chime(winner>=0&&!isAI(winner)?'win':'soft')}
+}
+let chimed=false;
+
+/* ---------- drawing ---------- */
+const ease=k=>1-Math.pow(1-Math.min(1,Math.max(0,k)),3);
+function disc(x,y,R,col){
+  g.fillStyle=col;g.beginPath();g.arc(x,y,R,0,7);g.fill();
+  g.fillStyle='rgba(255,255,255,.16)';g.beginPath();g.arc(x,y,R*.66,0,7);g.fill();
+  g.fillStyle=col;g.beginPath();g.arc(x,y,R*.56,0,7);g.fill();
+}
+function againR(){return Math.max(38,Math.min(frame.w,frame.h)*.14)}
+function render(){
+  g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle=BG;g.fillRect(0,0,W,H);
+  const dim=over&&winCells?Math.min(1,Math.max(0,endT)/.6)*.45:0;
+  for(const p of pieces){
+    const [x,y]=cellXY(p.c,p.y);
+    g.globalAlpha=winCells&&clearing<0&&!winCells.some(w=>w[0]===p.c&&w[1]===p.r)?1-dim:1;
+    disc(x,y,cs*.42,COL[p.p]);
+  }
+  g.globalAlpha=1;
+  g.drawImage(boardImg,frame.x,frame.y,frame.w,frame.h);
+  // soft rings on the winning pieces
+  if(winCells&&clearing<0){
+    const k=ease((endT-.1)/.5);
+    if(k>0){g.strokeStyle='#fff';g.lineWidth=Math.max(3,cs*.07);g.globalAlpha=.85*k;
+      for(const [c,r] of winCells){const [x,y]=cellXY(c,r);g.beginPath();g.arc(x,y,cs*.25,0,7);g.stroke()}g.globalAlpha=1}
+  }
+  for(let p=0;p<2;p++)drawPod(p);
+  if(over&&clearing<0){
+    const k=ease((endT-1.6)/.6);
+    if(k>0){
+      const r=againR(),x=frame.x+frame.w/2,y=frame.y+frame.h/2;
+      g.globalAlpha=k*.96;g.fillStyle='#fff';g.shadowColor='rgba(0,0,0,.14)';g.shadowBlur=18;g.shadowOffsetY=4;
+      g.beginPath();g.arc(x,y,r,0,7);g.fill();g.shadowColor='transparent';
+      g.strokeStyle=INK;g.lineWidth=r*.13;g.lineCap='round';
+      const ar=r*.46,a0=-Math.PI*.35,a1=a0+Math.PI*1.55;
+      g.beginPath();g.arc(x,y,ar,a0,a1);g.stroke();
+      const hx=x+Math.cos(a1)*ar,hy=y+Math.sin(a1)*ar,dir=a1+Math.PI/2,hs=r*.22;
+      g.fillStyle=INK;g.beginPath();
+      g.moveTo(hx+Math.cos(dir)*hs*1.1,hy+Math.sin(dir)*hs*1.1);
+      g.lineTo(hx+Math.cos(dir-Math.PI/2)*hs,hy+Math.sin(dir-Math.PI/2)*hs);
+      g.lineTo(hx+Math.cos(dir+Math.PI/2)*hs,hy+Math.sin(dir+Math.PI/2)*hs);g.fill();
+      g.globalAlpha=1;
+    }
+  }
+}
+// A player's turn light: their piece in a soft circle that breathes on their turn.
+function drawPod(p){
+  const o=pods[p],r=P/2,active=!over&&clearing<0&&turn===p,won=over&&winner===p;
+  g.save();g.translate(o.x,o.y);g.rotate(o.rot);
+  const br=.5+.5*Math.sin(T*2.4);
+  g.fillStyle=COL[p];g.globalAlpha=active?.16+.06*br:.08;g.beginPath();g.arc(0,0,r,0,7);g.fill();
+  if(active){g.globalAlpha=.35+.3*br;g.strokeStyle=COL[p];g.lineWidth=Math.max(3,r*.08);g.beginPath();g.arc(0,0,r-g.lineWidth/2,0,7);g.stroke()}
+  g.globalAlpha=active||won||(over&&winner<0)?1:.4;
+  disc(0,0,r*.5,COL[p]);
+  if(active&&isAI(p)){
+    for(let k=0;k<3;k++){g.globalAlpha=.3+.5*Math.max(0,Math.sin(T*4-k*.9));g.fillStyle=COL[p];g.beginPath();g.arc((k-1)*r*.28,r*.76,r*.07,0,7);g.fill()}
+  }
+  if(won){
+    const k=ease((endT-.5)/.5);
+    if(k>0){g.globalAlpha=k;g.fillStyle='#f2c14e';star(0,-r*1.18+Math.sin(T*2)*r*.05,r*.3*k)}
+  }
+  g.restore();g.globalAlpha=1;
+}
+function star(x,y,R){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r2=i%2?R*.45:R;g.lineTo(x+Math.cos(a)*r2,y+Math.sin(a)*r2)}g.closePath();g.fill()}
+
+/* ---------- sound: soft plinks and a gentle chime ---------- */
+let AC=null,master=null;
+function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+  if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;
+    master=AC.createGain();master.gain.value=.5;master.connect(lp);lp.connect(AC.destination)}
+  if(AC.state!=='running'){const pr=AC.resume();if(pr&&pr.catch)pr.catch(()=>{})}return true}catch(e){return false}}
+function note(f,t,vol,dur,type){
+  const o=AC.createOscillator(),gn=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+  gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(vol,t+.012);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(gn);gn.connect(master);o.start(t);o.stop(t+dur+.05);return o;
+}
+// Pieces landing higher in the board sing a little higher (C major pentatonic).
+const SCALE=[392,440,523.25,587.33,659.25,783.99];
+function plink(p,r){
+  if(!audioOK())return;const t=AC.currentTime,f=SCALE[r]*(p?.75:1);
+  const o=note(f,t,.24,.3);o.frequency.setValueAtTime(f*1.4,t);o.frequency.exponentialRampToValueAtTime(f,t+.03);
+  note(f*2.01,t,.04,.09,'triangle');
+}
+function chime(kind){
+  if(!audioOK())return;const t=AC.currentTime;
+  const ns=kind==='win'?[523.25,659.25,783.99,1046.5]:[587.33,523.25];
+  ns.forEach((f,i)=>note(f,t+i*.16,.16,1.1));
+}
+function tumble(){if(!audioOK())return;const t=AC.currentTime;for(let i=0;i<5;i++)note(300+rnd()*120,t+.25+i*.09+rnd()*.04,.05,.12,'triangle')}
+
+/* ---------- touch ---------- */
+const menu=$('menu');
+function tap(x,y){
+  audioOK();
+  if(clearing>=0)return;
+  if(over){
+    if(endT>1.6){const r=againR(),dx=x-(frame.x+frame.w/2),dy=y-(frame.y+frame.h/2);
+      if(dx*dx+dy*dy<r*r*1.6){clearing=0;for(const p of pieces){p.v=0;p.done=false}tumble()}}
+    return;
+  }
+  if(isAI(turn)||busy())return;
+  const c=colAt(x,y);if(c>=0)drop(c,turn);
+}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();tap(e.clientX,e.clientY)});
+
+/* ---------- grown-up menu ---------- */
+const gear=$('gear'),ring=$('ring');gear.innerHTML=HubIcons.svg('gear');
+let restart=false;
+function gridBtns(id,items,cur,set){
+  const el=$(id);el.innerHTML='';
+  items.forEach(it=>{const b=document.createElement('button');b.innerHTML=(it[1].charAt(0)==='<'?it[1]:'<span>'+it[1]+'</span>')+it[2];
+    if(cur===it[0])b.className='sel';b.onclick=()=>{set(it[0]);saveCfg();buildMenu()};el.appendChild(b)});
+}
+function buildMenu(){
+  gridBtns('playersGrid',[[1,'\u{1F9D2}\u{1F4BB}','1 player'],[2,'\u{1F9D2}\u{1F9D2}','2 players']],cfg.players,v=>{if(v!==cfg.players)restart=true;cfg.players=v;layout()});
+  gridBtns('levelGrid',[['easy','\u{1F331}','Easy'],['medium','\u{1F33F}','Medium'],['hard','\u{1F333}','Hard']],cfg.level,v=>{cfg.level=v});
+  gridBtns('seatGrid',[['side','\u{1F9D2}\u{1F9D2}','Side by side'],['across','\u{1F9D2}↕️','Across the table']],cfg.seat,v=>{cfg.seat=v;layout()});
+  gridBtns('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)plink(0,2)});
+  $('levelSec').hidden=cfg.players!==1;$('seatSec').hidden=cfg.players!==2;
+}
+function openMenu(){restart=false;buildMenu();menu.classList.add('open')}
+function closeMenu(){menu.classList.remove('open');showGear();if(restart){starter=0;newGame()}else if(isAI(turn)&&!over)aiAt=T+.8}
+$('go').onclick=closeMenu;
+let holdT=0,gearTimer=0;
+function showGear(){gear.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>gear.classList.add('dim'),6000)}
+gear.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring.classList.remove('on');void ring.offsetWidth;ring.classList.add('on');clearTimeout(holdT);holdT=setTimeout(()=>{ring.classList.remove('on');openMenu()},1000)});
+const endHold=()=>{clearTimeout(holdT);ring.classList.remove('on')};
+gear.addEventListener('pointerup',endHold);gear.addEventListener('pointercancel',endHold);gear.addEventListener('pointerleave',endHold);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(!menu.classList.contains('open'))e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+let wl=null;async function wake(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){}}
+let lastTs=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();lastTs=0}});wake();
+
+/* ---------- boot ---------- */
+addEventListener('resize',layout);
+const _ng=newGame;newGame=function(){chimed=false;_ng()};
+layout();newGame();
+// test: ?moves=3,3,4 drops into those columns in turn (computer moves included)
+if(q.has('moves')){const n=cfg.players;cfg.players=2;q.get('moves').split(',').forEach(c=>drop(+c,turn));cfg.players=n;if(isAI(turn)&&!over)aiAt=T+.8}
+if(q.has('t'))update(+q.get('t'));
+if(q.has('menu'))openMenu();
+if(q.has('nogear'))gear.style.display='none';else showGear();
+const STILL=q.has('still');
+function tick(ts){requestAnimationFrame(tick);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(!STILL)update(dt);render()}
+requestAnimationFrame(tick);
+// for testing: C4.step(seconds), C4.tap(x,y), C4.drop(col), C4.state, C4.aiMove()
+window.C4={step(s){for(let i=0;i<s*30;i++)update(1/30);render()},tap,aiMove,drop,cellXY,
+  get state(){return{grid:Array.from(grid),hts:Array.from(hts),turn,over,winner,winCells,cfg,busy:busy()}},newGame:()=>newGame()};
+</script></body></html>
