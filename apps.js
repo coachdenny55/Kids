@@ -17,6 +17,7 @@ self.CACHE_VERSION = 7;
 self.CACHE_VERSION = 9;
 self.CACHE_VERSION = 8;
 self.CACHE_VERSION = 7;
+self.CACHE_VERSION = 8;
 
 self.SHELVES = [
   { id: "watch", name: "Watch" },
@@ -33,6 +34,7 @@ self.APPS = [
   { name: "Mini Mixer",     file: "MiniMixer.html",     shelf: "play",  emoji: "\u{1F3B9}", color: "#E6D3B8" },
   { name: "Aquarium",       file: "Aquarium.html",      shelf: "watch", emoji: "\u{1F420}", color: "#BFDDE3" },
   { name: "Plane Window",   file: "PlaneWindow.html",   shelf: "watch", emoji: "\u2708\uFE0F", color: "#CFE0EF" },
+  { name: "Car Window",     file: "CarWindow.html",     shelf: "watch", emoji: "\u{1FA9F}", color: "#CFE0D8" },
   { name: "Thinking Games", file: "LittleLetters.html", href: "LittleLetters.html?set=play",  shelf: "play",  emoji: "\u{1F9E9}", color: "#C9D3E6" },
   { name: "Little Learners", file: "LittleLetters.html", href: "LittleLetters.html?set=learn", shelf: "learn", emoji: "\u{1F524}", color: "#E8C4B8" },
   { name: "Bubbles",        file: "Bubbles.html",       shelf: "play",  emoji: "\u{1FAE7}", color: "#CFE3EF" },
