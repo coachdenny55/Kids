@@ -51,7 +51,7 @@ body.short.tab-board #inst{display:flex;order:-1}body.short.tab-board #inst butt
 .pad.hit{transform:scale(.96);filter:brightness(.9)}
 .pad .mine{position:absolute;right:12px;top:10px;width:9px;height:9px;border-radius:50%;background:rgba(0,0,0,.22)}
 #inst{flex:0 0 auto;display:flex;justify-content:center;gap:min(12px,2vw);padding-top:4px}
-#inst button.ib{--d:min(62px,13.5vw,11vh);width:var(--d);height:var(--d);border-radius:50%;border:0;background:rgba(255,255,255,.45);font-size:calc(var(--d)*.52);line-height:var(--d);padding:0;opacity:.6;transition:opacity .3s,background .3s,box-shadow .3s;-webkit-tap-highlight-color:transparent}
+#inst button.ib{--d:min(62px,11.6vw,11vh);width:var(--d);height:var(--d);border-radius:50%;border:0;background:rgba(255,255,255,.45);font-size:calc(var(--d)*.52);line-height:var(--d);padding:0;opacity:.6;transition:opacity .3s,background .3s,box-shadow .3s;-webkit-tap-highlight-color:transparent}
 #inst button.ib.sel{opacity:1;background:#fffdf8;box-shadow:0 0 0 4px #d9cbb4}
 #kb{flex:0 0 auto;position:relative}
 .key{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;-webkit-tap-highlight-color:transparent;transition:background .25s,transform .12s}
@@ -93,7 +93,7 @@ h3{margin:22px 0 0;font-size:19px;border-top:2px solid #eef;padding-top:14px}
 .padrow button.on{border-color:#d0574a;background:#fde8e5}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
 </style>
-<script src="hub.js?v=23"></script></head><body>
+<script src="hub.js?v=24"></script></head><body>
 <div id="app">
   <div id="tabs"><div id="tabBtns"></div><div id="loopBox"><div id="loopUndo" role="button" aria-label="Take away the last layer"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div><div id="loop" role="button" aria-label="Record a loop"></div></div></div>
   <div id="board"></div>
@@ -275,12 +275,25 @@ const INST={
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13,t+.05);
     const os=[osc(ctx,'sawtooth',f,t,lp,-6),osc(ctx,'sawtooth',f,t,lp,6),osc(ctx,'square',f/2,t,lp)];
     return{release(r){g.gain.cancelScheduledValues(r);g.gain.setTargetAtTime(0,r,.05);os.forEach(o=>o.stop(r+.4))}}}},
+  // Saxophone: a reedy sawtooth shaped by two mouth-like resonances, a breathy edge, a gentle swell
+  // and a vibrato that comes in after a moment, the way a player would. Held while the finger is down.
+  sax:{icon:'\u{1F3B7}',name:'Saxophone',held:.3,play(ctx,out,m,t){
+    const f=hz(m-12),g=ctx.createGain();g.connect(out);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.26,t+.06);g.gain.setTargetAtTime(.21,t+.06,.2);
+    const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(f*2.2,t);lp.frequency.linearRampToValueAtTime(Math.min(4200,f*6),t+.08);lp.Q.value=.7;lp.connect(g);
+    const f1=ctx.createBiquadFilter();f1.type='peaking';f1.frequency.value=520;f1.Q.value=1.4;f1.gain.value=8;
+    const f2=ctx.createBiquadFilter();f2.type='peaking';f2.frequency.value=1500;f2.Q.value=1.8;f2.gain.value=6;f1.connect(f2);f2.connect(lp);
+    const vib=ctx.createOscillator(),vd=ctx.createGain();vib.frequency.value=5.2;vd.gain.setValueAtTime(0,t);vd.gain.setValueAtTime(0,t+.25);vd.gain.linearRampToValueAtTime(f*.006,t+.7);vib.connect(vd);vib.start(t);
+    const sq=ctx.createGain();sq.gain.value=.35;sq.connect(f1);const os=[osc(ctx,'sawtooth',f,t,f1,-3),osc(ctx,'square',f,t,sq,4)];
+    os.forEach(o=>vd.connect(o.frequency));os.push(vib);
+    const nb=ctx.createBufferSource();nb.buffer=noise(ctx);nb.loop=true;const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=Math.min(6000,f*5);bp.Q.value=.9;const ng=ctx.createGain();
+    ng.gain.setValueAtTime(0,t);ng.gain.linearRampToValueAtTime(.05,t+.03);ng.gain.setTargetAtTime(.015,t+.05,.1);nb.connect(bp);bp.connect(ng);ng.connect(g);nb.start(t);os.push(nb);
+    return{release(r){g.gain.cancelScheduledValues(r);g.gain.setValueAtTime(g.gain.value,r);g.gain.setTargetAtTime(0,r,.07);os.forEach(o=>o.stop(r+.6))}}}},
   soft:{icon:'☁️',name:'Soft',held:.6,play(ctx,out,m,t){
     const f=hz(m),g=ctx.createGain();g.connect(out);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.24,t+.25);
     const os=[osc(ctx,'triangle',f,t,g,-4),osc(ctx,'sine',f,t,g,5)];const h=ctx.createGain();h.gain.value=.15;h.connect(g);os.push(osc(ctx,'sine',f*2,t,h));
     return{release(r){g.gain.cancelScheduledValues(r);g.gain.setValueAtTime(g.gain.value,r);g.gain.setTargetAtTime(0,r,.35);os.forEach(o=>o.stop(r+2.5))}}}}
 };
-const INST_ORDER=['piano','bells','flute','guitar','accordion','soft'];
+const INST_ORDER=['piano','bells','flute','sax','guitar','accordion','soft'];
 if(!INST[cfg.inst])cfg.inst='piano';
 let NOISE=null;function noise(ctx){if(NOISE&&NOISE.sampleRate===ctx.sampleRate)return NOISE;const b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return NOISE=b}
 function startNote(m,at,dest,inst){
