@@ -51,6 +51,19 @@
     // Keyboard users (Enter or Space) go straight back.
     el.addEventListener("click", function (e) { if (e.detail === 0) goHub(); });
   }
+  // Rotation safety net. Right after the iPad turns, Safari (most of all a Home
+  // Screen app) can fire "resize" while innerWidth/innerHeight still hold the
+  // old size, so an app would draw sideways until the next resize. Look again a
+  // few times after a turn, and fire "resize" once more if the size changed.
+  var seenW = window.innerWidth, seenH = window.innerHeight;
+  window.addEventListener("resize", function () { seenW = window.innerWidth; seenH = window.innerHeight; });
+  function recheck() {
+    if (window.innerWidth !== seenW || window.innerHeight !== seenH) window.dispatchEvent(new Event("resize"));
+  }
+  function turned() { [100, 300, 700, 1200].forEach(function (t) { setTimeout(recheck, t); }); }
+  window.addEventListener("orientationchange", turned);
+  if (window.screen && screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener("change", turned);
+
   function init() { Array.prototype.forEach.call(document.querySelectorAll("[data-hub-exit]"), wire); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

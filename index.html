@@ -26,7 +26,8 @@ main { max-width: 1100px; margin: 0 auto; }
 h1 { text-align: center; }
 h1 { font-size: 15px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin: 4px 4px 8px; }
 /* Shelves sit side by side and wrap, so a few apps fit on one screen without scrolling. */
-:root { --tile: clamp(140px, calc(50vw - 40px), 230px); }
+/* Tiles size by width, and also by height so a phone on its side shows more of the hub at once. */
+:root { --tile: clamp(110px, min(calc(50vw - 40px), calc(50vh - 60px)), 230px); }
 #shelves { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; }
 section { margin: 14px 0 18px; }
 h2 { font-size: 22px; font-weight: 700; margin: 0 4px 12px; }
