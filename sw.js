@@ -2,7 +2,7 @@
 // show up, cache as the fallback. The list of files comes from apps.js.
 importScripts("apps.js");
 const CACHE = "kids-hub-v" + self.CACHE_VERSION;
-const FILES = [...new Set(self.SHARED_FILES.concat(self.APPS.map((a) => "./" + a.file)))];
+const FILES = [...new Set(self.SHARED_FILES.concat(self.APPS.map((a) => "./" + a.file), (self.SOUND_FILES || []).map((f) => "./" + f)))];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
