@@ -364,9 +364,16 @@ function showNote(m,beats){
 function endNote(n){if(!n||!n.held)return;const now=performance.now()/1000;n.held=false;n.ended=true;n.beats=beatsFor(now-n.born);lastEnd=now;dirty=true;updatePlayBtn()}
 let dirty=true;
 function sizeStaff(){DPR=Math.min(2.5,window.devicePixelRatio||1);const r=cv.getBoundingClientRect();CW=r.width;CH=r.height;cv.width=Math.round(CW*DPR);cv.height=Math.round(CH*DPR);dirty=true}
+// the gear (and the optional home button beside it) sit in the top-left corner: keep the clef clear of them
+function cornerClear(){
+  const c=cv.getBoundingClientRect();let x=0;
+  for(const id of ['gear','hubHome']){const el=document.getElementById(id);if(!el||el.hidden||el.style.display==='none')continue;
+    const r=el.getBoundingClientRect();if(r.width&&r.bottom>c.top+4&&r.top<c.bottom)x=Math.max(x,r.right-c.left+10)}
+  return x;
+}
 function drawStaff(now){
   cx.setTransform(DPR,0,0,DPR,0,0);cx.clearRect(0,0,CW,CH);
-  const s=Math.min(CH/12.6,CW/17,26),left=Math.max(s*1.6,CW<600?24:80),right=CW-s*1.2,yE=s*7.1+(CH-12.6*s)/2;// yE = bottom line (E4)
+  const s=Math.min(CH/12.6,CW/17,26),left=Math.max(s*1.6,CW<600?24:80,cornerClear()),right=CW-s*1.2,yE=s*7.1+(CH-12.6*s)/2;// yE = bottom line (E4)
   const yOf=p=>yE-p*s/2;
   cx.strokeStyle='#8f877c';cx.lineWidth=Math.max(1,s*.09);cx.beginPath();
   for(let i=0;i<5;i++){const y=yOf(i*2);cx.moveTo(left,y);cx.lineTo(right,y)}cx.stroke();
@@ -756,6 +763,9 @@ function layout(){
   const pads=$('pads');if(pads)pads.style.gridTemplateColumns='repeat('+(W>H*1.5?8:4)+',minmax(0,1fr))';
   // short screen: tabs and loop button move into the instrument row
   const short=H<500;document.body.classList.toggle('short',short);
+  requestAnimationFrame(()=>{tabBtns.style.marginLeft='0px';let x=0;const t=tabBtns.getBoundingClientRect();
+    for(const id of ['gear','hubHome']){const el=document.getElementById(id);if(!el||el.hidden)continue;const r=el.getBoundingClientRect();if(r.width&&r.bottom>t.top&&r.top<t.bottom)x=Math.max(x,r.right+8-t.left)}
+    if(x>0)tabBtns.style.marginLeft=(2*x)+'px';dirty=true});
   if(short&&tabBtns.parentNode!==instRow){instRow.insertBefore(tabBtns,instRow.firstChild);instRow.appendChild(loopBtn)}
   if(!short&&tabBtns.parentNode===instRow){$('tabs').appendChild(tabBtns);$('tabs').appendChild(loopBtn)}
   buildKeys();sizeStaff();
@@ -793,6 +803,7 @@ let wl=null;async function wake(){try{if('wakeLock' in navigator)wl=await naviga
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});wake();
 
 /* ---------- boot ---------- */
+addEventListener('load',()=>setTimeout(layout,60));
 computeScale();buildInst();buildTabs();buildBoard();paintLoop();loadCustom().then(buildBoard);addEventListener('resize',layout);layout();
 updatePlayBtn();
 if(q.has("menu"))openMenu();
