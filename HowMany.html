@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="How Many?">
+<meta name="theme-color" content="#f4efe7">
+<title>How Many?</title>
+<style>
+html,body{margin:0;height:100%;background:#f4efe7;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:-apple-system,system-ui,sans-serif}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+#ins{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#gear{position:fixed;left:14px;top:14px;width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
+#gear.dim{opacity:.4}
+#gear svg{width:36px;height:36px;display:block}
+#ring{position:fixed;left:14px;top:14px;width:56px;height:56px;border-radius:50%;border:5px solid #fff;opacity:0;transform:scale(.6);z-index:6;pointer-events:none;box-sizing:border-box}
+#ring.on{opacity:.9;transform:scale(1.3);transition:transform 1s linear,opacity .2s}
+#menu{position:fixed;inset:0;background:rgba(15,20,30,.72);display:none;z-index:10;padding:16px;box-sizing:border-box;overflow:auto}
+#menu.open{display:flex}
+.panel{margin:auto;background:#fff;border-radius:26px;padding:22px 26px;max-width:560px;width:100%;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#667}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid button{font-size:13px;padding:8px 2px;border-radius:16px;border:3px solid #dde;background:#f4f6fa;color:#223;font-weight:600}
+.grid button span{display:block;font-size:26px;margin-bottom:2px;white-space:nowrap}
+.grid button.sel{border-color:#2a7de1;background:#e4f0ff}
+.grid button .hub-icon{width:26px;height:26px;display:block;margin:0 auto 2px;color:#8e8e93}
+.steps{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.steps button{font-size:16px;font-weight:700;padding:9px 0;border-radius:12px;border:3px solid #dde;background:#f4f6fa;color:#223}
+.steps button.sel{border-color:#2a7de1;background:#e4f0ff}
+.steps button.band{background:#eef3ea}
+#stepNote{font-size:13px;color:#556;margin-top:6px;line-height:1.4}
+#hub{margin-top:10px;width:100%;font-size:17px;padding:12px;border:3px solid #dde;border-radius:18px;background:#f4f6fa;color:#223;font-weight:600}
+#go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
+.tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
+</style>
+<script src="hub.js?v=17"></script></head><body>
+<canvas id="c"></canvas><div id="ins"></div>
+<div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
+<div id="menu"><div class="panel">
+<h1>How Many?</h1>
+<h2>Level</h2><div class="grid" id="levelGrid"></div>
+<h2>Step</h2><div class="steps" id="stepGrid"></div><div id="stepNote"></div>
+<h2>Step up by itself</h2><div class="grid two" id="growGrid"></div>
+<h2>Talking</h2><div class="grid two" id="voiceGrid"></div>
+<h2>Sound</h2><div class="grid two" id="soundGrid"></div>
+<button id="go">Back to the game</button>
+<button id="hub" data-hub-exit>Hold for all apps</button>
+<div class="tip">Each round the iPad asks out loud what to count ("How many apples?"), and the card at the top (on the left when the iPad is sideways) shows it too; tap the card to hear the question again. Tap each one to count it: it gets a number, and the iPad says the number out loud. Then tap the number that says how many. A wrong number just fades, so your child can try again. After the right one, any that were missed are counted out, and the round arrow brings the next one.<br><br>Easy starts with 1 to 3 dots of one color. Medium puts two or three colors (or fruits) in their own rows and asks for just one of them. Hard mixes them in a grid, then scatters them. With "Step up by itself" on, three right answers in a row (first try) move up one step, and two rounds with a wrong try in a row move back one, never below the level you picked. Tap a step number to jump straight to it. Settings stay on this iPad only. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above.</div>
+</div></div>
+<script>
+"use strict";
+const q=new URLSearchParams(location.search);
+const $=id=>document.getElementById(id);
+const cv=$('c'),g=cv.getContext('2d');
+
+/* ---------- the ladder ----------
+   Small steps, one new idea at a time (Kumon), concrete before abstract (Montessori),
+   and counting out loud in order (classical). Each step says how the objects are laid out:
+     one:     only one kind, in a line
+     rows:    each kind in its own row, lined up on the left so rows can be compared
+     grid:    every kind mixed in one full array
+     scatter: mixed and loose, the hardest to keep track of
+   kinds: how many kinds on screen. min/max: how many to count. pick: dots, fruit or both.
+   choices: number cards to pick from. hint: dots under each number (a picture of the amount). */
+const STEPS=[
+  {mode:'one',    kinds:1,min:1,max:3, pick:'dot',  choices:2,hint:true},
+  {mode:'one',    kinds:1,min:2,max:5, pick:'dot',  choices:2,hint:true},
+  {mode:'one',    kinds:1,min:2,max:5, pick:'fruit',choices:3,hint:true},
+  {mode:'rows',   kinds:2,min:1,max:4, pick:'dot',  choices:3,hint:true},
+  {mode:'rows',   kinds:3,min:1,max:5, pick:'dot',  choices:3,hint:true},
+  {mode:'rows',   kinds:3,min:2,max:5, pick:'fruit',choices:3,hint:true},
+  {mode:'grid',   kinds:2,min:2,max:6, pick:'dot',  choices:3,hint:false,R:3,C:3},
+  {mode:'grid',   kinds:3,min:2,max:8, pick:'fruit',choices:3,hint:false,R:3,C:4},
+  {mode:'grid',   kinds:4,min:3,max:10,pick:'mix',  choices:3,hint:false,R:4,C:4},
+  {mode:'scatter',kinds:4,min:3,max:10,pick:'mix',  choices:4,hint:false}
+];
+const BANDS={easy:0,medium:3,hard:6};
+const bandOf=s=>s>=6?'hard':s>=3?'medium':'easy';
+
+/* ---------- settings (kept on this iPad only) ---------- */
+const KEY='howmany.cfg';
+let cfg={step:0,floor:0,grow:true,voice:true,snd:true};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+if(q.has('level')&&q.get('level') in BANDS)cfg.step=cfg.floor=BANDS[q.get('level')];
+if(q.has('step'))cfg.step=+q.get('step')-1,cfg.floor=BANDS[bandOf(cfg.step)];
+if(q.has('mute'))cfg.snd=false;
+if(q.has('novoice'))cfg.voice=false;
+cfg.step=Math.max(0,Math.min(STEPS.length-1,cfg.step|0));cfg.floor=Math.max(0,Math.min(cfg.step,cfg.floor|0));
+function saveCfg(){try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}}
+
+/* ---------- what can be counted: flat, soft colors ---------- */
+const BG='#f4efe7',MAT='#ece3d5',INK='#7d7166',CARD='#fffdf9';
+const KINDS={
+  blue:  {type:'dot',  col:'#5b8fd6'},
+  red:   {type:'dot',  col:'#e07a6a'},
+  yellow:{type:'dot',  col:'#efc04a'},
+  purple:{type:'dot',  col:'#9a83c8'},
+  apple: {type:'fruit',col:'#d9605a'},
+  pear:  {type:'fruit',col:'#9fc067'},
+  orange:{type:'fruit',col:'#efa04a'},
+  lemon: {type:'fruit',col:'#f0d05a'}
+};
+const DOTS=['blue','red','yellow','purple'],FRUIT=['apple','pear','orange','lemon'];
+
+/* ---------- seeded random, so test runs repeat ---------- */
+let seed=q.has('seed')?(+q.get('seed')>>>0)||1:(Math.random()*4294967295>>>0)||1;
+function rnd(){seed^=seed<<13;seed>>>=0;seed^=seed>>>17;seed^=seed<<5;seed>>>=0;return seed/4294967296}
+const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- a round ---------- */
+let items=[],target='blue',n=1,choices=[],R=1,C=1,phase='play',missed=false,counted=0,T=0,phaseT=0,
+    fade=1,leaving=-1,asked=false,told=false,lastTarget='',lastN=0,streak=0,missStreak=0,countQ=[],countAt=0,hopAt=-1;
+function kindsFor(st){
+  let pool=st.pick==='dot'?DOTS.slice():st.pick==='fruit'?FRUIT.slice():null;
+  if(!pool){
+    // mixed: two dots and two fruits, often a dot the same color as a fruit, so color alone isn't enough
+    const f=shuffle(FRUIT.slice()).slice(0,2),d=shuffle(DOTS.slice()).slice(0,2);
+    pool=f.concat(d);
+  }
+  shuffle(pool);
+  // a new thing to count each round when there's a choice
+  const i=pool.indexOf(lastTarget);if(i===0&&pool.length>1)[pool[0],pool[1]]=[pool[1],pool[0]];
+  return pool.slice(0,st.kinds);
+}
+function newRound(){
+  const st=STEPS[cfg.step],ks=kindsFor(st);
+  target=ks[0];
+  do{n=ri(st.min,st.max)}while(n===lastN&&st.max>st.min);
+  lastTarget=target;lastN=n;
+  items=[];counted=0;missed=false;asked=false;told=false;phase='play';phaseT=0;countQ=[];hopAt=-1;
+  const add=(kind,r,c,o)=>items.push(Object.assign({kind,r,c,jx:0,jy:0,num:0,tapT:-9,wobT:-9,a:1},o||{}));
+  if(st.mode==='one'){
+    R=1;C=n;for(let c=0;c<n;c++)add(target,0,c,st.pick==='fruit'?{jx:(rnd()-.5)*.16,jy:(rnd()-.5)*.3}:null);
+  }else if(st.mode==='rows'){
+    const rows=ks.map((k,i)=>({k,len:i===0?n:ri(1,st.max)}));shuffle(rows);
+    R=rows.length;C=Math.max(...rows.map(r=>r.len));
+    rows.forEach((row,r)=>{for(let c=0;c<row.len;c++)add(row.k,r,c)});
+  }else if(st.mode==='grid'){
+    R=st.R;C=st.C;const cells=R*C;n=Math.min(n,cells-(ks.length-1));
+    const fill=[];for(let i=0;i<n;i++)fill.push(target);
+    const others=ks.slice(1);for(let i=0;fill.length<cells;i++)fill.push(i<others.length?others[i]:others[ri(0,others.length-1)]);
+    shuffle(fill);fill.forEach((k,i)=>add(k,(i/C)|0,i%C));
+  }else{
+    // scattered on a square mat: spaced out so nothing overlaps
+    const extra=ri(4,7),N=n+extra;let d=.8/Math.sqrt(N),pts=[];
+    // if they don't all fit, start again a little closer together
+    for(let tries=0;pts.length<N;tries++){
+      if(tries>3000){tries=0;pts=[];d*=.92}
+      const x=.08+rnd()*.84,y=.08+rnd()*.84;
+      if(pts.every(p=>(p.x-x)**2+(p.y-y)**2>d*d))pts.push({x,y});
+    }
+    const others=ks.slice(1),kinds=[];for(let i=0;i<n;i++)kinds.push(target);
+    for(let i=0;i<extra;i++)kinds.push(i<others.length?others[i]:others[ri(0,others.length-1)]);
+    shuffle(kinds);R=C=1;
+    pts.forEach((p,i)=>add(kinds[i],0,0,{nx:p.x,ny:p.y}));
+    items.scatterD=d;
+  }
+  // number cards: the right one and its near neighbors, in counting order
+  // (shuffled, so the right one isn't always in the middle)
+  // On the first steps the wrong cards are off by one; later by one or two.
+  const ok=v=>v>=1,d1=shuffle([n-1,n+1].filter(ok)),d2=shuffle([n-2,n+2].filter(ok)),d3=shuffle([n-3,n+3].filter(ok));
+  const pickN=(st.mode==='one'?d1.concat(d2):shuffle(d1.concat(d2))).concat(d3).slice(0,st.choices-1);
+  choices=pickN.concat(n).sort((a,b)=>a-b).map(v=>({v,gone:0,wobT:-9}));
+  fade=0;layout();
+}
+
+/* ---------- layout ---------- */
+// Portrait: what-to-count card on top, the mat in the middle, number cards at the bottom.
+// Landscape: card on the left, mat in the middle, number cards down the right side.
+let W=0,H=0,DPR=1,wide=false,PC={x:0,y:0,s:80},F={x:0,y:0,w:100,h:100},S=40,BS=80,AR={x:0,y:0,r:40};
+function layout(){
+  W=innerWidth;H=innerHeight;
+  DPR=Math.min(devicePixelRatio||1,2);const cap=3.6e6;if(W*H*DPR*DPR>cap)DPR=Math.sqrt(cap/(W*H));
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  const s0=getComputedStyle($('ins')),it=parseFloat(s0.paddingTop)||0,ir=parseFloat(s0.paddingRight)||0,ib=parseFloat(s0.paddingBottom)||0,il=parseFloat(s0.paddingLeft)||0;
+  const L=il,Tp=it,w=W-il-ir,h=H-it-ib,m=Math.min(w,h),pad=Math.max(10,m*.03);
+  wide=w>h*1.15;
+  const k=choices.length||3;
+  if(wide){
+    BS=Math.max(60,Math.min(130,(h-2*pad)/k-pad,w*.15));
+    const pcs=Math.max(70,Math.min(140,w*.15));
+    PC={x:L+pad+pcs/2+Math.max(0,(w*.17-pcs)/2),y:Tp+h/2,s:pcs};
+    const left=PC.x+pcs/2+pad*1.5,right=L+w-pad*2-BS;
+    F={x:left,y:Tp+pad,w:right-left,h:h-2*pad};
+    choices.forEach((c,i)=>{c.x=L+w-pad-BS/2;c.y=Tp+h/2+(i-(k-1)/2)*(BS+pad*.9)});
+    AR={x:L+w-pad-BS/2,y:Tp+h/2,r:BS*.42};
+  }else{
+    BS=Math.max(60,Math.min(130,(w-2*pad)/k-pad,h*.13));
+    const pcs=Math.max(70,Math.min(140,h*.13));
+    PC={x:L+w/2,y:Tp+pad+Math.max(pcs/2,40),s:pcs};
+    const top=PC.y+pcs/2+pad*1.5,bottom=Tp+h-pad*2-BS;
+    F={x:L+pad,y:top,w:w-2*pad,h:bottom-top};
+    choices.forEach((c,i)=>{c.x=L+w/2+(i-(k-1)/2)*(BS+pad*.9);c.y=Tp+h-pad-BS/2});
+    AR={x:L+w/2,y:Tp+h-pad-BS/2,r:BS*.42};
+  }
+  placeItems();
+}
+function placeItems(){
+  const st=STEPS[cfg.step];
+  if(st.mode==='scatter'){
+    const side=Math.min(F.w,F.h)*.98,x0=F.x+(F.w-side)/2,y0=F.y+(F.h-side)/2;
+    S=Math.min(side*(items.scatterD||.2)*.78,Math.min(W,H)*.16);
+    for(const it of items){it.x=x0+it.nx*side;it.y=y0+it.ny*side}
+    return;
+  }
+  // a grid turns to suit the screen; rows always stay rows
+  let rr=R,cc=C;const flip=st.mode==='grid'&&((F.w<F.h)!==(C<R))&&R!==C;
+  if(flip){rr=C;cc=R}
+  const cell=Math.min(F.w/cc,F.h/rr,Math.min(W,H)*.24);
+  S=Math.min(cell*.74,150);
+  const gx=F.x+(F.w-cell*cc)/2,gy=F.y+(F.h-cell*rr)/2;
+  for(const it of items){
+    const r=flip?it.c:it.r,c=flip?it.r:it.c;
+    it.x=gx+(c+.5+it.jx)*cell;it.y=gy+(r+.5+it.jy)*cell;
+  }
+  items.cell=cell;items.gx=gx;items.gy=gy;items.rr=rr;items.cc=cc;
+}
+
+/* ---------- drawing the things ---------- */
+function shade(hex,k){const v=parseInt(hex.slice(1),16);let r=v>>16,gg=v>>8&255,b=v&255;
+  const f=x=>Math.round(k<0?x*(1+k):x+(255-x)*k);return'rgb('+f(r)+','+f(gg)+','+f(b)+')'}
+function leaf(x,y,s,rot){g.save();g.translate(x,y);g.rotate(rot);g.fillStyle='#7fae62';g.beginPath();g.ellipse(s*.5,0,s*.5,s*.22,0,0,7);g.fill();g.restore()}
+function stem(x0,y0,x1,y1,w){g.strokeStyle='#8a6a4c';g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(x0+(x1-x0)*.2,y0+(y1-y0)*.6,x1,y1);g.stroke()}
+function drawThing(kind,x,y,s){
+  const K=KINDS[kind],r=s/2;g.save();g.translate(x,y);
+  if(K.type==='dot'){
+    g.fillStyle=K.col;g.beginPath();g.arc(0,0,r*.8,0,7);g.fill();
+    g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.ellipse(-r*.25,-r*.3,r*.24,r*.16,-.6,0,7);g.fill();
+  }else if(kind==='apple'){
+    stem(0,-r*.5,r*.08,-r*.88,Math.max(2,r*.09));leaf(r*.06,-r*.68,r*.42,-.5);
+    g.fillStyle=K.col;g.beginPath();
+    g.moveTo(0,-r*.5);
+    g.bezierCurveTo(r*.45,-r*.82,r*.98,-r*.5,r*.86,r*.12);
+    g.bezierCurveTo(r*.76,r*.62,r*.4,r*.86,r*.18,r*.8);
+    g.quadraticCurveTo(0,r*.74,-r*.18,r*.8);
+    g.bezierCurveTo(-r*.4,r*.86,-r*.76,r*.62,-r*.86,r*.12);
+    g.bezierCurveTo(-r*.98,-r*.5,-r*.45,-r*.82,0,-r*.5);g.fill();
+    g.fillStyle='rgba(255,255,255,.2)';g.beginPath();g.ellipse(-r*.42,-r*.15,r*.14,r*.26,.4,0,7);g.fill();
+  }else if(kind==='pear'){
+    stem(0,-r*.62,r*.1,-r*.95,Math.max(2,r*.08));
+    g.fillStyle=K.col;g.beginPath();
+    g.moveTo(0,-r*.66);
+    g.bezierCurveTo(r*.3,-r*.66,r*.32,-r*.3,r*.4,-r*.08);
+    g.bezierCurveTo(r*.52,r*.12,r*.74,r*.3,r*.7,r*.56);
+    g.bezierCurveTo(r*.64,r*.92,-r*.64,r*.92,-r*.7,r*.56);
+    g.bezierCurveTo(-r*.74,r*.3,-r*.52,r*.12,-r*.4,-r*.08);
+    g.bezierCurveTo(-r*.32,-r*.3,-r*.3,-r*.66,0,-r*.66);g.fill();
+    g.fillStyle='rgba(255,255,255,.2)';g.beginPath();g.ellipse(-r*.34,r*.3,r*.12,r*.22,.3,0,7);g.fill();
+  }else if(kind==='orange'){
+    g.fillStyle=K.col;g.beginPath();g.arc(0,r*.06,r*.8,0,7);g.fill();
+    g.fillStyle=shade(K.col,-.12);g.beginPath();g.arc(0,-r*.66,r*.07,0,7);g.fill();
+    leaf(r*.02,-r*.7,r*.4,-.35);
+    g.fillStyle='rgba(255,255,255,.2)';g.beginPath();g.ellipse(-r*.34,-r*.2,r*.14,r*.22,.5,0,7);g.fill();
+  }else{ // lemon
+    g.rotate(-.35);g.fillStyle=K.col;g.beginPath();
+    g.moveTo(-r*.95,0);
+    g.bezierCurveTo(-r*.8,-r*.2,-r*.7,-r*.62,0,-r*.62);
+    g.bezierCurveTo(r*.7,-r*.62,r*.8,-r*.2,r*.95,0);
+    g.bezierCurveTo(r*.8,r*.2,r*.7,r*.62,0,r*.62);
+    g.bezierCurveTo(-r*.7,r*.62,-r*.8,r*.2,-r*.95,0);g.fill();
+    g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.ellipse(-r*.2,-r*.32,r*.3,r*.1,0,0,7);g.fill();
+  }
+  g.restore();
+}
+
+/* ---------- numbers ---------- */
+const FONT=px=>'700 '+px+'px ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif';
+// A picture of an amount: dots in rows of five, like a ten-frame.
+function dotHint(v,x,y,w,col){
+  const top=Math.min(v,5),bot=v-top,gap=w/5,x0=x-(top-1)/2*gap;
+  for(let row=0;row<2;row++){const k=row?bot:top;if(!k)continue;
+    const yy=y+(bot?(row-.5)*gap:0);
+    for(let i=0;i<k;i++){g.fillStyle=col;g.beginPath();g.arc(x0+i*gap,yy,gap*.34,0,7);g.fill()}}
+}
+function roundRect(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function softShadow(on){if(on){g.shadowColor='rgba(80,60,40,.13)';g.shadowBlur=14;g.shadowOffsetY=3}else{g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0}}
+
+/* ---------- update ---------- */
+const ease=k=>1-Math.pow(1-Math.min(1,Math.max(0,k)),3);
+function update(dt){
+  T+=dt;phaseT+=dt;
+  if(leaving>=0){leaving+=dt;fade=Math.max(0,1-leaving/.35);if(leaving>.4){leaving=-1;newRound()}return}
+  if(fade<1)fade=Math.min(1,fade+dt/.45);
+  if(!asked&&fade>=1&&phase==='play'){asked=true;speak(askText())}
+  for(const c of choices)if(c.gone>0&&c.gone<1)c.gone=Math.min(1,c.gone+dt/.5);
+  // after the right answer: count out any that were missed, one by one, then a little hop
+  if(phase==='won'){
+    if(countQ.length&&T>=countAt){const it=countQ.shift();countIt(it);countAt=T+(cfg.voice&&cfg.snd?.62:.45)}
+    if(!countQ.length&&hopAt<0&&T>=countAt){hopAt=T;chime()}
+    if(hopAt>=0&&!told&&T>=hopAt+.35){told=true;speak(answerText())}
+  }
+}
+function countIt(it){it.num=++counted;it.tapT=T;tone(counted);say(counted)}
+
+/* ---------- render ---------- */
+function render(){
+  g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle=BG;g.fillRect(0,0,W,H);
+  const st=STEPS[cfg.step];
+  // the mat
+  g.fillStyle=MAT;roundRect(F.x,F.y,F.w,F.h,Math.min(28,F.w*.05));g.fill();
+  g.globalAlpha=fade;
+  // faint lines between rows help keep each row separate
+  if(st.mode==='rows'&&items.cell){
+    g.strokeStyle='rgba(125,113,102,.12)';g.lineWidth=2;
+    for(let r=1;r<items.rr;r++){const y=items.gy+r*items.cell;g.beginPath();g.moveTo(F.x+F.w*.04,y);g.lineTo(F.x+F.w*.96,y);g.stroke()}
+  }
+  const won=phase==='won',wonK=won?ease((phaseT-.2)/.8):0;
+  // items
+  let hopI=0;
+  for(const it of items){
+    const isT=it.kind===target;
+    let dy=0,dx=0,sc=1;
+    if(it.tapT>-9){const k=(T-it.tapT)/.35;if(k<1)sc=1+.12*Math.sin(k*Math.PI)}
+    if(it.wobT>-9){const k=(T-it.wobT)/.5;if(k<1)dx=Math.sin(k*Math.PI*4)*S*.06*(1-k)}
+    if(isT&&hopAt>=0){const k=(T-hopAt-hopI*.12)/.45;if(k>0&&k<1)dy=-Math.sin(k*Math.PI)*S*.14;hopI++}
+    g.globalAlpha=fade*(won&&!isT?1-.65*wonK:1);
+    // a soft ring shows it has been counted
+    if(it.num){g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.arc(it.x+dx,it.y+dy,S*.6,0,7);g.fill()}
+    drawThing(it.kind,it.x+dx,it.y+dy,S*sc);
+  }
+  // the number each one got, in a little badge
+  for(const it of items){
+    if(!it.num)continue;
+    const k=ease((T-it.tapT)/.25),br=Math.max(12,S*.2),bx=it.x+S*.42,by=it.y-S*.42;
+    g.globalAlpha=fade*k;softShadow(true);g.fillStyle='#fff';g.beginPath();g.arc(bx,by,br,0,7);g.fill();softShadow(false);
+    g.fillStyle=INK;g.font=FONT(Math.round(br*1.25));g.textAlign='center';g.textBaseline='middle';g.fillText(it.num,bx,by+br*.06);
+  }
+  g.globalAlpha=1;
+  drawPrompt();
+  drawChoices();
+  // round arrow: on to the next one
+  if(won&&leaving<0){
+    const k=ease((T-hopAt-1)/.6);
+    if(hopAt>=0&&k>0){
+      const {x,y,r}=AR;
+      g.globalAlpha=k*.96;softShadow(true);g.fillStyle='#fff';g.beginPath();g.arc(x,y,r,0,7);g.fill();softShadow(false);
+      g.strokeStyle=INK;g.lineWidth=r*.13;g.lineCap='round';
+      const ar=r*.46,a0=-Math.PI*.35,a1=a0+Math.PI*1.55;
+      g.beginPath();g.arc(x,y,ar,a0,a1);g.stroke();
+      const hx=x+Math.cos(a1)*ar,hy=y+Math.sin(a1)*ar,dir=a1+Math.PI/2,hs=r*.22;
+      g.fillStyle=INK;g.beginPath();
+      g.moveTo(hx+Math.cos(dir)*hs*1.1,hy+Math.sin(dir)*hs*1.1);
+      g.lineTo(hx+Math.cos(dir-Math.PI/2)*hs,hy+Math.sin(dir-Math.PI/2)*hs);
+      g.lineTo(hx+Math.cos(dir+Math.PI/2)*hs,hy+Math.sin(dir+Math.PI/2)*hs);g.fill();
+      g.globalAlpha=1;
+    }
+  }
+}
+// The card that says what to count: one of them, gently breathing. After the right
+// answer it grows to show "= 3" next to it.
+function drawPrompt(){
+  const s=PC.s,won=phase==='won'&&hopAt>=0,k=won?ease((T-hopAt)/.6):0;
+  let w=s,h=s,ox=0,oy=0;
+  if(wide){h=s*(1+.75*k);oy=-s*.375*k}else{w=s*(1+.75*k);ox=-s*.375*k}
+  const x=PC.x-s/2+ox,y=PC.y-s/2+oy;
+  g.globalAlpha=fade;softShadow(true);g.fillStyle=CARD;roundRect(x,y,w,h,s*.22);g.fill();softShadow(false);
+  const br=.5+.5*Math.sin(T*2.2),ps=phase==='play'?1+.04*br:1;
+  const cx=x+s/2,cy=y+s/2;
+  drawThing(target,cx,cy,s*.62*ps);
+  if(k>0){
+    g.globalAlpha=fade*k;g.fillStyle=INK;g.font=FONT(Math.round(s*.5));g.textAlign='center';g.textBaseline='middle';
+    if(wide)g.fillText(n,cx,cy+s*.72);else g.fillText(n,cx+s*.75,cy+s*.03);
+  }
+  g.globalAlpha=1;
+}
+function drawChoices(){
+  const st=STEPS[cfg.step],won=phase==='won';
+  for(const c of choices){
+    let a=fade;
+    if(won)a*=c.v===n?Math.max(0,1-ease((T-hopAt-.2)/.5)):Math.max(0,1-ease(phaseT/.4));
+    else if(c.gone)a*=1-.7*c.gone;
+    if(a<=.01)continue;
+    let dx=0;if(c.wobT>-9){const k=(T-c.wobT)/.5;if(k<1)dx=Math.sin(k*Math.PI*4)*BS*.05*(1-k)}
+    const glow=won&&c.v===n;
+    g.globalAlpha=a;softShadow(true);g.fillStyle=glow?'#fff6dd':'#fff';
+    roundRect(c.x-BS/2+dx,c.y-BS/2,BS,BS,BS*.22);g.fill();softShadow(false);
+    g.fillStyle=INK;g.textAlign='center';g.textBaseline='middle';
+    if(st.hint){
+      g.font=FONT(Math.round(BS*.44));g.fillText(c.v,c.x+dx,c.y-BS*.13);
+      dotHint(c.v,c.x+dx,c.y+BS*.27,BS*.7,'rgba(125,113,102,.5)');
+    }else{
+      g.font=FONT(Math.round(BS*.56));g.fillText(c.v,c.x+dx,c.y+BS*.03);
+    }
+  }
+  g.globalAlpha=1;
+}
+
+/* ---------- sound: soft counting tones, a quiet chime, the numbers said out loud ---------- */
+let AC=null,master=null;
+function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+  if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;
+    master=AC.createGain();master.gain.value=.45;master.connect(lp);lp.connect(AC.destination)}
+  if(AC.state!=='running'){const pr=AC.resume();if(pr&&pr.catch)pr.catch(()=>{})}return true}catch(e){return false}}
+function note(f,t,vol,dur,type){
+  const o=AC.createOscillator(),gn=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+  gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(vol,t+.012);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(gn);gn.connect(master);o.start(t);o.stop(t+dur+.05);return o;
+}
+// each count steps one note up the scale, so the amount can be heard growing
+const SCALE=[392,440,523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98,1760];
+function tone(i){if(!audioOK())return;const t=AC.currentTime,f=SCALE[Math.min(SCALE.length-1,i-1)];note(f,t,.2,.5);note(f*2,t,.03,.15,'triangle')}
+function tock(){if(!audioOK())return;const t=AC.currentTime;note(196,t,.12,.18)}
+function chime(){if(!audioOK())return;const t=AC.currentTime;[523.25,659.25,783.99,1046.5].forEach((f,i)=>note(f,t+i*.15,.13,1.1))}
+// What to count, said out loud: "How many apples?" (and, after, "Three apples!")
+const NAMES={blue:['blue dot','blue dots'],red:['red dot','red dots'],yellow:['yellow dot','yellow dots'],purple:['purple dot','purple dots'],
+  apple:['apple','apples'],pear:['pear','pears'],orange:['orange','oranges'],lemon:['lemon','lemons']};
+const askText=()=>'How many '+NAMES[target][1]+'?';
+const answerText=()=>{const w=WORDS[n]||String(n);return w.charAt(0).toUpperCase()+w.slice(1)+' '+NAMES[target][n===1?0:1]+'!'};
+const WORDS=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
+function say(v){speak(typeof v==='number'?WORDS[v]||String(v):v)}
+let spoken='';
+function speak(text){
+  spoken=text;
+  if(!cfg.voice||!cfg.snd||!('speechSynthesis' in window))return;
+  try{const ss=speechSynthesis;ss.cancel();if(ss.paused)ss.resume();
+    const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.85;u.pitch=1.05;u.volume=.8;ss.speak(u)}catch(e){}
+}
+
+/* ---------- touch ---------- */
+const menu=$('menu');
+function tap(x,y){
+  audioOK();
+  if(leaving>=0||fade<.6)return;
+  if(phase==='won'){
+    if(hopAt>=0&&T>hopAt+1){const dx=x-AR.x,dy=y-AR.y;if(dx*dx+dy*dy<AR.r*AR.r*1.8)leaving=0}
+    return;
+  }
+  // the what-to-count card: hear the question again
+  if(Math.abs(x-PC.x)<PC.s*.6&&Math.abs(y-PC.y)<PC.s*.6){speak(askText());return}
+  // a number card?
+  for(const c of choices){
+    if(Math.abs(x-c.x)<BS*.55&&Math.abs(y-c.y)<BS*.55){
+      if(c.gone)return;
+      if(c.v===n){
+        phase='won';phaseT=0;
+        countQ=items.filter(it=>it.kind===target&&!it.num);countAt=T+.25;
+        // count the missed ones in screen order: top to bottom, left to right
+        countQ.sort((a,b)=>Math.abs(a.y-b.y)>S*.5?a.y-b.y:a.x-b.x);
+        grow();
+      }else{c.wobT=T;c.gone=.001;missed=true;tock()}
+      return;
+    }
+  }
+  // one of the things? the nearest one within reach
+  let best=null,bd=1e9;
+  for(const it of items){const d=(it.x-x)**2+(it.y-y)**2;if(d<bd){bd=d;best=it}}
+  if(best&&bd<(S*.62)**2){
+    if(best.kind!==target){best.wobT=T;return}
+    if(best.num){best.tapT=T;return}
+    countIt(best);
+  }
+}
+// Kumon-style mastery: three right in a row (first try) moves up one step;
+// two rounds in a row with a wrong try moves back one, never below the chosen level.
+function grow(){
+  if(!missed){streak++;missStreak=0}else{streak=0;missStreak++}
+  if(!cfg.grow)return;
+  if(streak>=3&&cfg.step<STEPS.length-1){cfg.step++;streak=0;saveCfg()}
+  else if(missStreak>=2&&cfg.step>cfg.floor){cfg.step--;missStreak=0;saveCfg()}
+}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();tap(e.clientX,e.clientY)});
+
+/* ---------- grown-up menu ---------- */
+const gear=$('gear'),ring=$('ring');gear.innerHTML=HubIcons.svg('gear');
+let restart=false;
+function grid(id,items,cur,set){
+  const el=$(id);el.innerHTML='';
+  items.forEach(it=>{const b=document.createElement('button');b.innerHTML=(it[1].charAt(0)==='<'?it[1]:'<span>'+it[1]+'</span>')+it[2];
+    if(cur===it[0])b.className='sel';b.onclick=()=>{set(it[0]);saveCfg();buildMenu()};el.appendChild(b)});
+}
+const NOTES=['1 to 3 dots, one color','2 to 5 dots, one color','2 to 5 of one fruit','Two colors, each in its own row','Three colors in rows','Three fruits in rows','Two colors mixed in a grid','Three fruits mixed in a grid','Fruit and dots mixed in a grid','Fruit and dots scattered, up to 10'];
+function buildMenu(){
+  grid('levelGrid',[['easy','\u{1F331}','Easy'],['medium','\u{1F33F}','Medium'],['hard','\u{1F333}','Hard']],bandOf(cfg.step),v=>{cfg.step=cfg.floor=BANDS[v];restart=true;streak=missStreak=0});
+  const el=$('stepGrid');el.innerHTML='';
+  STEPS.forEach((s,i)=>{const b=document.createElement('button');b.textContent=i+1;
+    if(i===cfg.step)b.className='sel';else if(bandOf(i)===bandOf(cfg.step))b.className='band';
+    b.onclick=()=>{cfg.step=i;cfg.floor=BANDS[bandOf(i)];restart=true;streak=missStreak=0;saveCfg();buildMenu()};el.appendChild(b)});
+  $('stepNote').textContent='Step '+(cfg.step+1)+': '+NOTES[cfg.step]+'.';
+  grid('growGrid',[[true,'↗️','On'],[false,'⏸️','Off']],cfg.grow,v=>{cfg.grow=v});
+  grid('voiceGrid',[[true,'\u{1F5E3}\uFE0F','On'],[false,'—','Off']],cfg.voice,v=>{cfg.voice=v;if(v)speak(askText())});
+  grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)tone(3)});
+}
+function openMenu(){restart=false;buildMenu();menu.classList.add('open')}
+function closeMenu(){menu.classList.remove('open');showGear();if(restart){lastN=0;newRound()}}
+$('go').onclick=closeMenu;
+let holdT=0,gearTimer=0;
+function showGear(){gear.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>gear.classList.add('dim'),6000)}
+gear.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring.classList.remove('on');void ring.offsetWidth;ring.classList.add('on');clearTimeout(holdT);holdT=setTimeout(()=>{ring.classList.remove('on');openMenu()},1000)});
+const endHold=()=>{clearTimeout(holdT);ring.classList.remove('on')};
+gear.addEventListener('pointerup',endHold);gear.addEventListener('pointercancel',endHold);gear.addEventListener('pointerleave',endHold);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(!menu.classList.contains('open'))e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+let wl=null;async function wake(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){}}
+let lastTs=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();lastTs=0}});wake();
+
+/* ---------- boot ---------- */
+addEventListener('resize',layout);
+newRound();fade=1;
+if(q.has('t'))update(+q.get('t'));
+if(q.has('menu'))openMenu();
+if(q.has('nogear'))gear.style.display='none';else showGear();
+const STILL=q.has('still');
+function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(!STILL)update(dt);render()}
+requestAnimationFrame(frame);
+// for testing: HM.step(seconds), HM.tap(x,y), HM.answer(v), HM.countAll(), HM.next(), HM.state
+window.HM={step(s){for(let i=0;i<s*30;i++)update(1/30);render()},tap,newRound,
+  answer(v){const c=choices.find(c=>c.v===v);if(c)tap(c.x,c.y)},
+  countAll(){items.filter(it=>it.kind===target).forEach(it=>tap(it.x,it.y))},
+  next(){tap(AR.x,AR.y)},
+  get spoken(){return spoken},get state(){return{step:cfg.step,floor:cfg.floor,target,n,phase,counted,choices:choices.map(c=>c.v),items:items.length,streak,missStreak}}};
+</script></body></html>
