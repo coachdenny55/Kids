@@ -15,7 +15,7 @@
   - Every song is public domain; where each comes from is in SONGS below and in
     the grown-up menu. Every sound is made on the device with Web Audio (the
     instruments are Mini Mixer's), so it works offline.
-  Test helpers: ?menu ?nogear ?song=twinkle|mary|... ?speed=wait|slow|med|quick
+  Test helpers: ?menu ?nogear ?song=twinkle|mary|...|jingle|wewish|joy|silent ?speed=wait|slow|med|quick
   ?keys=song|any ?inst=piano|bells|flute|guitar|accordion|soft ?at=BEATS (freeze the song at a beat)
   and window.ST.press(midi) / release(midi) / start() / listen() / stop() / step(seconds) / song.
 -->
@@ -70,6 +70,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 <div id="menu"><div class="panel">
 <h1>Song Tiles &#127925;</h1>
 <h2>Song</h2><div class="grid songs" id="songGrid"></div>
+<h2>Christmas</h2><div class="grid songs" id="xmasGrid"></div>
 <div id="src"></div>
 <h2>Speed</h2><div class="grid" id="speedGrid"></div>
 <h2>Keys</h2><div class="grid two" id="keysGrid"></div>
@@ -196,9 +197,16 @@ const SONGS={
   ode:{name:'Ode to Joy',src:'Ludwig van Beethoven, from his Ninth Symphony, 1824.',
     n:'E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:.5 D4:2 E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 D4:1.5 C4:.5 C4:2'},
   jingle:{name:'Jingle Bells',src:'James Lord Pierpont, 1857 (the chorus).',
-    n:'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 G4:1 G4:1 F4:1 D4:1 C4:4'}
+    n:'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 G4:1 G4:1 F4:1 D4:1 C4:4'},
+  wewish:{name:'We Wish You a Merry Christmas',src:'Traditional English carol from the West Country.',
+    n:'G4:1 C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1 G4:1 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:1 A4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:3'},
+  joy:{name:'Joy to the World',src:'Words: Isaac Watts, 1719. Tune as arranged by Lowell Mason, 1839.',
+    n:'C5:1 B4:.75 A4:.25 G4:1.5 F4:.5 E4:1 D4:1 C4:1.5 G4:.5 A4:1.5 A4:.5 B4:1.5 B4:.5 C5:2.5 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 E4:.5 E4:.5 E4:.5 E4:.5 E4:.75 F4:.25 G4:1.5 F4:.25 E4:.25 D4:.5 D4:.5 D4:.5 D4:.75 E4:.25 F4:1.5 E4:.25 D4:.25 C4:.5 C5:1 A4:.5 G4:.75 F4:.25 E4:.5 F4:.5 E4:1 D4:1 C4:2'},
+  silent:{name:'Silent Night',src:'Music: Franz Xaver Gruber; words: Joseph Mohr; Austria, 1818. English words: John Freeman Young, 1859.',
+    n:'G4:.75 A4:.25 G4:.5 E4:1.5 G4:.75 A4:.25 G4:.5 E4:1.5 D5:1 D5:.5 B4:1.5 C5:1 C5:.5 G4:1.5 A4:1 A4:.5 C5:.75 B4:.25 A4:.5 G4:.75 A4:.25 G4:.5 E4:1.5 A4:1 A4:.5 C5:.75 B4:.25 A4:.5 G4:.75 A4:.25 G4:.5 E4:1.5 D5:1 D5:.5 F5:.75 D5:.25 B4:.5 C5:1.5 E5:1.5 C5:.75 G4:.25 E4:.5 G4:.75 F4:.25 D4:.5 C4:3'}
 };
-const SONG_ORDER=['hotcross','mary','twinkle','row','london','frere','macdonald','oldman','birthday','ode','jingle'];
+const SONG_ORDER=['hotcross','mary','twinkle','row','london','frere','macdonald','oldman','birthday','ode'];
+const XMAS_ORDER=['jingle','wewish','joy','silent'];
 // beat = seconds per beat
 const SPEEDS={wait:{name:'Wait for me',beat:.8,wait:true,icon:'\u{1F422}'},slow:{name:'Slow',beat:1,icon:'\u{1F40C}'},med:{name:'Medium',beat:.75,icon:'\u{1F6B6}'},quick:{name:'Quick',beat:.5,icon:'\u{1F407}'}};
 if(!SONGS[cfg.song])cfg.song='twinkle';if(!SPEEDS[cfg.speed])cfg.speed='wait';
@@ -341,6 +349,7 @@ const menu=$('menu'),gear=$('gear'),ring=$('ring');gear.innerHTML=HubIcons.svg('
 function grid(id,items,cur,set){const g=$(id);g.innerHTML='';items.forEach(it=>{const b=document.createElement('button');b.innerHTML=(it[2]?'<span>'+it[2]+'</span>':'')+it[1];if(cur===it[0])b.className='sel';b.onclick=()=>{set(it[0]);saveCfg();buildMenu();layout()};g.appendChild(b)})}
 function buildMenu(){
   grid('songGrid',SONG_ORDER.map(id=>[id,SONGS[id].name]),cfg.song,v=>{cfg.song=v;SONG=parseSong(v)});
+  grid('xmasGrid',XMAS_ORDER.map(id=>[id,SONGS[id].name]),cfg.song,v=>{cfg.song=v;SONG=parseSong(v)});
   $('src').textContent='Where it comes from: '+SONGS[cfg.song].src;
   grid('speedGrid',Object.keys(SPEEDS).map(id=>[id,SPEEDS[id].name,SPEEDS[id].icon]),cfg.speed,v=>{cfg.speed=v});
   grid('keysGrid',[['song','Each key plays its note','\u{1F3B9}'],['any','Any key plays the song','✨']],cfg.keys,v=>{cfg.keys=v});
