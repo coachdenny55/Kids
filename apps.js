@@ -19,10 +19,12 @@ self.CACHE_VERSION = 8;
 self.CACHE_VERSION = 7;
 self.CACHE_VERSION = 8;
 self.CACHE_VERSION = 11;
+self.CACHE_VERSION = 12;
 
 self.SHELVES = [
   { id: "watch", name: "Watch" },
   { id: "play",  name: "Play" },
+  { id: "games", name: "Games" },
   { id: "learn", name: "Learn" },
   { id: "read",  name: "Read" }
 ];
@@ -40,6 +42,7 @@ self.APPS = [
   { name: "Little Learners", file: "LittleLetters.html", href: "LittleLetters.html?set=learn", shelf: "learn", emoji: "\u{1F524}", color: "#E8C4B8" },
   { name: "Bubbles",        file: "Bubbles.html",       shelf: "play",  emoji: "\u{1FAE7}", color: "#CFE3EF" },
   { name: "Little Letters", file: "LittleLetters.html", href: "LittleLetters.html?set=learn", shelf: "learn", emoji: "\u{1F524}", color: "#E8C4B8" },
+  { name: "Ball Drop",      file: "BallDrop.html",      shelf: "games", emoji: "\u{1F9FA}", color: "#E6D3B8" },
   { name: "Nursery Rhymes", file: "LittleLetters.html", href: "LittleLetters.html?set=read",  shelf: "read",  emoji: "\u{1F4D6}", color: "#E9DDB5" }
 ];
 
