@@ -18,6 +18,7 @@ self.CACHE_VERSION = 9;
 self.CACHE_VERSION = 8;
 self.CACHE_VERSION = 7;
 self.CACHE_VERSION = 8;
+self.CACHE_VERSION = 11;
 
 self.SHELVES = [
   { id: "watch", name: "Watch" },
