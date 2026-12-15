@@ -11,11 +11,10 @@
 self.HUB_NAME = "Window Seat";
 
 // Bump this whenever any file changes, so iPads pick up the new version.
-self.CACHE_VERSION = 15;
+self.CACHE_VERSION = 16;
 
 self.SHELVES = [
   { id: "watch", name: "Watch" },
-  { id: "play",  name: "Play" },
   { id: "games", name: "Games" },
   { id: "learn", name: "Learn" },
   { id: "read",  name: "Read" }
@@ -24,17 +23,17 @@ self.SHELVES = [
 // file: the HTML file to cache. href (optional): where the tile goes, when it
 // opens part of a file. LittleLetters.html is one file split across three shelves.
 // tag (optional): a small word on the tile's corner, such as "Learn" for a game
-// that also teaches. Every game goes on the Games shelf, so a new game is one line
-// here with shelf: "games".
+// that also teaches. Every game or toy goes on the Games shelf (Play was folded
+// into it Dec 2026), so a new one is one line here with shelf: "games".
 self.APPS = [
   { name: "Road Trip",       file: "RoadTrip.html",      shelf: "watch", emoji: "\u{1F697}", color: "#BFD8C9" },
   { name: "Snow Day",        file: "SnowDay.html",       shelf: "watch", emoji: "\u26C4",    color: "#D3E0EE" },
   { name: "Aquarium",        file: "Aquarium.html",      shelf: "watch", emoji: "\u{1F420}", color: "#BFDDE3" },
   { name: "Plane Window",    file: "PlaneWindow.html",   shelf: "watch", emoji: "\u2708\uFE0F", color: "#CFE0EF" },
   { name: "Car Window",      file: "CarWindow.html",     shelf: "watch", emoji: "\u{1FA9F}", color: "#CFE0D8" },
-  { name: "Bubbles",         file: "Bubbles.html",       shelf: "play",  emoji: "\u{1FAE7}", color: "#CFE3EF" },
-  { name: "Mini Mixer",      file: "MiniMixer.html",     shelf: "play",  emoji: "\u{1F3B9}", color: "#E6D3B8" },
-  { name: "Train Set",       file: "TrainSet.html",      shelf: "play",  emoji: "\u{1F682}", color: "#E3CFAE" },
+  { name: "Bubbles",         file: "Bubbles.html",       shelf: "games", emoji: "\u{1FAE7}", color: "#CFE3EF" },
+  { name: "Mini Mixer",      file: "MiniMixer.html",     shelf: "games", emoji: "\u{1F3B9}", color: "#E6D3B8" },
+  { name: "Train Set",       file: "TrainSet.html",      shelf: "games", emoji: "\u{1F682}", color: "#E3CFAE" },
   { name: "Tic-Tac-Toe",     file: "TicTacToe.html",     shelf: "games", emoji: "\u2B55",    color: "#EBD9C6" },
   { name: "Four in a Row",   file: "FourInARow.html",    shelf: "games", emoji: "\u{1F7E1}", color: "#C8D7E8" },
   { name: "Ball Drop",       file: "BallDrop.html",      shelf: "games", emoji: "\u{1F9FA}", color: "#E6D3B8" },
