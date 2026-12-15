@@ -25,9 +25,10 @@ body {
 main { max-width: 1100px; margin: 0 auto; }
 h1 { text-align: center; }
 h1 { font-size: 15px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin: 4px 4px 8px; }
-/* Shelves sit side by side and wrap, so a few apps fit on one screen without scrolling. */
-:root { --tile: clamp(140px, calc(50vw - 40px), 230px); }
-#shelves { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; }
+/* Shelves stack, one row of tiles each, wrapping when a shelf holds more than fits. */
+/* Tiles size by width, and also by height so a phone on its side shows more of the hub at once. */
+:root { --tile: clamp(110px, min(calc(50vw - 40px), calc(50vh - 60px)), 230px); }
+#shelves { display: block; }
 section { margin: 14px 0 18px; }
 h2 { font-size: 22px; font-weight: 700; margin: 0 4px 12px; }
 .shelf { display: flex; flex-wrap: wrap; gap: 18px; }
@@ -39,6 +40,8 @@ a.tile {
 a.tile:active { transform: scale(.97); }
 a.tile:focus-visible { outline: 4px solid #2d5a7b; outline-offset: 3px; }
 .tile .pic { font-size: calc(var(--tile) * .45); line-height: 1; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+a.tile { position: relative; }
+.tile .tag { position: absolute; top: 12px; right: 14px; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--soft); background: rgba(255,255,255,.6); border-radius: 10px; padding: 3px 8px; }
 .tile .name { font-size: clamp(16px, calc(var(--tile) * .1), 23px); font-weight: 700; text-align: center; padding: 0 10px; }
 footer { color: var(--soft); font-size: 13px; line-height: 1.5; margin: 30px auto 0; max-width: 560px; text-align: center; }
 </style>
@@ -66,7 +69,9 @@ footer { color: var(--soft); font-size: 13px; line-height: 1.5; margin: 30px aut
       t.setAttribute("aria-label", a.name);
       var p = document.createElement("span"); p.className = "pic"; p.setAttribute("aria-hidden", "true"); p.textContent = a.emoji;
       var n = document.createElement("span"); n.className = "name"; n.textContent = a.name;
-      t.appendChild(p); t.appendChild(n); grid.appendChild(t);
+      t.appendChild(p); t.appendChild(n);
+      if (a.tag) { var g = document.createElement("span"); g.className = "tag"; g.textContent = a.tag; t.appendChild(g); }
+      grid.appendChild(t);
     });
     sec.appendChild(grid); root.appendChild(sec);
   });
@@ -74,6 +79,6 @@ footer { color: var(--soft); font-size: 13px; line-height: 1.5; margin: 30px aut
   document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 })();
 </script>
-<script src="hub.js"></script>
+<script src="hub.js?v=15"></script>
 </body>
 </html>
