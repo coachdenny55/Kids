@@ -14,6 +14,7 @@ self.HUB_NAME = "Window Seat";
 self.CACHE_VERSION = 6;
 self.CACHE_VERSION = 10;
 self.CACHE_VERSION = 7;
+self.CACHE_VERSION = 9;
 
 self.SHELVES = [
   { id: "watch", name: "Watch" },
@@ -28,6 +29,7 @@ self.APPS = [
   { name: "Road Trip",      file: "RoadTrip.html",      shelf: "watch", emoji: "\u{1F697}", color: "#BFD8C9" },
   { name: "Snow Day",       file: "SnowDay.html",       shelf: "watch", emoji: "\u26C4",    color: "#D3E0EE" },
   { name: "Mini Mixer",     file: "MiniMixer.html",     shelf: "play",  emoji: "\u{1F3B9}", color: "#E6D3B8" },
+  { name: "Aquarium",       file: "Aquarium.html",      shelf: "watch", emoji: "\u{1F420}", color: "#BFDDE3" },
   { name: "Thinking Games", file: "LittleLetters.html", href: "LittleLetters.html?set=play",  shelf: "play",  emoji: "\u{1F9E9}", color: "#C9D3E6" },
   { name: "Little Learners", file: "LittleLetters.html", href: "LittleLetters.html?set=learn", shelf: "learn", emoji: "\u{1F524}", color: "#E8C4B8" },
   { name: "Bubbles",        file: "Bubbles.html",       shelf: "play",  emoji: "\u{1FAE7}", color: "#CFE3EF" },
