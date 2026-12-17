@@ -8,15 +8,13 @@
 <style>
 html,body{margin:0;height:100%;background:#222;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:-apple-system,system-ui,sans-serif}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
-#gear,#sndB{position:fixed;top:14px;width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
+#gear{position:fixed;top:14px;width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
 #gear{left:max(14px,env(safe-area-inset-left))}
-#sndB{right:max(14px,env(safe-area-inset-right))}
-#gear.dim,#sndB.dim{opacity:.4}
-#gear svg,#sndB svg{width:36px;height:36px;display:block}
+#gear.dim{opacity:.4}
+#gear svg{width:36px;height:36px;display:block}
 .ring{position:fixed;top:14px;width:56px;height:56px;border-radius:50%;border:5px solid #fff;opacity:0;transform:scale(.6);z-index:6;pointer-events:none;box-sizing:border-box}
-#ring{left:max(14px,env(safe-area-inset-left))}#ring2{right:max(14px,env(safe-area-inset-right))}
+#ring{left:max(14px,env(safe-area-inset-left))}
 #ring.on{opacity:.9;transform:scale(1.3);transition:transform 1s linear,opacity .2s}
-#ring2.on{opacity:.9;transform:scale(1.3);transition:transform 2s linear,opacity .2s}
 #menu{position:fixed;inset:0;background:rgba(15,20,30,.72);display:none;z-index:10;padding:16px;box-sizing:border-box;overflow:auto}
 #menu.open{display:flex}
 .panel{margin:auto;background:#fff;border-radius:26px;padding:22px 26px;max-width:720px;width:100%;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.4)}
@@ -24,6 +22,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .grid button{font-size:12px;padding:8px 2px;overflow:hidden;text-overflow:ellipsis;border-radius:16px;border:3px solid #dde;background:#f4f6fa;color:#223;font-weight:600}
 .grid button span{display:block;font-size:26px;margin-bottom:2px}
+.grid button .hub-icon{width:26px;height:26px;display:block;margin:0 auto 2px;color:#8e8e93}
 .grid button.sel{border-color:#2a7de1;background:#e4f0ff}
 input[type=range]{width:100%;height:40px}
 .lab{display:flex;justify-content:space-between;color:#667;font-size:14px}
@@ -34,7 +33,7 @@ label{display:block;font-size:17px;margin:6px 0}
 </style>
 <script src="hub.js?v=25"></script></head><body>
 <canvas id="c"></canvas>
-<div class="ring" id="ring2"></div><div id="sndB" aria-label="Hold to turn sound on or off"></div><div class="ring" id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
+<div class="ring" id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu"><div class="panel">
 <h1>Car Window &#129695;</h1>
 <h2>Scenery</h2><div class="grid" id="sceneGrid"></div>
@@ -42,11 +41,11 @@ label{display:block;font-size:17px;margin:6px 0}
 <h2>Time of day</h2><div class="grid" id="todGrid"></div>
 <h2>Speed</h2><input type="range" id="speed" min="0" max="4" step="1"><div class="lab"><span>&#128034; Slow</span><span>Faster &#128007;</span></div>
 <h2>Which window</h2><div class="grid" id="sideGrid"></div>
+<h2>Sound (quiet road and rain)</h2><div class="grid" id="sndGrid"></div>
 <h2>Options</h2><label><input type="checkbox" id="trains"> Trains go by now and then</label>
-<label><input type="checkbox" id="snd"> Quiet road and rain sounds</label>
 <button id="go">Keep driving</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">You are in the back seat, looking out the side window while the car drives through the same places as Road Trip. To open this menu later, press and hold the gear in the top-left corner for 1 second. To turn sound on or off, press and hold the speaker in the top-right corner for 2 seconds. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
+<div class="tip">You are in the back seat, looking out the side window while the car drives through the same places as Road Trip. To open this menu later, press and hold the gear in the top-left corner for 1 second. Sound starts on every time the app opens; turn it off under Sound above or with the iPad's volume buttons. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
 </div></div>
 <script>
 "use strict";
@@ -66,6 +65,7 @@ const EMOJI=['\u{1F33D}','\u{1F404}','\u{1F332}','\u{1F3D4}️','\u{1F30A}','\u{
 const SPEEDS=[150,230,320,430,560]; /* roadside units per second */
 let cfg={scene:-1,speed:2,wx:-1,tod:0,side:0,trains:true,snd:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('carwindow')||'{}'))}catch(e){}
+cfg.snd=true; // sound always starts on; Off in the grown-up menu lasts until the app is closed
 function saveCfg(){try{localStorage.setItem('carwindow',JSON.stringify(cfg))}catch(e){}}
 const q=new URLSearchParams(location.search);
 /* ?pair=A,B (test): scenery A until distance 0, then B, so a transition can be looked at with &at= */
@@ -576,28 +576,26 @@ function render(){FL=cfg.side?-1:1;updLight();HITS.length=0;ctx.setTransform(1,0
 
 /* ---------- grown-up menu ---------- */
 const $=id=>document.getElementById(id);
-const menu=$('menu'),gear=$('gear'),ring=$('ring'),sndB=$('sndB'),ring2=$('ring2');
+const menu=$('menu'),gear=$('gear'),ring=$('ring');
 function grid(id,items,cur,set){const g=$(id);g.innerHTML='';for(const it of items){const b=document.createElement('button');b.innerHTML='<span>'+it[1]+'</span>'+it[2];if(cur===it[0])b.className='sel';b.onclick=()=>{set(it[0]);saveCfg();buildMenu()};g.appendChild(b)}}
 function buildMenu(){
   grid('sceneGrid',[[-1,'\u{1F3B2}','Random']].concat(NAMES.map((n,i)=>[i,EMOJI[i],n])),cfg.scene,v=>{cfg.scene=v;resetWorld()});
   grid('wxGrid',[[-1,'\u{1F3B2}','Random'],[0,'☀️','Clear'],[1,'\u{1F327}️','Rain'],[2,'❄️','Snow'],[3,'\u{1F4A8}','Windy'],[4,'\u{1F32B}️','Foggy']],cfg.wx,v=>cfg.wx=v);
   grid('todGrid',[[-1,'\u{1F3B2}','Random'],[0,'☀️','Day'],[1,'\u{1F305}','Sunset'],[2,'\u{1F319}','Night']],cfg.tod,v=>cfg.tod=v);
   grid('sideGrid',[[0,'⬅️','Left window'],[1,'➡️','Right window']],cfg.side,v=>{cfg.side=v;train=null});
-  $('speed').value=cfg.speed;$('snd').checked=!!cfg.snd;$('trains').checked=!!cfg.trains}
+  grid('sndGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)audioOK();updSound()});
+  $('speed').value=cfg.speed;$('trains').checked=!!cfg.trains}
 $('speed').oninput=e=>{cfg.speed=+e.target.value;saveCfg()};
-$('snd').onchange=e=>{cfg.snd=e.target.checked;saveCfg();sndIcon();if(cfg.snd)audioOK()};
 $('trains').onchange=e=>{cfg.trains=e.target.checked;saveCfg();if(!cfg.trains)train=null};
 function openMenu(){buildMenu();menu.classList.add('open')}
 function closeMenu(){menu.classList.remove('open');showGear()}
 $('go').onclick=closeMenu;
-let holdT=0,gearTimer=0,sHold=0;
-function showGear(){gear.classList.remove('dim');sndB.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>{gear.classList.add('dim');sndB.classList.add('dim')},6000)}
+let holdT=0,gearTimer=0;
+function showGear(){gear.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>gear.classList.add('dim'),6000)}
 gear.innerHTML=HubIcons.svg('gear');
-function sndIcon(){sndB.innerHTML=HubIcons.svg(cfg.snd?'sound':'sound-off')}
 function holdBtn(el,rg,ms,fn){el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();rg.classList.remove('on');void rg.offsetWidth;rg.classList.add('on');clearTimeout(el._h);el._h=setTimeout(()=>{rg.classList.remove('on');fn()},ms)});
   const end=()=>{clearTimeout(el._h);rg.classList.remove('on')};for(const n of ['pointerup','pointercancel','pointerleave'])el.addEventListener(n,end)}
 holdBtn(gear,ring,1000,openMenu);
-holdBtn(sndB,ring2,2000,()=>{cfg.snd=!cfg.snd;saveCfg();sndIcon();$('snd').checked=cfg.snd;if(cfg.snd)audioOK();showGear()});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();if(!menu.classList.contains('open'))animalTap(e.clientX,e.clientY)});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(!menu.classList.contains('open'))e.preventDefault()},{passive:false});
@@ -612,8 +610,7 @@ if(q.has('sim')){const n=+q.get('sim')*20;for(let i=0;i<n;i++)update(.05)}
 if(q.has('train')){FL=cfg.side?-1:1;tryTrain(vNow)}
 const STILL=q.has('still');
 if(q.has('menu'))openMenu();
-sndIcon();
-if(q.has('nogear')){gear.style.display='none';sndB.style.display='none'}else showGear();
+if(q.has('nogear'))gear.style.display='none';else showGear();
 let lastTs=0;
 function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(!STILL)update(dt);render()}
 requestAnimationFrame(frame);

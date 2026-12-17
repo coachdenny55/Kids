@@ -53,6 +53,8 @@ button.tile { cursor: pointer; }
 #block, #target { cursor: pointer; }
 .cgrid { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; }
 .speaker[hidden] { display: none; }
+/* Sound is turned on or off only in Settings (Dec 2026), so the corner speaker buttons stay hidden. */
+.speaker, .speaker[hidden] { display: none !important; }
 .cgrid span { font-family: var(--font-emoji); font-weight: 400; line-height: 1; text-align: center; }
 body[data-learnset="numbers"] .letters-only { display: none !important; }
 .tile.emoji { font-family: var(--font-emoji); font-weight: 400; }
@@ -348,8 +350,10 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
       <h2 id="settings-title">Settings</h2>
       <button class="ctl" id="close-settings" type="button">Done</button>
     </header>
+    <div class="setrow"><h3>Sound</h3><div class="opts" id="opt-sound"></div>
+      <p class="hint">Sound starts on every time the app opens. Off lasts until the app is closed; the iPad's volume buttons work too.</p></div>
     <div class="setrow"><h3>Say it out loud automatically</h3><div class="opts" id="opt-auto"></div>
-      <p class="hint">Tap the big letter any time to hear it. The speaker button in the corner turns all sound on or off (a line through it means off).</p></div>
+      <p class="hint">Tap the big letter any time to hear it.</p></div>
     <div class="setrow match-only words-only"><h3>Word length</h3><div class="opts" id="opt-wordlen"></div></div>
     <div class="setrow match-only"><h3>How many to practice</h3><div class="opts" id="opt-pool"></div>
       <p class="hint">Start small. The game uses the first ones in the list, which are the easiest.</p></div>
@@ -1161,6 +1165,8 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
     group("opt-pcount", [2, 3, 4, 5, 6].map(function (n) { return { value: n, label: String(n) }; }), function (v) { return v === patCount; }, function (v) { patCount = v; if (view === "pattern") renderPat(); });
     group("opt-phide", [[0, "Never"], [3, "3 sec"], [5, "5 sec"], [10, "10 sec"]].map(function (o) { return { value: o[0], label: o[1] }; }),
       function (v) { return v === patHide; }, function (v) { patHide = v; if (view === "pattern") renderPat(); });
+    group("opt-sound", [{ value: true, label: "On" }, { value: false, label: "Off" }],
+      function (v) { return v === !muted; }, function (v) { setMuted(!v, true); });
     group("opt-auto", [{ value: true, label: "On" }, { value: false, label: "Off" }],
       function (v) { return v === speak; }, function (v) { speak = v; if (!v) stopSounds(); });
     group("opt-case", [{ value: "upper", label: "ABC" }, { value: "lower", label: "abc" }, { value: "both", label: "Aa" }],

@@ -8,16 +8,13 @@
 <style>
 html,body{margin:0;height:100%;background:#2d7f98;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:-apple-system,system-ui,sans-serif}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
-#gear,#sndB{position:fixed;top:14px;width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
+#gear{position:fixed;top:14px;width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
 #gear{left:max(14px,env(safe-area-inset-left))}
-#sndB{right:max(14px,env(safe-area-inset-right))}
-#gear.dim,#sndB.dim{opacity:.4}
-#gear svg,#sndB svg{width:36px;height:36px;display:block}
-#ring,#ring2{position:fixed;top:14px;width:56px;height:56px;border-radius:50%;border:5px solid #fff;opacity:0;transform:scale(.6);z-index:6;pointer-events:none;box-sizing:border-box}
+#gear.dim{opacity:.4}
+#gear svg{width:36px;height:36px;display:block}
+#ring{position:fixed;top:14px;width:56px;height:56px;border-radius:50%;border:5px solid #fff;opacity:0;transform:scale(.6);z-index:6;pointer-events:none;box-sizing:border-box}
 #ring{left:max(14px,env(safe-area-inset-left))}
-#ring2{right:max(14px,env(safe-area-inset-right))}
 #ring.on{opacity:.9;transform:scale(1.3);transition:transform 1s linear,opacity .2s}
-#ring2.on{opacity:.9;transform:scale(1.3);transition:transform 2s linear,opacity .2s}
 #menu{position:fixed;inset:0;background:rgba(10,25,35,.72);display:none;z-index:10;padding:16px;box-sizing:border-box;overflow:auto}
 #menu.open{display:flex}
 .panel{margin:auto;background:#fff;border-radius:26px;padding:22px 26px;max-width:560px;width:100%;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.4)}
@@ -25,6 +22,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .grid button{font-size:13px;padding:8px 2px;border-radius:16px;border:3px solid #dde;background:#f4f6fa;color:#223;font-weight:600}
 .grid button span{display:block;font-size:26px;margin-bottom:2px}
+.grid button .hub-icon{width:26px;height:26px;display:block;margin:0 auto 2px;color:#8e8e93}
 .grid button.sel{border-color:#2a7de1;background:#e4f0ff}
 #hub{margin-top:10px;width:100%;font-size:17px;padding:12px;border:3px solid #dde;border-radius:18px;background:#f4f6fa;color:#223;font-weight:600}
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
@@ -59,7 +57,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 </style>
 <script src="hub.js?v=19"></script></head><body>
 <canvas id="c"></canvas>
-<div id="ring2"></div><div id="sndB" aria-label="Hold to turn sound on or off"></div><div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
+<div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu" class="ov2"><div class="panel">
 <h1>Aquarium &#128032;</h1>
 <h2>Tank light</h2><div class="grid" id="todGrid"></div>
@@ -68,9 +66,10 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 <h2>Your own fish</h2><div class="grid"><button id="drawB"><span>🖍️</span>Draw a fish</button><button id="mineB"><span>🐠</span>My fish</button></div>
 <h2>Tap the water to</h2><div class="grid" id="tapGrid"></div>
 <h2>Sound</h2><div class="grid" id="sndGrid"></div>
+<h2>Soft water hum (plays only when sound is on)</h2><div class="grid" id="humGrid"></div>
 <button id="go">Back to the fish</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">Draw a fish: draw it facing right (the faint fish shape is only a guide and is not saved), then tap Add to tank. Things to tap: bubbles (they pop), any fish (it wiggles and blows a bubble), the round puffer fish (it puffs up), the crab on the sand, the clam, the bubble stone, the seahorse, and the scuba diver (waves and blows bubbles). Tapping open water drops a pinch of fish food (the fish swim over to eat it) or makes a few bubbles, whichever you pick above. There are no wrong taps. To open this menu later, press and hold the gear in the top-left corner for 1 second. To turn all sound on or off, press and hold the speaker in the top-right corner for 2 seconds.</div>
+<div class="tip">Draw a fish: draw it facing right (the faint fish shape is only a guide and is not saved), then tap Add to tank. Things to tap: bubbles (they pop), any fish (it wiggles and blows a bubble), the round puffer fish (it puffs up), the crab on the sand, the clam, the bubble stone, the seahorse, and the scuba diver (waves and blows bubbles). Tapping open water drops a pinch of fish food (the fish swim over to eat it) or makes a few bubbles, whichever you pick above. There are no wrong taps. To open this menu later, press and hold the gear in the top-left corner for 1 second. Sound starts on every time the app opens; turn it off under Sound above or with the iPad's volume buttons.</div>
 </div></div>
 <div id="paint" class="ov">
 <div class="bar"><button class="btn" id="pCancel">Cancel</button><div class="t">Draw a fish &nbsp;&#10140; nose this way</div><button class="btn blue" id="pDone">Add to tank</button></div>
@@ -99,6 +98,7 @@ function mix(a,b,t){const x=hex2(a),y=hex2(b);return'rgb('+((x[0]+(y[0]-x[0])*t)
 // tap: 0 fish food, 1 bubbles. snd: all sound. hum: soft water sound.
 let cfg={tod:0,fish:1,tap:0,snd:true,hum:false,diver:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('aquarium')||'{}'))}catch(e){}
+cfg.snd=true; // sound always starts on; Off in the grown-up menu lasts until the app is closed
 function saveCfg(){try{localStorage.setItem('aquarium',JSON.stringify(cfg))}catch(e){}}
 const q=new URLSearchParams(location.search);
 if(q.has('tod'))cfg.tod=+q.get('tod');
@@ -688,9 +688,8 @@ function setHum(){const on=cfg.snd&&cfg.hum;if(on&&!hum&&AC){try{
   else if(!on&&hum){const h=hum;hum=null;try{h.g.gain.setTargetAtTime(0,AC.currentTime,.3);setTimeout(()=>{try{h.src.stop();h.lfo.stop()}catch(e){}},1500)}catch(e){}}}
 
 /* ---------- grown-up menu ---------- */
-const menu=$('menu'),gear=$('gear'),ring=$('ring'),sndB=$('sndB'),ring2=$('ring2');
+const menu=$('menu'),gear=$('gear'),ring=$('ring');
 gear.innerHTML=HubIcons.svg('gear');
-function sndIcon(){sndB.innerHTML=HubIcons.svg(cfg.snd?'sound':'sound-off')}sndIcon();
 function grid(id,items,cur,set){const el=$(id);el.innerHTML='';items.forEach(it=>{const b=document.createElement('button');b.innerHTML='<span>'+it[1]+'</span>'+it[2];
   if(cur===it[0])b.className='sel';b.onclick=()=>{set(it[0]);saveCfg();buildMenu()};el.appendChild(b)})}
 function buildMenu(){
@@ -698,20 +697,17 @@ function buildMenu(){
   grid('fishGrid',[[0,'\u{1F41F}','A few'],[1,'\u{1F420}','Some'],[2,'\u{1F41F}\u{1F420}','Lots']],cfg.fish,v=>{cfg.fish=v;populate(false)});
   grid('diverGrid',[[true,'\u{1F93F}','Diver'],[false,'\u{1F6AB}','No diver']],cfg.diver,v=>{cfg.diver=v;if(v){makeDiver();diver.x=rnd()<.5?-160:WW+160;diver.face=diver.tf=diver.x<0?1:-1;diver.tx=diver.x<0?WW*.35:WW*.65}});
   grid('tapGrid',[[0,'\u{1F963}','Feed fish'],[1,'\u{1FAE7}','Bubbles']],cfg.tap,v=>cfg.tap=v);
-  grid('sndGrid',[[0,'\u{1F507}','Off'],[1,'\u{1F509}','Pops'],[2,'\u{1F30A}','Pops + water']],cfg.snd?(cfg.hum?2:1):0,v=>{cfg.snd=v>0;cfg.hum=v===2;sndIcon();if(cfg.snd)audioOK();setHum()});
+  grid('sndGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)audioOK();setHum()});
+  grid('humGrid',[[false,'\u{1F6AB}','No water hum'],[true,'\u{1F30A}','Water hum']],cfg.hum,v=>{cfg.hum=v;if(cfg.snd)audioOK();setHum()});
 }
 function openMenu(){buildMenu();menu.classList.add('open')}
 function closeMenu(){menu.classList.remove('open');showGear()}
 $('go').onclick=closeMenu;
-let holdT=0,gearTimer=0,sHold=0;
-function showGear(){gear.classList.remove('dim');sndB.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>{gear.classList.add('dim');sndB.classList.add('dim')},6000)}
+let holdT=0,gearTimer=0;
+function showGear(){gear.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>gear.classList.add('dim'),6000)}
 gear.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring.classList.remove('on');void ring.offsetWidth;ring.classList.add('on');clearTimeout(holdT);holdT=setTimeout(()=>{ring.classList.remove('on');openMenu()},1000)});
 const endHold=()=>{clearTimeout(holdT);ring.classList.remove('on')};
 gear.addEventListener('pointerup',endHold);gear.addEventListener('pointercancel',endHold);gear.addEventListener('pointerleave',endHold);
-sndB.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring2.classList.remove('on');void ring2.offsetWidth;ring2.classList.add('on');clearTimeout(sHold);
-  sHold=setTimeout(()=>{ring2.classList.remove('on');cfg.snd=!cfg.snd;saveCfg();sndIcon();if(cfg.snd)audioOK();setHum();showGear()},2000)});
-const endS=()=>{clearTimeout(sHold);ring2.classList.remove('on')};
-sndB.addEventListener('pointerup',endS);sndB.addEventListener('pointercancel',endS);sndB.addEventListener('pointerleave',endS);
 cv.addEventListener('pointerdown',e=>{e.preventDefault();tapAt(e.clientX/S,e.clientY/S)});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(!document.querySelector('#menu.open,#mine.open'))e.preventDefault()},{passive:false});
@@ -845,7 +841,7 @@ if(q.has('t')){const t=+q.get('t');for(let i=0;i<t*30;i++)update(1/30)}
 if(STILL)fadeIn=1;
 if(q.has('menu'))openMenu();
 if(q.has('draw'))openPaint();if(q.has('mine'))openMine();
-if(q.has('nogear')){gear.style.display='none';sndB.style.display='none'}else showGear();
+if(q.has('nogear'))gear.style.display='none';else showGear();
 function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(!STILL)update(dt);render()}
 requestAnimationFrame(frame);
 // for testing: AQ.tap('puffer'|'crab'|'clam'|'horse'|'stone'|'fish'|'school'), AQ.tapAt(x,y), AQ.step(seconds)

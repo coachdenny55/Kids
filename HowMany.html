@@ -85,6 +85,7 @@ let cfg={step:0,floor:0,grow:true,voice:true,snd:true,auto:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(q.has('level')&&q.get('level') in BANDS)cfg.step=cfg.floor=BANDS[q.get('level')];
 if(q.has('step'))cfg.step=+q.get('step')-1,cfg.floor=BANDS[bandOf(cfg.step)];
+cfg.snd=cfg.voice=true; // sound and talking always start on; Off in the grown-up menu lasts until the app is closed
 if(q.has('mute'))cfg.snd=false;
 if(q.has('novoice'))cfg.voice=false;
 if(q.has('arrow'))cfg.auto=false;
