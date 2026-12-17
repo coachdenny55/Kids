@@ -64,6 +64,7 @@ try{const s=JSON.parse(localStorage.getItem('balldrop.cfg')||'{}');
   if(DIFFS.includes(s.diff))cfg.diff=s.diff;if(typeof s.snd==='boolean')cfg.snd=s.snd;
   for(const d of DIFFS){if(s.level&&s.level[d]>=0)cfg.level[d]=s.level[d]|0;if(s.done&&Array.isArray(s.done[d]))cfg.done[d]=s.done[d]}}catch(e){}
 if(DIFFS.includes(q.get('diff')))cfg.diff=q.get('diff');
+cfg.snd=true; // sound always starts on; Off in the grown-up menu lasts until the app is closed
 if(q.has('mute'))cfg.snd=false;
 function saveCfg(){if(q.has('nosave'))return;try{localStorage.setItem('balldrop.cfg',JSON.stringify(cfg))}catch(e){}}
 const DI=()=>DIFFS.indexOf(cfg.diff);
