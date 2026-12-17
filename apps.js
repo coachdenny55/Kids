@@ -14,6 +14,7 @@ self.HUB_NAME = "Window Seat";
 self.CACHE_VERSION = 25;
 self.CACHE_VERSION = 26;
 self.CACHE_VERSION = 27;
+self.CACHE_VERSION = 28;
 
 self.SHELVES = [
   { id: "watch", name: "Watch" },

@@ -51,6 +51,18 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 #hub{margin-top:10px;width:100%;font-size:17px;padding:12px;border:3px solid #dde;border-radius:18px;background:#f4f6fa;color:#223;font-weight:600}
 #back{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
+#veil{position:fixed;inset:0;background:#e6d3b3;opacity:0;pointer-events:none;transition:opacity .3s ease;z-index:3}
+#veil.on{opacity:1}
+#del{position:fixed;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,251,244,.96);box-shadow:0 2px 8px rgba(80,60,30,.22);color:#8e8e93;display:flex;align-items:center;justify-content:center;z-index:3;opacity:0;pointer-events:none;transform:scale(.8);transition:opacity .25s,transform .25s}
+#del.on{opacity:1;pointer-events:auto;transform:none}
+#del svg{width:30px;height:30px;display:block}
+.item.hold{position:relative}
+.item.hold .rg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.item.hold .rg circle{fill:none;stroke:#7f9f72;stroke-width:5;stroke-linecap:round;stroke-dasharray:201;stroke-dashoffset:201;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .2s}
+.item.hold.holding .rg circle{stroke-dashoffset:0;transition:stroke-dashoffset 1s linear}
+.item.shape{width:104px}
+.item.shape canvas{width:96px;height:66px}
+.item.open{box-shadow:inset 0 0 0 4px #7f9f72}
 </style>
 <script src="hub.js?v=19"></script></head><body>
 <canvas id="c"></canvas>
@@ -60,6 +72,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
   <div class="tab" id="tab-train" aria-label="Make the train"><canvas width="96" height="96"></canvas></div>
   <div class="tab" id="tab-scenery" aria-label="Add trees and animals"><canvas width="96" height="96"></canvas></div>
 </div>
+<div id="veil"></div><div id="del" aria-label="Take this piece away"></div>
 <div id="go" aria-label="Go"></div>
 <div id="tray"></div>
 <div id="menu"><div class="panel">
@@ -70,7 +83,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 <h2>Start over with</h2><div class="grid four" id="presetGrid"></div>
 <button id="back">Back to the trains</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">Three buttons in the top-right corner open the toy box. Track: tap a piece to add it to the glowing end, or drag it where you like. Pieces snap together, and a loop closes by itself. Tap a curve or switch at the end of the line to turn it the other way. Tap a switch in the middle of the track to change where the train goes. Drag a piece back into the toy box to put it away. Train: pick an engine, add cars, choose a color and tap a car to paint it. Scenery: tap or drag trees, houses and animals onto the table. The green button starts and stops the train. On a loop it goes round and round; at the end of a line it slows down, stops, and goes back. It also waits a moment at each station. Tap the train for a soft whistle. Your layout stays on this iPad. To open this menu later, press and hold the gear for 1 second. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
+<div class="tip">Three buttons in the top-right corner open the toy box. Track: tap a piece to add it to the glowing end, or drag it where you like. Pieces snap together, and a loop closes by itself. Tap a piece to pick it: a white outline and a trash can appear, and the trash can takes just that piece away. Tap a picked curve or switch at the end of the line again to turn it the other way. Tap a switch in the middle of the track to change where the train goes. Drag a piece back into the toy box to put it away. The arrow button takes back the last thing you did (a piece added, a piece thrown away, a cleared table or a new shape). The circle-arrow button clears the table, but only when held for a second while its ring fills. The little track button shows ten ready-made shapes to pick from, and a plus tile for an empty table to build your own. Train: pick an engine, add cars, choose a color and tap a car to paint it. Scenery: tap or drag trees, houses and animals onto the table. The green button starts and stops the train. On a loop it goes round and round; at the end of a line it slows down, stops, and goes back. It also waits a moment at each station. Tap the train for a soft whistle. Your layout stays on this iPad. To open this menu later, press and hold the gear for 1 second. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
 </div></div>
 <script>
 "use strict";
@@ -186,6 +199,14 @@ function load(o){
   activeEnd=null;relink();
 }
 
+/* ---------- taking things back ---------- */
+// Adding a piece logs 'add'. Deleting a piece logs the piece itself, and clearing
+// the table or picking a shape logs a snapshot, so the take-back button can
+// bring back whatever was there just before.
+let acts=[];
+function logAct(a){acts.push(a);if(acts.length>40)acts.shift()}
+function snapshot(){return{pieces:pieces.map(p=>({t:p.t,x:p.x,y:p.y,h:p.h,m:p.m?1:0,l:p.lever})),scenery:scenery.map(s=>({t:s.t,x:s.x,y:s.y,a:s.a,s:s.s}))}}
+
 /* ---------- starter layouts ---------- */
 function build(spec){
   // spec: list of [type, variant, fromIndex?, fromEnd?]; each piece attaches to the previous one's far end
@@ -210,8 +231,30 @@ const PRESETS={
       ['curve',0,9,2],['straight'],['straight']]);
     scenery=[sc('pond',200,126),sc('duck',185,118),sc('duck',222,138),sc('tree',-40,-110),sc('pine',470,-95),sc('pine',520,-40),sc('house',260,-110),
       sc('barn',120,-112),sc('cow',90,190),sc('sheep',300,180),sc('windmill',-250,130),sc('tree',560,330),sc('flowers',330,60),sc('rocks',420,420)]}},
-  empty:{name:'Empty table',icon:'⬜',make(){pieces=[];scenery=[];activeEnd=null;relink()}}
+  peanut:{name:'Peanut',icon:'\u{1F95C}',make(){const c=v=>['curve',v];
+    build([c(0),c(0),c(0),c(0),c(0),['tunnel'],c(1),c(0),c(0),c(0),c(0),c(0),['straight'],c(1)]);
+    scenery=[sc('pond',35,126),sc('duck',18,116),sc('tree',-255,-25),sc('flowers',-210,30),sc('cow',-250,195),sc('pine',120,-80),sc('barn',-20,-140)]}},
+  twostations:{name:'Two stations',icon:'\u{1F689}',make(){
+    build([['straight'],['straight'],['bridge'],['straight'],['straight'],...C4,['station',1],['straight'],['straight'],['station',1],...C4]);
+    scenery=[sc('pond',300,0),sc('duck',265,-20),sc('tree',80,120),sc('house',440,110),sc('cow',230,150),sc('flowers',570,130),sc('pine',780,340),sc('sheep',650,345)]}},
+  line:{name:'Back and forth',icon:'\u2194\uFE0F',make(){
+    build([['station',1],['straight'],['curve',0],['curve',1],['straight'],['tunnel'],['straight'],['curve',1],['curve',0],['straight'],['station',1]]);
+    scenery=[sc('windmill',470,-85),sc('pond',300,160),sc('duck',285,150),sc('tree',628,200),sc('house',800,-95),sc('cow',900,160),sc('flowers',150,110),sc('pine',980,-105)]}},
+  square:{name:'Square',icon:'\u{1F7E9}',make(){const C2=[['curve',0],['curve',0]];
+    build([['station',1],...C2,['tunnel'],...C2,['bridge'],...C2,['straight'],...C2]);
+    scenery=[sc('pond',100,190),sc('duck',85,180),sc('tree',0,80),sc('flowers',230,270),sc('barn',430,70),sc('sheep',450,330),sc('pine',-240,300)]}},
+  wheel:{name:'Big wheel',icon:'\u{1F3A1}',make(){const cs=[];for(let i=0;i<8;i++)cs.push(['curve',0],['straight']);build(cs);
+    scenery=[sc('windmill',-50,247),sc('tree',-190,140),sc('flowers',60,350),sc('sheep',-140,360),sc('house',330,40),sc('pine',-430,440),sc('cow',320,440)]}},
+  fork:{name:'Fork',icon:'\u{1F531}',make(){
+    build([['station',1],['straight'],['switch',0],['straight'],['straight'],['station',1],['curve',1,2,2],['straight'],['station',0]]);
+    scenery=[sc('tree',420,-90),sc('house',290,-105),sc('cow',150,170),sc('pond',420,200),sc('duck',400,190),sc('pine',900,-60),sc('flowers',250,130)]}},
+  tunnel:{name:'Three tunnels',icon:'\u26F0\uFE0F',make(){
+    build([['straight'],['tunnel'],['tunnel'],['tunnel'],['straight'],...C4,['straight'],['station',1],['straight'],['straight'],...C4]);
+    scenery=[sc('pond',250,126),sc('duck',232,118),sc('cow',80,140),sc('tree',460,120),sc('pine',-260,100),sc('sheep',660,-70),sc('house',-150,-90),sc('flowers',520,330)]}},
+  empty:{name:'Build your own',icon:'⬜',make(){pieces=[];scenery=[];activeEnd=null;relink()}}
 };
+// the shapes a grown-up (or a child) can pick from the toy box, in order
+const SHAPES=['circle','oval','square','wheel','peanut','twostations','tunnel','line','fork','big'];
 function sc(t,x,y){return{t,x,y,a:rr(-.4,.4),s:(rnd()*1e6)|0||1,w:0}}
 
 /* ---------- the train ---------- */
@@ -527,6 +570,7 @@ function render(){
   const ground=pieces.filter(p=>p.t!=='bridge'),bridges=pieces.filter(p=>p.t==='bridge');
   for(const s of scenery)if(SCEN[s.t].flat&&s!==dragScen)drawScen(s);
   drawTrack(ground,1);
+  for(const f of fading){const a=1-f.t/.35;if(a>0){g.globalAlpha=a;drawTrack([f.p],a);g.globalAlpha=1}}
   // the piece being dragged, where it would land
   if(drag&&drag.kind==='piece'&&drag.ghost&&!drag.out){g.globalAlpha=.6;const gp=drag.ghost;gp.ghost=2;drawTrack([gp],.6);if(gp.t==='tunnel')drawTunnel(gp);g.globalAlpha=1}
   const vp=consist.map((c,i)=>vehPose(i));
@@ -536,6 +580,12 @@ function render(){
   g.globalAlpha=1;
   for(const p of pieces)if(p.t==='tunnel')drawTunnel(p);
   drawTrack(bridges,1);
+  if(sel&&mode==='track'){ // a soft white outline round the picked piece
+    const pul=.5+.5*Math.sin(T*3.2);g.strokeStyle='rgba(255,255,255,'+(.65+.3*pul)+')';g.lineWidth=4.5;g.lineCap='round';
+    for(const pl of sel.poly){strokePoly(pl,TW/2+6);strokePoly(pl,-TW/2-6)}
+    for(const c of sel.C){const nx=-Math.sin(c.h),ny=Math.cos(c.h);g.beginPath();g.moveTo(c.x+nx*(TW/2+6),c.y+ny*(TW/2+6));g.lineTo(c.x-nx*(TW/2+6),c.y-ny*(TW/2+6));g.stroke()}
+    g.lineCap='butt';
+  }
   g.globalAlpha=tFade;drawCouplers(vp,true);vp.forEach((p,i)=>{if(p&&p.bridge)drawVehAt(i,p)});g.globalAlpha=1;
   const tall=scenery.filter(s=>!SCEN[s.t].flat&&s!==dragScen).sort((a,b)=>a.y-b.y);
   for(const s of tall)drawScen(s);
@@ -605,9 +655,16 @@ function buildTray(){
   tray.innerHTML='';
   if(mode==='track'){
     const r=row();
-    const u=item(BACK_SVG,'icon');u.setAttribute('aria-label','Take back the last piece');u.onclick=undo;r.appendChild(u);r.appendChild(gapEl());
+    const u=item(BACK_SVG,'icon');u.setAttribute('aria-label','Take back');u.onclick=undo;r.appendChild(u);
+    const rs=item(RESET_SVG+'<svg class="rg" viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="32"/></svg>','icon hold');rs.id='reset';
+    rs.setAttribute('aria-label','Hold to clear the table');wireHold(rs);r.appendChild(rs);
+    const sh=item(shapeThumb('circle',33,33,false),shapesOpen?'open':'');sh.id='shapes';sh.setAttribute('aria-label','Track shapes');
+    sh.onclick=()=>{shapesOpen=!shapesOpen;buildTray();boop()};r.appendChild(sh);r.appendChild(gapEl());
     for(const [t,vi] of TRACK_ITEMS){const it=item(pieceIcon(t,vi,33));it.dataset.t=t;it.dataset.vi=vi;it.setAttribute('aria-label',t);wireDrag(it,'piece');r.appendChild(it)}
     r.appendChild(endEl());
+    if(shapesOpen){const r2=row();
+      for(const k of ['empty'].concat(SHAPES)){const it=item(k==='empty'?BUILD_SVG:shapeThumb(k,48,33,true),'shape'+(k==='empty'?' icon':''));it.dataset.shape=k;it.setAttribute('aria-label',PRESETS[k].name);it.onclick=()=>pickShape(k);r2.appendChild(it)}
+      r2.appendChild(endEl())}
   }else if(mode==='train'){
     const r1=row();const strip=document.createElement('canvas');strip.id='strip';r1.appendChild(strip);
     const rm=item(BACK_SVG,'icon');rm.setAttribute('aria-label','Take off the last car');rm.onclick=removeCar;r1.appendChild(rm);r1.appendChild(endEl());
@@ -634,7 +691,62 @@ function buildTray(){
 function gapEl(){const d=document.createElement('div');d.className='gap';return d}
 function endEl(){const d=document.createElement('div');d.className='end';return d}
 function measureTray(){trayH=mode?tray.offsetHeight:0;document.documentElement.style.setProperty('--trayH',trayH+'px')}
-function setMode(m){mode=(mode===m)?null:m;buildTray();boop()}
+function setMode(m){mode=(mode===m)?null:m;select(null);buildTray();boop()}
+
+/* ---------- clearing the table, picking a shape, deleting one piece ---------- */
+const RESET_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(32 12 12)"><rect x="10.9" y="0.6" width="2.2" height="11" rx="1.1" fill="currentColor"/><rect x="8.4" y="10.8" width="7.2" height="3" rx="1" fill="currentColor"/><path fill="currentColor" d="M8.2 14.4h7.6l3.6 8.2H4.6Z"/><path d="M10.2 16.2l-1.4 5.2M12 16.2v5.4M13.8 16.2l1.4 5.2" stroke="#ece6dc" stroke-width="1.1" stroke-linecap="round"/></g></svg>';
+const TRASH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.3 2.4h5.4l.9 1.9h4.1a1.1 1.1 0 0 1 0 2.2H4.3a1.1 1.1 0 0 1 0-2.2h4.1Z"/><path fill="currentColor" fill-rule="evenodd" d="M5.3 7.8h13.4l-1.2 12.4a2.1 2.1 0 0 1-2.1 1.9H8.6a2.1 2.1 0 0 1-2.1-1.9ZM9 10.4l.5 8.6h1.6l-.4-8.6ZM13.3 10.4l-.4 8.6h1.6l.5-8.6Z"/></svg>';
+const BUILD_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+let shapesOpen=false;
+const thumbs={};
+function shapeThumb(k,w,h,withScen){
+  // a little picture of a shape, drawn with the real pieces
+  const id=k+w+'x'+h+(withScen?'s':'');
+  if(!thumbs[id]){
+    const keep={pieces,scenery,activeEnd,nextId,seed};
+    PRESETS[k].make();
+    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;const add=(x,y,m)=>{x0=Math.min(x0,x-m);y0=Math.min(y0,y-m);x1=Math.max(x1,x+m);y1=Math.max(y1,y+m)};
+    for(const p of pieces)for(const pl of p.poly)for(const q of pl)add(q.x,q.y,TW*.8);
+    if(withScen)for(const s of scenery)add(s.x,s.y,SCEN[s.t].r*.8);
+    const ps=pieces,ss=withScen?scenery:[];
+    thumbs[id]=drawIcon(w,h,c=>{const z=Math.min(w*2/(x1-x0),h*2/(y1-y0))*.94;c.translate(w,h);c.scale(z,z);c.translate(-(x0+x1)/2,-(y0+y1)/2);
+      for(const s of ss)if(SCEN[s.t].flat)drawScen(s);
+      drawTrack(ps.filter(p=>p.t!=='bridge'),1);for(const p of ps)if(p.t==='tunnel')drawTunnel(p);drawTrack(ps.filter(p=>p.t==='bridge'),1);
+      for(const s of ss)if(!SCEN[s.t].flat)drawScen(s)});
+    pieces=keep.pieces;scenery=keep.scenery;nextId=keep.nextId;seed=keep.seed;activeEnd=keep.activeEnd;relink();
+  }
+  const c=document.createElement('canvas');c.width=w*2;c.height=h*2;c.getContext('2d').drawImage(thumbs[id],0,0);return c;
+}
+// the table fades to its own color, the change happens, and it fades back
+const veil=$('veil');let veilBusy=false;
+function veilSwap(fn){
+  if(veilBusy)return false;veilBusy=true;veil.style.background=TABLES[cfg.table].bg;veil.classList.add('on');
+  setTimeout(()=>{fn();camUpdate(0,true);veil.classList.remove('on');veilBusy=false},320);return true;
+}
+function pickShape(k){select(null);const snap=snapshot();if(veilSwap(()=>{logAct({snap});usePreset(k)}))boop()}
+function clearTable(){select(null);const snap=snapshot();if(veilSwap(()=>{logAct({snap});usePreset('empty')}))tock()}
+function restoreSnap(snap){veilSwap(()=>{load(snap);setRunning(false);placeTrain();camInit=false;save()})}
+function wireHold(el){
+  // a grown-up holds the button for a second while a ring fills; a quick tap does nothing
+  let tm=0;const stop=()=>{clearTimeout(tm);el.classList.remove('holding')};
+  el.addEventListener('pointerdown',e=>{audioOK();stop();void el.offsetWidth;el.classList.add('holding');tm=setTimeout(()=>{stop();clearTable()},1000)});
+  for(const n of ['pointerup','pointerleave','pointercancel'])el.addEventListener(n,stop);
+}
+let sel=null,selT=0,fading=[];
+const delBtn=$('del');delBtn.innerHTML=TRASH_SVG;
+function select(p){sel=p||null;selT=0;delBtn.classList.toggle('on',!!sel);if(sel)placeDel()}
+function placeDel(){
+  // beside the piece, off to the side of the rails (the upper side when it can)
+  if(!sel)return;const s=toScreen(sel.cx,sel.cy),off=TW/2*Z+40,vr=viewRect();
+  const h=routePt(sel,0,geo(sel.t).routes[0].len/2).h;let nx=-Math.sin(h),ny=Math.cos(h);if(ny>0){nx=-nx;ny=-ny}
+  let x=s.x+nx*off,y=s.y+ny*off;if(y<vr.t+10){x=s.x-nx*off;y=s.y-ny*off}
+  delBtn.style.left=Math.max(36,Math.min(W-36,x))+'px';delBtn.style.top=Math.max(vr.t+10,Math.min(vr.b-30,y))+'px';
+}
+function deletePiece(p){
+  const i=pieces.indexOf(p);select(null);if(i<0)return;
+  pieces.splice(i,1);logAct({piece:p});fading.push({p,t:0});activeEnd=null;relink();trainCheck();save();boop();
+}
+delBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioOK();if(sel)deletePiece(sel)});
 ['track','train','scenery'].forEach(m=>$('tab-'+m).addEventListener('pointerdown',e=>{e.preventDefault();audioOK();setMode(m)}));
 
 /* ---------- making the train ---------- */
@@ -686,10 +798,15 @@ function addAtActive(t,vi){
     if(pieces.length)return false;
     const c=toWorld(W/2,(viewRect().t+viewRect().b)/2);const p=newPiece(t,poseCentered(t,!!vars(t)[vi][1],c.x,c.y,0));pieces.push(p);relink();pickActiveAfter(p,0);
   }else attach(t,vi,activeEnd);
-  afterTrackChange();return true;
+  logAct('add');afterTrackChange();return true;
 }
 function afterTrackChange(){tock();trainCheck();save()}
 function undo(){
+  select(null);
+  const a=acts[acts.length-1];
+  if(a&&a.snap){acts.pop();restoreSnap(a.snap);boop();return}
+  if(a&&a.piece){acts.pop();if(pieces.length<MAXP){pieces.push(a.piece);fading=fading.filter(f=>f.p!==a.piece);relink();trainCheck();save();tock()}return}
+  if(a==='add')acts.pop();
   if(!pieces.length)return;const occ=occupied();
   // take back the newest piece the train is not on
   for(let i=pieces.length-1;i>=0;i--){if(occ.has(pieces[i].id)&&pieces.length>1)continue;pieces.splice(i,1);activeEnd=null;relink();trainCheck();save();boop();return}
@@ -749,7 +866,7 @@ function startDrag(){
     else{dragScen={t:el.dataset.t,x:0,y:0,a:rr(-.4,.4),s:(rnd()*1e6)|0||1,w:0,isNew:true}}
   }else if(ptr.kind==='piece'){
     const p=ptr.target;if(occupied().has(p.id)&&!running){/* moving the train's piece moves the train back to start */}
-    pieces.splice(pieces.indexOf(p),1);relink();drag={kind:'piece',t:p.t,vi:0,h0:p.h,m0:p.m,old:p};
+    select(null);pieces.splice(pieces.indexOf(p),1);relink();drag={kind:'piece',t:p.t,vi:0,h0:p.h,m0:p.m,old:p};
   }else if(ptr.kind==='scen'){dragScen=ptr.target;}
 }
 function moveDrag(e){
@@ -770,7 +887,7 @@ function endDrag(e){
   const out=overTray(e.clientY);
   if(drag){
     if(!out&&pieces.length<MAXP){const sg=drag.snap||snapGhost(drag.t,toWorld(e.clientX,e.clientY),drag.m0);
-      const p=newPiece(drag.t,sg.p);if(drag.old)p.lever=drag.old.lever,p.lv=drag.old.lv;pieces.push(p);relink();if(sg.end)pickActiveAfter(p,sg.k);else activeEnd=activeEnd||null;}
+      const p=newPiece(drag.t,sg.p);if(drag.old)p.lever=drag.old.lever,p.lv=drag.old.lv;else logAct('add');pieces.push(p);relink();if(sg.end)pickActiveAfter(p,sg.k);else activeEnd=activeEnd||null;}
     else if(drag.old){relink();boop()}
     drag=null;relink();afterTrackChange();
   }else if(dragScen){
@@ -788,8 +905,10 @@ function tapAction(P,e){
     return;
   }
   if(P.kind==='piece'){const p=P.target;
-    if(p.t==='switch'&&linkCount(p)>=2)toggleLever(p);
-    else if(!occupied().has(p.id))cycleVariant(p);else if(p.t==='switch')toggleLever(p);
+    // the first tap picks a piece (a trash can appears); tapping it again turns it
+    if(p.t==='switch'&&linkCount(p)>=2){toggleLever(p);select(p)}
+    else if(sel!==p){select(p);boop()}
+    else if(!occupied().has(p.id)){cycleVariant(p);selT=0}else if(p.t==='switch')toggleLever(p);
   }else if(P.kind==='scen'){P.target.w=1}
 }
 function placeScenery(t){
@@ -807,6 +926,7 @@ cv.addEventListener('pointerdown',e=>{
   if(mode==='track'){
     const en=hitEnd(w);if(en&&!(activeEnd&&en.id===activeEnd.id&&en.k===activeEnd.k)){activeEnd={id:en.id,k:en.k};boop();return}
     const p=hitPiece(w);if(p){ptr={from:'table',kind:'piece',target:p,id:e.pointerId,x0:e.clientX,y0:e.clientY,moved:false};cv.setPointerCapture(e.pointerId);return}
+    select(null);
   }
   if(mode==='scenery'){const s=hitScen(w);if(s){ptr={from:'table',kind:'scen',target:s,id:e.pointerId,x0:e.clientX,y0:e.clientY,moved:false};cv.setPointerCapture(e.pointerId);return}}
   const p=hitPiece(w,0);if(p&&p.t==='switch'){toggleLever(p);return}
@@ -832,7 +952,7 @@ function buildMenu(){
   grid('tableGrid',Object.keys(TABLES).map(k=>[k,TABLES[k].icon,TABLES[k].name]),cfg.table,v=>{cfg.table=v;setTheme()});
   grid('speedGrid',Object.keys(SPEEDS).map(k=>[k,SPEEDS[k].icon,SPEEDS[k].name]),cfg.speed,v=>{cfg.speed=v});
   grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)whistle()});
-  grid('presetGrid',Object.keys(PRESETS).map(k=>[k,PRESETS[k].icon,PRESETS[k].name]),null,v=>{usePreset(v);closeMenu()});
+  grid('presetGrid',SHAPES.concat('empty').map(k=>[k,PRESETS[k].icon,PRESETS[k].name]),null,v=>{select(null);logAct({snap:snapshot()});usePreset(v);closeMenu()});
 }
 function usePreset(k){PRESETS[k].make();setRunning(false);placeTrain();camInit=false;save()}
 function setTheme(){const c=TABLES[cfg.table].bg;document.body.style.background=c;document.querySelector('meta[name=theme-color]').content=c}
@@ -875,15 +995,18 @@ function update(dt){
   for(const p of pieces){const t=p.lever;if(p.lv!==t){p.lv+=(t-p.lv)*Math.min(1,dt*9);if(Math.abs(p.lv-t)<.01)p.lv=t}}
   for(const s of scenery)if(s.w>0)s.w=Math.max(0,s.w-dt*1.4);
   for(let i=puffs.length-1;i>=0;i--){puffs[i].t+=dt;if(puffs[i].t>puffs[i].life)puffs.splice(i,1)}
+  for(const f of fading)f.t+=dt;fading=fading.filter(f=>f.t<.35);
+  if(sel){selT+=dt;if(selT>8||mode!=='track'||!byId.has(sel.id))select(null)}
 }
 if(q.has('t')){const n=+q.get('t')*30;for(let i=0;i<n;i++)update(1/30)}
 if(q.has('menu'))openMenu();
 if(q.has('nogear'))gear.style.display='none';else showGear();
 function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);
-  if(!STILL&&!menu.classList.contains('open'))update(dt);camUpdate(dt);render()}
+  if(!STILL&&!menu.classList.contains('open'))update(dt);camUpdate(dt);render();placeDel()}
 requestAnimationFrame(frame);
 // for testing: TS.step(seconds), TS.add(type,variant), TS.state()
-window.TS={step(s){for(let i=0;i<s*30;i++)update(1/30);camUpdate(1,true);render()},add:addAtActive,setRunning,placeTrain,preset:usePreset,
+window.TS={select(i){select(pieces[i])},del(){if(sel)deletePiece(sel)},undo,pickShape,clearTable,get sel(){return sel},get acts(){return acts},
+  step(s){for(let i=0;i<s*30;i++)update(1/30);camUpdate(1,true);render()},add:addAtActive,setRunning,placeTrain,preset:usePreset,
   get pieces(){return pieces},get links(){return links},get tpos(){return tpos},get train(){return train},openEnds,toScreen,vehPose,
   state(){return{pieces:pieces.length,links:links.size/2,open:openEnds().length,v,fwd,waitT,running,cars:tpos.filter(Boolean).length+'/'+consist.length}}};
 </script></body></html>
