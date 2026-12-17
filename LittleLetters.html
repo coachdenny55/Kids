@@ -1899,7 +1899,8 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
       ["Think and count", ["counting", "bigsmall", "odd", "next", "memory", "pattern"]]
     ]
   };
-  /* Hub shelves: the hub opens this file with ?set=learn, ?set=play or ?set=read
+  /* Hub shelves: the hub opens this file with ?set=learn or ?set=read (?set=play is
+     kept so old Home Screen links still work)
      to show only that shelf's games. With no ?set, the full home shows as before. */
   var HUB_SETS = {
     learn: [
@@ -1916,6 +1917,12 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
     ]
   };
   var hubSet = HUB_SETS[new URLSearchParams(location.search).get("set")] || null;
+  /* ?game=<id> opens one game straight from its own hub tile (the thinking games
+     each have a tile on the hub's Games shelf), with no in-between list. */
+  (function () {
+    var g = new URLSearchParams(location.search).get("game");
+    if (g && HOME_TILES.some(function (t) { return t[0] === g; })) hubSet = [["", [g]]];
+  })();
   var homeBy = "topic";
   function buildHome() {
     var by = document.getElementById("home-by");
@@ -2049,7 +2056,7 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
   updateFlags();
   renderLearn();
   refreshSettings();
-  // A shelf with a single game (Read) opens it directly, with no Home button to wander off to.
+  // A shelf or tile with a single game (Read, or ?game=) opens it directly, with no Home button to wander off to.
   if (hubSet && hubSet.length === 1 && hubSet[0][1].length === 1) {
     document.body.classList.add("single-game");
     startGame(hubSet[0][1][0]);
