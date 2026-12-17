@@ -26,7 +26,9 @@ self.SHELVES = [
 ];
 
 // file: the HTML file to cache. href (optional): where the tile goes, when it
-// opens part of a file. LittleLetters.html is one file split across three shelves.
+// opens part of a file. LittleLetters.html is one file split across the shelves:
+// ?set=learn or ?set=read shows a shelf's list, ?game=<id> opens one game directly.
+// Every game gets its own tile on the Games shelf, never a list inside a tile (Denny, Dec 17 2026).
 // tag (optional): a small word on the tile's corner, such as "Learn" for a game
 // that also teaches. Every game or toy goes on the Games shelf (Play was folded
 // into it Dec 2026), so a new one is one line here with shelf: "games".
@@ -44,7 +46,13 @@ self.APPS = [
   { name: "Four in a Row",   file: "FourInARow.html",    shelf: "games", emoji: "\u{1F7E1}", color: "#C8D7E8" },
   { name: "Ball Drop",       file: "BallDrop.html",      shelf: "games", emoji: "\u{1F9FA}", color: "#E6D3B8" },
   { name: "How Many?",       file: "HowMany.html",       shelf: "games", emoji: "\u{1F34E}", color: "#E8D2C4", tag: "Learn" },
-  { name: "Thinking Games",  file: "LittleLetters.html", href: "LittleLetters.html?set=play",  shelf: "games", emoji: "\u{1F9E9}", color: "#C9D3E6", tag: "Learn" },
+  { name: "Follow the Path",  file: "LittleLetters.html", href: "LittleLetters.html?game=path", shelf: "games", emoji: "\u3030\uFE0F", color: "#C9D3E6", tag: "Learn" },
+  { name: "Dot to Dot",       file: "LittleLetters.html", href: "LittleLetters.html?game=dots", shelf: "games", emoji: "\u270F\uFE0F", color: "#D6E3CC", tag: "Learn" },
+  { name: "Big and Small",    file: "LittleLetters.html", href: "LittleLetters.html?game=bigsmall", shelf: "games", emoji: "\u{1F418}", color: "#D9D3E8", tag: "Learn" },
+  { name: "Odd One Out",      file: "LittleLetters.html", href: "LittleLetters.html?game=odd", shelf: "games", emoji: "\u{1F50D}", color: "#E6DCC4", tag: "Learn" },
+  { name: "What Comes Next",  file: "LittleLetters.html", href: "LittleLetters.html?game=next", shelf: "games", emoji: "\u27A1\uFE0F", color: "#CFE0E6", tag: "Learn" },
+  { name: "Memory Cards",     file: "LittleLetters.html", href: "LittleLetters.html?game=memory", shelf: "games", emoji: "\u{1F0CF}", color: "#E8D2C4", tag: "Learn" },
+  { name: "Copy the Pattern", file: "LittleLetters.html", href: "LittleLetters.html?game=pattern", shelf: "games", emoji: "\u{1F535}", color: "#D3E0EE", tag: "Learn" },
   { name: "Little Learners", file: "LittleLetters.html", href: "LittleLetters.html?set=learn", shelf: "learn", emoji: "\u{1F524}", color: "#E8C4B8" },
   { name: "Nursery Rhymes",  file: "LittleLetters.html", href: "LittleLetters.html?set=read",  shelf: "read",  emoji: "\u{1F4D6}", color: "#E9DDB5" }
 ];
