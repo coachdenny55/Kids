@@ -11,7 +11,7 @@
 self.HUB_NAME = "Window Seat";
 
 // Bump this whenever any file changes, so iPads pick up the new version.
-self.CACHE_VERSION = 24;
+self.CACHE_VERSION = 31;
 
 self.SHELVES = [
   { id: "watch", name: "Watch" },
@@ -21,7 +21,9 @@ self.SHELVES = [
 ];
 
 // file: the HTML file to cache. href (optional): where the tile goes, when it
-// opens part of a file. LittleLetters.html is one file split across three shelves.
+// opens part of a file. LittleLetters.html is one file split across the shelves:
+// ?set=learn or ?set=read shows a shelf's list, ?game=<id> opens one game directly.
+// Every game gets its own tile on the Games shelf, never a list inside a tile (Denny, Dec 17 2026).
 // tag (optional): a small word on the tile's corner, such as "Learn" for a game
 // that also teaches. Every game or toy goes on the Games shelf (Play was folded
 // into it Dec 2026), so a new one is one line here with shelf: "games".
@@ -37,16 +39,43 @@ self.APPS = [
   { name: "Train Set",       file: "TrainSet.html",      shelf: "games", emoji: "\u{1F682}", color: "#E3CFAE" },
   { name: "Tic-Tac-Toe",     file: "TicTacToe.html",     shelf: "games", emoji: "\u2B55",    color: "#EBD9C6" },
   { name: "Four in a Row",   file: "FourInARow.html",    shelf: "games", emoji: "\u{1F7E1}", color: "#C8D7E8" },
-  { name: "Ball Drop",       file: "BallDrop.html",      shelf: "games", emoji: "\u{1F9FA}", color: "#E6D3B8" },
+  { name: "Ball Drop",       file: "BallDrop.html",      shelf: "games", emoji: "\u{1F9FA}", color: "#CDDCC6", art: "ballDrop" },
   { name: "How Many?",       file: "HowMany.html",       shelf: "games", emoji: "\u{1F34E}", color: "#E8D2C4", tag: "Learn" },
-  { name: "Thinking Games",  file: "LittleLetters.html", href: "LittleLetters.html?set=play",  shelf: "games", emoji: "\u{1F9E9}", color: "#C9D3E6", tag: "Learn" },
+  { name: "Follow the Path",  file: "LittleLetters.html", href: "LittleLetters.html?game=path", shelf: "games", emoji: "\u3030\uFE0F", color: "#C9D3E6", tag: "Learn" },
+  { name: "Dot to Dot",       file: "LittleLetters.html", href: "LittleLetters.html?game=dots", shelf: "games", emoji: "\u270F\uFE0F", color: "#D6E3CC", tag: "Learn" },
+  { name: "Big and Small",    file: "LittleLetters.html", href: "LittleLetters.html?game=bigsmall", shelf: "games", emoji: "\u{1F418}", color: "#D9D3E8", tag: "Learn" },
+  { name: "Odd One Out",      file: "LittleLetters.html", href: "LittleLetters.html?game=odd", shelf: "games", emoji: "\u{1F50D}", color: "#E6DCC4", tag: "Learn" },
+  { name: "What Comes Next",  file: "LittleLetters.html", href: "LittleLetters.html?game=next", shelf: "games", emoji: "\u27A1\uFE0F", color: "#CFE0E6", tag: "Learn" },
+  { name: "Memory Cards",     file: "LittleLetters.html", href: "LittleLetters.html?game=memory", shelf: "games", emoji: "\u{1F0CF}", color: "#E8D2C4", tag: "Learn" },
+  { name: "Copy the Pattern", file: "LittleLetters.html", href: "LittleLetters.html?game=pattern", shelf: "games", emoji: "\u{1F535}", color: "#D3E0EE", tag: "Learn" },
   { name: "Little Learners", file: "LittleLetters.html", href: "LittleLetters.html?set=learn", shelf: "learn", emoji: "\u{1F524}", color: "#E8C4B8" },
   { name: "Nursery Rhymes",  file: "LittleLetters.html", href: "LittleLetters.html?set=read",  shelf: "read",  emoji: "\u{1F4D6}", color: "#E9DDB5" }
 ];
 
+// Drawn tile pictures, for an app no single emoji explains. An app with
+// art: "<key>" shows TILE_ART[key] (an SVG, viewBox 0 0 100 100) instead of
+// its emoji. Flat shapes only, colors taken from the app itself.
+// ballDrop: a drawn pencil line, the ball rolling on it, dots into the basket.
+self.TILE_ART = {
+  ballDrop:
+    '<svg viewBox="0 0 100 100">' +
+    '<path d="M6 34 Q30 37 52 54" fill="none" stroke="#46536b" stroke-width="10" stroke-linecap="round"/>' +
+    '<g fill="#46536b" opacity=".45"><circle cx="61" cy="59" r="2.6"/><circle cx="68" cy="63.5" r="2.6"/><circle cx="73.5" cy="69" r="2.6"/></g>' +
+    '<g transform="translate(33 18.5)"><circle r="16.5" fill="#e8875d"/><clipPath id="bd"><circle r="16.5"/></clipPath><rect x="-18" y="-3.8" width="36" height="7.6" fill="#d27149" transform="rotate(-40)" clip-path="url(#bd)"/><circle cx="-6" cy="-6.5" r="4.6" fill="#fff" opacity=".4"/></g>' +
+    '<rect x="54" y="72" width="42" height="27" rx="5" fill="#8f6136"/>' +
+    '<rect x="54" y="81" width="42" height="18" rx="5" fill="#c58b52"/>' +
+    '<path d="M58 87H92M58 93H92" stroke="#a7713f" stroke-width="2.2"/>' +
+    '<rect x="50" y="69" width="9" height="30" rx="4.5" fill="#a7713f"/>' +
+    '<rect x="91" y="69" width="9" height="30" rx="4.5" fill="#a7713f"/>' +
+    '</svg>'
+};
+
 // Recorded sound files (in sounds/), cached for offline use like the apps.
 // Every file here must be CC0 / public domain and listed in sounds/CREDITS.md.
-self.SOUND_FILES = [];
+self.SOUND_FILES = [
+  "sounds/animal-cow.mp3", "sounds/animal-horse.mp3", "sounds/animal-sheep.mp3", "sounds/animal-goat.mp3",
+  "sounds/animal-pig.mp3", "sounds/animal-chicken.mp3", "sounds/animal-gull.mp3", "sounds/animal-dog.mp3"
+];
 
 // Files every page needs, besides the apps themselves.
 self.SHARED_FILES = ["./", "./index.html", "./apps.js", "./hub.js", "./manifest.webmanifest", "./icon.png"];

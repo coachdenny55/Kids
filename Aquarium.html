@@ -8,16 +8,13 @@
 <style>
 html,body{margin:0;height:100%;background:#2d7f98;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:-apple-system,system-ui,sans-serif}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
-#gear,#sndB{position:fixed;top:14px;width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
+#gear{position:fixed;top:14px;width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
 #gear{left:max(14px,env(safe-area-inset-left))}
-#sndB{right:max(14px,env(safe-area-inset-right))}
-#gear.dim,#sndB.dim{opacity:.4}
-#gear svg,#sndB svg{width:36px;height:36px;display:block}
-#ring,#ring2{position:fixed;top:14px;width:56px;height:56px;border-radius:50%;border:5px solid #fff;opacity:0;transform:scale(.6);z-index:6;pointer-events:none;box-sizing:border-box}
+#gear.dim{opacity:.4}
+#gear svg{width:36px;height:36px;display:block}
+#ring{position:fixed;top:14px;width:56px;height:56px;border-radius:50%;border:5px solid #fff;opacity:0;transform:scale(.6);z-index:6;pointer-events:none;box-sizing:border-box}
 #ring{left:max(14px,env(safe-area-inset-left))}
-#ring2{right:max(14px,env(safe-area-inset-right))}
 #ring.on{opacity:.9;transform:scale(1.3);transition:transform 1s linear,opacity .2s}
-#ring2.on{opacity:.9;transform:scale(1.3);transition:transform 2s linear,opacity .2s}
 #menu{position:fixed;inset:0;background:rgba(10,25,35,.72);display:none;z-index:10;padding:16px;box-sizing:border-box;overflow:auto}
 #menu.open{display:flex}
 .panel{margin:auto;background:#fff;border-radius:26px;padding:22px 26px;max-width:560px;width:100%;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.4)}
@@ -25,6 +22,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .grid button{font-size:13px;padding:8px 2px;border-radius:16px;border:3px solid #dde;background:#f4f6fa;color:#223;font-weight:600}
 .grid button span{display:block;font-size:26px;margin-bottom:2px}
+.grid button .hub-icon{width:26px;height:26px;display:block;margin:0 auto 2px;color:#8e8e93}
 .grid button.sel{border-color:#2a7de1;background:#e4f0ff}
 #hub{margin-top:10px;width:100%;font-size:17px;padding:12px;border:3px solid #dde;border-radius:18px;background:#f4f6fa;color:#223;font-weight:600}
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
@@ -57,9 +55,9 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 .del.holding::before{width:100%;transition:width 1.2s linear}
 .empty{grid-column:1/-1;text-align:center;color:#678;font-size:17px;padding:40px 10px}
 </style>
-<script src="hub.js?v=19"></script></head><body>
+<script src="hub.js?v=31"></script></head><body>
 <canvas id="c"></canvas>
-<div id="ring2"></div><div id="sndB" aria-label="Hold to turn sound on or off"></div><div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
+<div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu" class="ov2"><div class="panel">
 <h1>Aquarium &#128032;</h1>
 <h2>Tank light</h2><div class="grid" id="todGrid"></div>
@@ -68,9 +66,10 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 <h2>Your own fish</h2><div class="grid"><button id="drawB"><span>🖍️</span>Draw a fish</button><button id="mineB"><span>🐠</span>My fish</button></div>
 <h2>Tap the water to</h2><div class="grid" id="tapGrid"></div>
 <h2>Sound</h2><div class="grid" id="sndGrid"></div>
+<h2>Soft water hum (plays only when sound is on)</h2><div class="grid" id="humGrid"></div>
 <button id="go">Back to the fish</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">Draw a fish: draw it facing right (the faint fish shape is only a guide and is not saved), then tap Add to tank. Things to tap: bubbles (they pop), any fish (it wiggles and blows a bubble), the round puffer fish (it puffs up), the crab on the sand, the clam, the bubble stone, the seahorse, and the scuba diver (waves and blows bubbles). Tapping open water drops a pinch of fish food (the fish swim over to eat it) or makes a few bubbles, whichever you pick above. There are no wrong taps. To open this menu later, press and hold the gear in the top-left corner for 1 second. To turn all sound on or off, press and hold the speaker in the top-right corner for 2 seconds.</div>
+<div class="tip">Draw a fish: draw it facing right (the faint fish shape is only a guide and is not saved), then tap Add to tank. Things to tap: bubbles (they pop), any fish (it wiggles and blows a bubble), the round puffer fish (it puffs up), the crab on the sand, the clam, the bubble stone, the seahorse, and the scuba diver (waves and blows bubbles). Tapping open water drops a pinch of fish food (the fish swim over to eat it) or makes a few bubbles, whichever you pick above. There are no wrong taps. To open this menu later, press and hold the gear in the top-left corner for 1 second. Sound starts on every time the app opens; turn it off under Sound above or with the iPad's volume buttons.</div>
 </div></div>
 <div id="paint" class="ov">
 <div class="bar"><button class="btn" id="pCancel">Cancel</button><div class="t">Draw a fish &nbsp;&#10140; nose this way</div><button class="btn blue" id="pDone">Add to tank</button></div>
@@ -99,6 +98,7 @@ function mix(a,b,t){const x=hex2(a),y=hex2(b);return'rgb('+((x[0]+(y[0]-x[0])*t)
 // tap: 0 fish food, 1 bubbles. snd: all sound. hum: soft water sound.
 let cfg={tod:0,fish:1,tap:0,snd:true,hum:false,diver:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('aquarium')||'{}'))}catch(e){}
+cfg.snd=true; // sound always starts on; Off in the grown-up menu lasts until the app is closed
 function saveCfg(){try{localStorage.setItem('aquarium',JSON.stringify(cfg))}catch(e){}}
 const q=new URLSearchParams(location.search);
 if(q.has('tod'))cfg.tod=+q.get('tod');
@@ -368,7 +368,7 @@ function trickBoost(f){const k=f.trick;if(!k)return 1;return k.n==='flip'||k.n==
 let diver=null;
 function makeDiver(){diver={x:rr(WW*.25,WW*.75),y:lerp(90,SAND-60,.55),face:rnd()<.5?-1:1,tf:1,tx:0,ty:0,kick:0,breath:rr(1,3),wave:0,rest:0,vx:0,vy:0};diver.tf=diver.face;diverTarget()}
 function diverTarget(){const d=diver;let tx=d.x+d.face*rr(250,600);if(tx<120||tx>WW-120)tx=d.x-d.face*rr(250,500);d.tx=clamp(tx,120,WW-120);d.ty=lerp(90,SAND-60,rr(.35,.75))}
-function regPos(){const d=diver;return[d.x+d.face*58*DIVER_S,d.y+2*DIVER_S]}
+function regPos(){const d=diver;return[d.x+d.face*70*DIVER_S,d.y+4*DIVER_S]}
 const DIVER_S=1.7;
 function updateDiver(dt){if(!cfg.diver||!diver)return;const d=diver;
   d.wave=Math.max(0,d.wave-dt);if(d.rest>0)d.rest-=dt;
@@ -382,35 +382,42 @@ function updateDiver(dt){if(!cfg.diver||!diver)return;const d=diver;
 function tapDiver(){const d=diver;if(d.wave>0)return;d.wave=2.4;d.vx*=.3;d.vy*=.3;
   for(let i=0;i<9;i++)setTimeout(()=>{if(!diver)return;const p=regPos();addBubble(p[0]+rr(-4,4),p[1]-6,rr(4,10),rr(60,85))},300+i*90);sfx('blub')}
 function hitDiver(x,y){if(!cfg.diver||!diver)return false;const d=diver;return abs(x-(d.x-d.face*30*DIVER_S))<110*DIVER_S&&abs(y-d.y)<Math.max(45,30/S)}
-function drawDiver(g){if(!cfg.diver||!diver)return;const d=diver,k=d.kick,suit='#2b4f7a',suit2='#24436a',acc='#2fb7e8',skin='#e2a97f';
-  g.save();g.translate(d.x,d.y+3*sin(T*.7));g.scale(DIVER_S*d.face,DIVER_S);g.rotate(.06*sin(T*.5));
-  g.lineCap='round';g.lineJoin='round';
-  const limb=(pts,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);g.stroke()};
-  // far leg + fin (darker), then near leg + fin: flutter kick, legs opposite
-  const leg=(ph,col,fin)=>{const a=sin(k*3+ph)*.32;const hx=-44,hy=4,kx=hx-36,ky=hy+sin(k*3+ph)*10,fx=kx-34,fy=ky+sin(k*3+ph-.9)*16;
-    limb([[hx,hy],[kx,ky],[fx,fy]],15,col);g.save();g.translate(fx,fy);g.rotate(Math.atan2(fy-ky,fx-kx)+a*.6);g.fillStyle=fin;g.beginPath();g.moveTo(4,-6);g.lineTo(-48,-12);g.quadraticCurveTo(-54,0,-48,12);g.lineTo(4,6);g.closePath();g.fill();g.restore()};
-  leg(PI,suit2,'#1f8f8a');
-  // far arm (tucked)
-  limb([[22,-4],[0,8],[-18,10]],10,suit2);
-  // tank
-  g.fillStyle='#f2c230';g.beginPath();g.ellipse(-8,-20,36,10,0,0,TAU);g.fill();g.fillStyle='#d9a91f';g.beginPath();g.ellipse(-8,-16,34,4,0,0,TAU);g.fill();
-  g.fillStyle='#8e979c';g.beginPath();g.arc(30,-21,4.5,0,TAU);g.fill();
-  // hose from tank valve to the mouthpiece
-  g.strokeStyle='#3a4249';g.lineWidth=3;g.beginPath();g.moveTo(30,-21);g.quadraticCurveTo(52,-24,58,1);g.stroke();
-  // body
-  g.fillStyle=suit;g.beginPath();g.moveTo(-50,-8);g.bezierCurveTo(-50,-16,-20,-14,10,-14);g.bezierCurveTo(30,-14,38,-8,38,0);g.bezierCurveTo(38,10,26,13,6,13);g.bezierCurveTo(-24,13,-50,13,-50,6);g.closePath();g.fill();
-  g.fillStyle=acc;g.beginPath();g.moveTo(-46,1);g.lineTo(30,-2);g.lineTo(30,2);g.lineTo(-46,5);g.fill();
+function drawDiver(g){if(!cfg.diver||!diver)return;const d=diver,k=d.kick,suit='#2b4f7a',far='#22405f',near='#36618f',glove='#1d2b3c',acc='#2fb7e8',skin='#e2a97f';
+  g.save();g.translate(d.x,d.y+3*sin(T*.7));g.scale(DIVER_S*d.face,DIVER_S);g.rotate(.05*sin(T*.5));
+  // a limb segment = a tapered capsule (round at both ends), so joints stay smooth with no outlines
+  const cap=(x1,y1,r1,x2,y2,r2,col)=>{const a=Math.atan2(y2-y1,x2-x1),nx=-sin(a),ny=cos(a);g.fillStyle=col;g.beginPath();
+    g.moveTo(x1+nx*r1,y1+ny*r1);g.lineTo(x2+nx*r2,y2+ny*r2);g.arc(x2,y2,r2,a+PI/2,a-PI/2,true);g.lineTo(x1-nx*r1,y1-ny*r1);g.arc(x1,y1,r1,a-PI/2,a+PI/2,true);g.closePath();g.fill()};
+  // flutter kick from the hip: knee always a little bent, fin trails the ankle a beat behind
+  const leg=(ph,col,fin)=>{const s=k*3+ph,th=PI+.02+.12*sin(s),kb=.16+.12*sin(s-1),hx=-30,hy=3,
+      kx=hx+cos(th)*36,ky=hy+sin(th)*36,t2=th+kb,ax=kx+cos(t2)*34,ay=ky+sin(t2)*34,t3=t2+.12+.28*sin(s-1.9);
+    cap(hx,hy,11.5,kx,ky,9,col);cap(kx,ky,9,ax,ay,6.5,col);
+    g.save();g.translate(ax,ay);g.rotate(t3);g.fillStyle=fin;g.beginPath();g.moveTo(-2,-6);g.lineTo(42,-13);g.quadraticCurveTo(49.5,0,42,13);g.lineTo(-2,6);g.closePath();g.fill();
+    g.fillStyle='rgba(0,0,0,.12)';g.beginPath();g.moveTo(4,-1.2);g.lineTo(42,-1.2);g.lineTo(42,1.2);g.lineTo(4,1.2);g.fill();g.restore()};
+  // wave: 0 at rest, eases to 1 while waving
+  const w=d.wave>0?Math.min(1,(2.4-d.wave)*4,d.wave*3):0,ws=w*w*(3-2*w);
+  leg(PI,far,'#1c7f7a');
+  // far arm, folded under the chest
+  cap(34,2,6.5,20,14,5.5,far);cap(20,14,5.5,38,18,4.5,far);
+  // tank on the back, with its valve and the hose over the shoulder to the mouthpiece (behind the head)
+  g.fillStyle='#f2c230';g.beginPath();g.roundRect(-26,-31,58,21,10);g.fill();g.fillStyle='#d9a91f';g.beginPath();g.roundRect(-26,-18,58,8,[0,0,8,8]);g.fill();
+  g.fillStyle='#8e979c';g.beginPath();g.roundRect(30,-26,7,8,2);g.fill();
+  g.strokeStyle='#3a4249';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(36,-23);g.bezierCurveTo(52,-30,60,-20,66,5);g.stroke();
+  // torso: broader at the chest, narrower at the hips
+  cap(-30,2,12.5,34,-1,16,suit);
+  g.fillStyle=acc;g.beginPath();g.moveTo(-40,4);g.lineTo(36,1);g.lineTo(36,4.5);g.lineTo(-40,7.5);g.closePath();g.fill();
+  // harness strap and weight belt hold the tank on
+  g.fillStyle=glove;g.fillRect(10,-14,5,28);g.fillRect(-24,-10,5,23);
   leg(0,suit,'#26b3a8');
-  // head: hood, mask, mouthpiece
-  g.fillStyle=suit;g.beginPath();g.arc(46,-4,13,0,TAU);g.fill();
-  g.fillStyle=skin;g.beginPath();g.ellipse(53,0,7,9,0,0,TAU);g.fill();
-  g.fillStyle='#2a3038';g.beginPath();g.ellipse(54,-6,7.5,6.5,0,0,TAU);g.fill();g.fillStyle='#bfe6f0';g.beginPath();g.ellipse(55,-6,5,4.5,0,0,TAU);g.fill();
-  g.fillStyle='rgba(255,255,255,.8)';g.beginPath();g.ellipse(56.5,-7.5,1.6,1.2,0,0,TAU);g.fill();
-  g.fillStyle='#6d777d';g.beginPath();g.arc(59,3,3.6,0,TAU);g.fill();
-  // near arm: by the side, or raised and waving from the elbow when tapped
-  const w=d.wave>0?Math.min(1,(2.4-d.wave)*4,d.wave*3):0;
-  const ex=lerp(4,40,w),ey=lerp(8,-26,w),wa=sin(T*9)*.5*w,hx=ex+cos(-1.2+wa)*20*w+lerp(-18,0,w)*(1-w)+(1-w)*0,hy=ey+sin(-1.2+wa)*20*w+(1-w)*4;
-  limb([[24,-4],[ex,ey],[hx,hy]],10,suit);g.fillStyle='#1f2a35';g.beginPath();g.arc(hx,hy,5.5,0,TAU);g.fill();
+  // head: hood, face, mask (wraps the front), mouthpiece
+  g.fillStyle=suit;g.beginPath();g.arc(52,-6,14.5,0,TAU);g.fill();
+  g.fillStyle=skin;g.beginPath();g.ellipse(60,-1,8,9.5,0,0,TAU);g.fill();
+  g.fillStyle='#2a3038';g.fillRect(40,-13,16,3.5);
+  g.beginPath();g.roundRect(55,-15,14,12,4);g.fill();g.fillStyle='#bfe6f0';g.beginPath();g.roundRect(58,-12.5,9,7,2.5);g.fill();
+  g.fillStyle='rgba(255,255,255,.75)';g.beginPath();g.roundRect(63.5,-11.5,2,3,1);g.fill();
+  g.fillStyle='#6d777d';g.beginPath();g.roundRect(63,1,7,7,2.5);g.fill();g.fillStyle='#3a4249';g.fillRect(68,3,3,3);
+  // near arm: folded under the chest, or raised and waving from the elbow
+  const sx=36,sy=1,ex=lerp(22,44,ws),ey=lerp(15,-17,ws),fa=lerp(.22,-1.75+sin(T*7)*.4,ws),hx=ex+cos(fa)*19,hy=ey+sin(fa)*19;
+  cap(sx,sy,7,ex,ey,6,near);cap(ex,ey,6,hx,hy,4.8,near);g.fillStyle=glove;g.beginPath();g.ellipse(hx+cos(fa)*3,hy+sin(fa)*3,5.5,4.5,fa,0,TAU);g.fill();
   g.restore()}
 
 /* ---------- drawing fish ---------- */
@@ -681,9 +688,8 @@ function setHum(){const on=cfg.snd&&cfg.hum;if(on&&!hum&&AC){try{
   else if(!on&&hum){const h=hum;hum=null;try{h.g.gain.setTargetAtTime(0,AC.currentTime,.3);setTimeout(()=>{try{h.src.stop();h.lfo.stop()}catch(e){}},1500)}catch(e){}}}
 
 /* ---------- grown-up menu ---------- */
-const menu=$('menu'),gear=$('gear'),ring=$('ring'),sndB=$('sndB'),ring2=$('ring2');
+const menu=$('menu'),gear=$('gear'),ring=$('ring');
 gear.innerHTML=HubIcons.svg('gear');
-function sndIcon(){sndB.innerHTML=HubIcons.svg(cfg.snd?'sound':'sound-off')}sndIcon();
 function grid(id,items,cur,set){const el=$(id);el.innerHTML='';items.forEach(it=>{const b=document.createElement('button');b.innerHTML='<span>'+it[1]+'</span>'+it[2];
   if(cur===it[0])b.className='sel';b.onclick=()=>{set(it[0]);saveCfg();buildMenu()};el.appendChild(b)})}
 function buildMenu(){
@@ -691,20 +697,17 @@ function buildMenu(){
   grid('fishGrid',[[0,'\u{1F41F}','A few'],[1,'\u{1F420}','Some'],[2,'\u{1F41F}\u{1F420}','Lots']],cfg.fish,v=>{cfg.fish=v;populate(false)});
   grid('diverGrid',[[true,'\u{1F93F}','Diver'],[false,'\u{1F6AB}','No diver']],cfg.diver,v=>{cfg.diver=v;if(v){makeDiver();diver.x=rnd()<.5?-160:WW+160;diver.face=diver.tf=diver.x<0?1:-1;diver.tx=diver.x<0?WW*.35:WW*.65}});
   grid('tapGrid',[[0,'\u{1F963}','Feed fish'],[1,'\u{1FAE7}','Bubbles']],cfg.tap,v=>cfg.tap=v);
-  grid('sndGrid',[[0,'\u{1F507}','Off'],[1,'\u{1F509}','Pops'],[2,'\u{1F30A}','Pops + water']],cfg.snd?(cfg.hum?2:1):0,v=>{cfg.snd=v>0;cfg.hum=v===2;sndIcon();if(cfg.snd)audioOK();setHum()});
+  grid('sndGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)audioOK();setHum()});
+  grid('humGrid',[[false,'\u{1F6AB}','No water hum'],[true,'\u{1F30A}','Water hum']],cfg.hum,v=>{cfg.hum=v;if(cfg.snd)audioOK();setHum()});
 }
 function openMenu(){buildMenu();menu.classList.add('open')}
 function closeMenu(){menu.classList.remove('open');showGear()}
 $('go').onclick=closeMenu;
-let holdT=0,gearTimer=0,sHold=0;
-function showGear(){gear.classList.remove('dim');sndB.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>{gear.classList.add('dim');sndB.classList.add('dim')},6000)}
+let holdT=0,gearTimer=0;
+function showGear(){gear.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>gear.classList.add('dim'),6000)}
 gear.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring.classList.remove('on');void ring.offsetWidth;ring.classList.add('on');clearTimeout(holdT);holdT=setTimeout(()=>{ring.classList.remove('on');openMenu()},1000)});
 const endHold=()=>{clearTimeout(holdT);ring.classList.remove('on')};
 gear.addEventListener('pointerup',endHold);gear.addEventListener('pointercancel',endHold);gear.addEventListener('pointerleave',endHold);
-sndB.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring2.classList.remove('on');void ring2.offsetWidth;ring2.classList.add('on');clearTimeout(sHold);
-  sHold=setTimeout(()=>{ring2.classList.remove('on');cfg.snd=!cfg.snd;saveCfg();sndIcon();if(cfg.snd)audioOK();setHum();showGear()},2000)});
-const endS=()=>{clearTimeout(sHold);ring2.classList.remove('on')};
-sndB.addEventListener('pointerup',endS);sndB.addEventListener('pointercancel',endS);sndB.addEventListener('pointerleave',endS);
 cv.addEventListener('pointerdown',e=>{e.preventDefault();tapAt(e.clientX/S,e.clientY/S)});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(!document.querySelector('#menu.open,#mine.open'))e.preventDefault()},{passive:false});
@@ -838,7 +841,7 @@ if(q.has('t')){const t=+q.get('t');for(let i=0;i<t*30;i++)update(1/30)}
 if(STILL)fadeIn=1;
 if(q.has('menu'))openMenu();
 if(q.has('draw'))openPaint();if(q.has('mine'))openMine();
-if(q.has('nogear')){gear.style.display='none';sndB.style.display='none'}else showGear();
+if(q.has('nogear'))gear.style.display='none';else showGear();
 function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(!STILL)update(dt);render()}
 requestAnimationFrame(frame);
 // for testing: AQ.tap('puffer'|'crab'|'clam'|'horse'|'stone'|'fish'|'school'), AQ.tapAt(x,y), AQ.step(seconds)

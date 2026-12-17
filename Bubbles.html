@@ -29,7 +29,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
 </style>
-<script src="hub.js?v=19"></script></head><body>
+<script src="hub.js?v=31"></script></head><body>
 <canvas id="c"></canvas>
 <div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu"><div class="panel">
@@ -60,6 +60,7 @@ let cfg={theme:'sky',count:'some',speed:'gentle',snd:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('bubbles.cfg')||'{}'))}catch(e){}
 if(!THEMES[cfg.theme])cfg.theme='sky';if(!COUNTS[cfg.count])cfg.count='some';if(!SPEEDS[cfg.speed])cfg.speed='gentle';
 for(const k of ['theme','count','speed'])if(q.has(k))cfg[k]=q.get(k);
+cfg.snd=true; // sound always starts on; Off in the grown-up menu lasts until the app is closed
 if(q.has('mute'))cfg.snd=false;
 function saveCfg(){try{localStorage.setItem('bubbles.cfg',JSON.stringify(cfg))}catch(e){}}
 

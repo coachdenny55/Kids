@@ -8,15 +8,13 @@
 <style>
 html,body{margin:0;height:100%;background:#ebe7e1;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:-apple-system,system-ui,sans-serif}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
-#gear,#sndB{position:fixed;top:14px;width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
+#gear{position:fixed;top:14px;width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
 #gear{left:max(14px,env(safe-area-inset-left))}
-#sndB{right:max(14px,env(safe-area-inset-right))}
-#gear.dim,#sndB.dim{opacity:.4}
-#gear svg,#sndB svg{width:36px;height:36px;display:block}
+#gear.dim{opacity:.4}
+#gear svg{width:36px;height:36px;display:block}
 .ring{position:fixed;top:14px;width:56px;height:56px;border-radius:50%;border:5px solid #fff;box-sizing:border-box;opacity:0;transform:scale(.6);z-index:6;pointer-events:none}
-#ring{left:max(14px,env(safe-area-inset-left))}#ring2{right:max(14px,env(safe-area-inset-right))}
+#ring{left:max(14px,env(safe-area-inset-left))}
 #ring.on{opacity:.9;transform:scale(1.3);transition:transform 1s linear,opacity .2s}
-#ring2.on{opacity:.9;transform:scale(1.3);transition:transform 2s linear,opacity .2s}
 #menu{position:fixed;inset:0;background:rgba(15,20,30,.72);display:none;z-index:10;padding:16px;box-sizing:border-box;overflow:auto}
 #menu.open{display:flex}
 .panel{margin:auto;background:#fff;border-radius:26px;padding:22px 26px;max-width:640px;width:100%;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.4)}
@@ -25,6 +23,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .grid button{font-size:12px;padding:8px 2px;overflow:hidden;text-overflow:ellipsis;border-radius:16px;border:3px solid #dde;background:#f4f6fa;color:#223;font-weight:600}
 .grid button span{display:block;font-size:26px;margin-bottom:2px}
+.grid button .hub-icon{width:26px;height:26px;display:block;margin:0 auto 2px;color:#8e8e93}
 .grid button.sel{border-color:#2a7de1;background:#e4f0ff}
 input[type=range]{width:100%;height:40px}
 .lab{display:flex;justify-content:space-between;color:#667;font-size:14px}
@@ -34,9 +33,9 @@ label{display:block;font-size:17px;margin:6px 0}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.4}
 .note{font-size:13px;color:#889;margin-top:6px}
 </style>
-<script src="hub.js?v=19"></script></head><body>
+<script src="hub.js?v=31"></script></head><body>
 <canvas id="c"></canvas>
-<div class="ring" id="ring2"></div><div id="sndB" aria-label="Hold to turn sound on or off"></div><div class="ring" id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
+<div class="ring" id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu"><div class="panel">
 <h1>Plane Window &#9992;&#65039;</h1>
 <h2>Below the plane</h2><div class="grid" id="sceneGrid"></div>
@@ -44,15 +43,14 @@ label{display:block;font-size:17px;margin:6px 0}
 <h2>Fly through clouds</h2><div class="grid g4" id="flyGrid"></div>
 <div class="note">With &ldquo;Random&rdquo; below the plane, the view changes while you are inside a cloud, so it never jumps.</div>
 <h2>Speed</h2><input type="range" id="speed" min="0" max="4" step="1"><div class="lab"><span>&#128034; Slow</span><span>Fast &#128007;</span></div>
-<h2>Cabin hum</h2><input type="range" id="vol" min="0" max="2" step="1"><div class="lab"><span>Quiet</span><span>Louder</span></div>
+<h2>Sound (soft cabin hum)</h2><div class="grid" id="sndGrid"></div>
 <h2>Options</h2>
 <label><input type="checkbox" id="wing"> Show the wing</label>
 <label><input type="checkbox" id="big"> Big window (fills the screen)</label>
 <label><input type="checkbox" id="shadeTap"> Tap the window shade to pull it down or push it up</label>
-<label><input type="checkbox" id="snd"> Soft cabin hum (white noise)</label>
 <button id="go">Keep flying</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">To open this menu later, press and hold the gear in the top-left corner for 1 second. To turn the hum on or off, press and hold the speaker in the top-right corner for 2 seconds. The hum starts after the first tap on the screen (iPads need a tap before they play sound). To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
+<div class="tip">To open this menu later, press and hold the gear in the top-left corner for 1 second. Sound starts on every time the app opens; turn it off under Sound above or with the iPad's volume buttons. The hum starts after the first tap on the screen (iPads need a tap before they play sound). To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
 </div></div>
 <script>
 "use strict";
@@ -78,6 +76,7 @@ const FLY=[['Often','☁️☁️',[20,38]],['Sometimes','☁️',[45,80]],['Rar
 const VOLS=[.12,.22,.36];
 let cfg={scene:-1,tod:0,speed:2,fly:1,wing:true,big:false,shadeTap:true,snd:true,vol:1};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('planewindow')||'{}'))}catch(e){}
+cfg.snd=true;cfg.vol=1; // sound always starts on at one level; Off in the grown-up menu lasts until the app is closed
 function saveCfg(){try{localStorage.setItem('planewindow',JSON.stringify(cfg))}catch(e){}}
 if(q.has('scene'))cfg.scene=+q.get('scene');
 if(q.has('tod'))cfg.tod=+q.get('tod');
@@ -400,30 +399,24 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
-const menu=$('menu'),gear=$('gear'),ring=$('ring'),sndB=$('sndB'),ring2=$('ring2');
+const menu=$('menu'),gear=$('gear'),ring=$('ring');
 function grid(el,items,cur,set){el.innerHTML='';for(const it of items){const b=document.createElement('button');b.innerHTML='<span>'+it[1]+'</span>'+it[2];if(cur===it[0])b.className='sel';b.onclick=()=>{set(it[0]);saveCfg();buildMenu()};el.appendChild(b)}}
 function buildMenu(){
   grid($('sceneGrid'),[[-1,'\u{1F3B2}','Random']].concat(SCENES.map((s,i)=>[i,s[1],s[0]])),cfg.scene,v=>{cfg.scene=v});
   grid($('todGrid'),[[-1,'\u{1F3B2}','Random'],[0,'☀️','Day'],[1,'\u{1F305}','Sunset'],[2,'\u{1F319}','Night']],cfg.tod,v=>{cfg.tod=v});
   grid($('flyGrid'),FLY.map((s,i)=>[i,s[1],s[0]]),cfg.fly,v=>{cfg.fly=v;bankTimer=Math.min(bankTimer,nextGap())});
-  $('speed').value=cfg.speed;$('vol').value=cfg.vol;$('wing').checked=cfg.wing;$('big').checked=cfg.big;$('shadeTap').checked=cfg.shadeTap;$('snd').checked=cfg.snd}
+  grid($('sndGrid'),[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;v?startHum():setHum()});
+  $('speed').value=cfg.speed;$('wing').checked=cfg.wing;$('big').checked=cfg.big;$('shadeTap').checked=cfg.shadeTap}
 $('speed').oninput=e=>{cfg.speed=+e.target.value;saveCfg()};
-$('vol').oninput=e=>{cfg.vol=+e.target.value;saveCfg();setHum()};
 $('wing').onchange=e=>{cfg.wing=e.target.checked;saveCfg()};
 $('big').onchange=e=>{cfg.big=e.target.checked;saveCfg();layout()};
 $('shadeTap').onchange=e=>{cfg.shadeTap=e.target.checked;saveCfg()};
-$('snd').onchange=e=>{cfg.snd=e.target.checked;saveCfg();sndIcon();cfg.snd?startHum():setHum()};
 function openMenu(){buildMenu();menu.classList.add('open')}
 function closeMenu(){menu.classList.remove('open');showGear()}
 $('go').onclick=closeMenu;
-let holdT=0,gearTimer=0,sHold=0;
-function showGear(){gear.classList.remove('dim');sndB.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>{gear.classList.add('dim');sndB.classList.add('dim')},6000)}
+let holdT=0,gearTimer=0;
+function showGear(){gear.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>gear.classList.add('dim'),6000)}
 gear.innerHTML=HubIcons.svg('gear');
-function sndIcon(){sndB.innerHTML=HubIcons.svg(cfg.snd?'sound':'sound-off')}
-sndB.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring2.classList.remove('on');void ring2.offsetWidth;ring2.classList.add('on');clearTimeout(sHold);
-  sHold=setTimeout(()=>{ring2.classList.remove('on');cfg.snd=!cfg.snd;saveCfg();sndIcon();cfg.snd?startHum():setHum();showGear()},2000)});
-const endS=()=>{clearTimeout(sHold);ring2.classList.remove('on')};
-sndB.addEventListener('pointerup',endS);sndB.addEventListener('pointercancel',endS);sndB.addEventListener('pointerleave',endS);
 gear.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring.classList.remove('on');void ring.offsetWidth;ring.classList.add('on');clearTimeout(holdT);holdT=setTimeout(()=>{ring.classList.remove('on');openMenu()},1000)});
 const endHold=()=>{clearTimeout(holdT);ring.classList.remove('on')};
 gear.addEventListener('pointerup',endHold);gear.addEventListener('pointercancel',endHold);gear.addEventListener('pointerleave',endHold);
@@ -447,8 +440,7 @@ if(q.has('t')){const n=Math.round(+q.get('t')*20);for(let i=0;i<n;i++)update(.05
 update(0);
 const STILL=q.has('still');
 if(q.has('menu'))openMenu();
-sndIcon();
-if(q.has('nogear')){gear.style.display='none';sndB.style.display='none'}else showGear();
+if(q.has('nogear'))gear.style.display='none';else showGear();
 let lastTs=0;
 function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(!STILL)update(dt);render()}
 requestAnimationFrame(frame);

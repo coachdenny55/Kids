@@ -15,7 +15,7 @@
     SIL Open Font License 1.1, (c) Steinberg Media Technologies GmbH.
   Test helpers: ?menu  ?mode=piano|simple  ?scale=major|penta|minor  ?root=C|D|E|F|G|A|Bb
   ?inst=piano|bells|flute|guitar|accordion|soft  ?lengths=hold|0.5|1|2|4  ?beat=med|slow  ?gaps=ignore|rests|snap  ?noplay
-  ?demo (puts a short tune of mixed note lengths on the staff, silently)
+  ?noedit (no undo/delete/clear)  ?demo (puts a short tune of mixed note lengths on the staff, silently)
   and window.MM.press(midi) / MM.release(midi) / MM.play() / MM.stop() / MM.notes.
 -->
 <style>
@@ -64,9 +64,23 @@ body.short.tab-board #inst{display:flex;order:-1}body.short.tab-board #inst butt
 .simple{top:0;bottom:0;border-radius:20px;z-index:1}
 .simple .lab{font-size:32px;padding-bottom:16px;opacity:.85}
 .simple.down{transform:translateY(3px) scale(.985)}
-#play{position:absolute;right:8px;top:8px;width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .6s;z-index:3;-webkit-tap-highlight-color:transparent}
-#play.on{opacity:.85;pointer-events:auto}
-#play svg{width:34px;height:34px;display:block}
+/* staff tools (top right of the staff): play back, undo, redo, hold-to-clear. Each fades in only when it can do something,
+   and keeps its place while hidden so nothing shifts. On a short staff they sit in two columns. */
+#tools{--t:52px;position:absolute;right:6px;top:6px;display:grid;grid-template-columns:var(--t);grid-auto-rows:var(--t);gap:2px;z-index:3;
+  grid-template-areas:"play" "undo" "redo" "clear"}
+#tools.two{grid-template-columns:var(--t) var(--t);grid-template-areas:"undo play" "redo clear"}
+body.notools #tools{display:none}
+.tool{width:var(--t);height:var(--t);border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .6s;position:relative;-webkit-tap-highlight-color:transparent}
+.tool.on{opacity:.85;pointer-events:auto}
+.tool svg{width:calc(var(--t)*.56);height:calc(var(--t)*.56);display:block}
+#play{grid-area:play}#play svg{width:calc(var(--t)*.65);height:calc(var(--t)*.65)}#undo{grid-area:undo}#redo{grid-area:redo}#clear{grid-area:clear}
+body.noedit #undo,body.noedit #redo,body.noedit #clear{display:none}
+#clear .hold{position:absolute;inset:3px;width:auto;height:auto;transform:rotate(-90deg)}
+#clear .hold circle{fill:none;stroke:#8e8e93;stroke-width:3;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;opacity:0}
+#clear.holding .hold circle{opacity:.9;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear}
+/* the delete button that floats over a picked note */
+#del{position:absolute;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:#fffdf8;color:#8e8e93;box-shadow:0 0 0 2px #e4dccf;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;z-index:2;-webkit-tap-highlight-color:transparent}
+#del.on{opacity:1;pointer-events:auto}#del svg{width:24px;height:24px}
 #gear{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
 #gear.dim{opacity:.4}
 #gear svg{width:36px;height:36px;display:block}
@@ -93,11 +107,11 @@ h3{margin:22px 0 0;font-size:19px;border-top:2px solid #eef;padding-top:14px}
 .padrow button.on{border-color:#d0574a;background:#fde8e5}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
 </style>
-<script src="hub.js?v=24"></script></head><body>
+<script src="hub.js?v=31"></script></head><body>
 <div id="app">
   <div id="tabs"><div id="tabBtns"></div><div id="loopBox"><div id="loopUndo" role="button" aria-label="Take away the last layer"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div><div id="loop" role="button" aria-label="Record a loop"></div></div></div>
   <div id="board"></div>
-  <div id="staffBox"><canvas id="staff"></canvas><div id="play" role="button" aria-label="Play back"></div></div>
+  <div id="staffBox"><canvas id="staff"></canvas><div id="del" role="button" aria-label="Take this note away"></div><div id="tools"><div id="play" class="tool" role="button" aria-label="Play back"></div><div id="undo" class="tool" role="button" aria-label="Undo"></div><div id="redo" class="tool" role="button" aria-label="Redo"></div><div id="clear" class="tool" role="button" aria-label="Hold to clear the staff"></div></div></div>
   <div id="inst"></div>
   <div id="kb"></div>
 </div>
@@ -116,6 +130,8 @@ h3{margin:22px 0 0;font-size:19px;border-top:2px solid #eef;padding-top:14px}
 <h2>Beat</h2><div class="grid" id="beatGrid"></div>
 <h2>Pauses between notes</h2><div class="grid lens" id="gapGrid"></div>
 <h2>Play-back button</h2><div class="grid" id="pbGrid"></div>
+<h2>Undo, delete and clear on the staff</h2><div class="grid" id="editGrid"></div>
+<div class="tip" style="margin-top:6px">Tap a note on the staff to pick it, then tap the bin above it to take it away. The curved arrows undo and redo (new notes, deletes and clears, up to 60 steps back). To wipe the staff, hold the eraser until its ring closes (about a second), so a quick bump does nothing.</div>
 <h3>&#129345; Sound board</h3>
 <h2>Ready-made beats on the board</h2><div class="grid" id="beatsGrid"></div>
 <h2>Pads</h2>
@@ -146,7 +162,7 @@ const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);
 
 /* ---------- settings ---------- */
-const DEF={tabs:true,loopBtn:true,loopSnap:true,beats:true,mode:'simple',scale:'penta',root:'C',labels:true,inst:'piano',lengths:'hold',beat:'med',gaps:'ignore',playBtn:true};
+const DEF={tabs:true,loopBtn:true,loopSnap:true,beats:true,mode:'simple',scale:'penta',root:'C',labels:true,inst:'piano',lengths:'hold',beat:'med',gaps:'ignore',playBtn:true,editBtns:true};
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('minimixer')||'{}'))}catch(e){}
 function saveCfg(){try{localStorage.setItem('minimixer',JSON.stringify(cfg))}catch(e){}}
@@ -154,6 +170,7 @@ function saveCfg(){try{localStorage.setItem('minimixer',JSON.stringify(cfg))}cat
 if(cfg.lengths==='off')cfg.lengths='1';else if(cfg.lengths==='med'||cfg.lengths==='slow'){cfg.beat=cfg.lengths;cfg.lengths='hold'}
 for(const k of ['mode','scale','root','inst','lengths','beat','gaps'])if(q.has(k))cfg[k]=q.get(k);
 if(q.has('noplay'))cfg.playBtn=false;
+if(q.has('noedit'))cfg.editBtns=false;
 if(q.has('noloop'))cfg.loopBtn=false;
 if(!['simple','piano','board'].includes(cfg.mode))cfg.mode='simple';
 
@@ -350,7 +367,7 @@ function mix(a,b,t){const p=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16)),A=p(a)
 // Fingers: each one plays the key under it, and sliding onto another key plays that one.
 const touches=new Map();
 function keyAt(x,y){const el=document.elementFromPoint(x,y);const k=el&&el.closest&&el.closest('.key');return k?KEYS.find(K=>K.el===k):null}
-function press(k,id){stopPlayback();const n=startNote(k.m);keyDown(k,true);const note=showNote(k.m);note.held=true;
+function press(k,id){stopPlayback();remember();SEL=null;const n=startNote(k.m);keyDown(k,true);const note=showNote(k.m);note.held=true;
   const ev=loopRecord({kind:'key',m:k.m,inst:cfg.inst,dur:.25});touches.set(id,{k,n,note,ev})}
 function lift(id){const t=touches.get(id);if(!t)return;touches.delete(id);if(t.ev&&AC)t.ev.dur=Math.max(.12,AC.currentTime-t.ev.at);stopNote(t.n);endNote(t.note);if(![...touches.values()].some(o=>o.k===t.k))keyDown(t.k,false)}
 kb.addEventListener('pointerdown',e=>{e.preventDefault();const k=keyAt(e.clientX,e.clientY);if(k)press(k,e.pointerId)});
@@ -382,7 +399,7 @@ function showNote(m,beats){
   const n={sp:spell(m),x:null,born:now,gone:0,held:false,beats:beats||beatsFor(0)};NOTES.push(n);dirty=true;updatePlayBtn();return n}
 function endNote(n){if(!n||!n.held)return;const now=performance.now()/1000;n.held=false;n.ended=true;n.beats=beatsFor(now-n.born);lastEnd=now;dirty=true;updatePlayBtn()}
 let dirty=true;
-function sizeStaff(){DPR=Math.min(2.5,window.devicePixelRatio||1);const r=cv.getBoundingClientRect();CW=r.width;CH=r.height;cv.width=Math.round(CW*DPR);cv.height=Math.round(CH*DPR);dirty=true}
+function sizeStaff(){DPR=Math.min(2.5,window.devicePixelRatio||1);const r=cv.getBoundingClientRect();CW=r.width;CH=r.height;cv.width=Math.round(CW*DPR);cv.height=Math.round(CH*DPR);fitTools();dirty=true}
 // the gear (and the optional home button beside it) sit in the top-left corner: keep the clef clear of them
 function cornerClear(){
   const c=cv.getBoundingClientRect();let x=0;
@@ -393,16 +410,16 @@ function cornerClear(){
 function drawStaff(now){
   {const r=cv.getBoundingClientRect();if(Math.abs(r.width-CW)>.5||Math.abs(r.height-CH)>.5)sizeStaff()}
   cx.setTransform(DPR,0,0,DPR,0,0);cx.clearRect(0,0,CW,CH);
-  const s=Math.min(CH/12.6,CW/17,26),left=Math.max(s*1.6,CW<600?24:80,cornerClear()),right=CW-s*1.2,yE=s*7.1+(CH-12.6*s)/2;// yE = bottom line (E4)
+  const s=Math.min(CH/12.6,CW/17,26),left=Math.max(s*1.6,CW<600?24:80,cornerClear()),res=toolsRes(),right=CW-Math.max(s*1.2,cfg.editBtns?res:0),yE=s*7.1+(CH-12.6*s)/2;// yE = bottom line (E4)
   const yOf=p=>yE-p*s/2;
   cx.strokeStyle='#8f877c';cx.lineWidth=Math.max(1,s*.09);cx.beginPath();
   for(let i=0;i<5;i++){const y=yOf(i*2);cx.moveTo(left,y);cx.lineTo(right,y)}cx.stroke();
   // treble clef: Bravura units are 250 per staff space, origin on the G line
   cx.save();cx.translate(left+s*.5,yOf(2));cx.scale(s/250,-s/250);cx.fillStyle='#6f685f';cx.fill(P_CLEF);cx.restore();
-  const gap=s*(CW<600?3.1:3.7),x0=left+s*4.6,slots=Math.max(2,Math.floor((Math.min(right-s*1.4,cfg.playBtn?CW-64:1e9)-x0)/gap)+1);
+  const gap=s*(CW<600?3.1:3.7),x0=left+s*4.6,slots=Math.max(2,Math.floor((Math.min(right-s*1.4,res?CW-res:1e9)-x0)/gap)+1);
   // newest note sits at the right; older ones slide left and fade away
   let anim=false;const live=NOTES.filter(n=>!n.gone);
-  const nr=Math.min(right-s*1.6,cfg.playBtn?CW-64-s*.9:1e9);// keep clear of the play button
+  const nr=Math.min(right-s*1.6,res?CW-res-s*.9:1e9);// keep clear of the play/undo/clear buttons
   live.forEach((n,i)=>{const idx=live.length-1-i;n.tx=nr-idx*gap;if(idx>=slots&&!n.gone)n.gone=now});
   const dt=Math.min(.05,now-(drawStaff.last||now));drawStaff.last=now;
   for(const n of NOTES){
@@ -413,13 +430,21 @@ function drawStaff(now){
   for(const n of NOTES)if(n.held){n.beats=beatsFor(now-n.born);anim=true}
   // while playing back, the note being heard is the bright one
   const newest=PB?PB.cur:live[live.length-1];if(PB)anim=true;
+  if(SEL&&(SEL.gone||!NOTES.includes(SEL)))SEL=null;
+  // a picked note stands in a soft band of its own color, with the delete button at the band's top (or bottom for a high note)
+  if(SEL){const n=SEL,bw=Math.min(gap*.9,s*3.2),c=n.rest?'#b9b0a3':DEEP[n.sp.letter];
+    cx.fillStyle=n.rest?'#ece6dc':mix('#fbf8f2',SOFT[n.sp.letter],.55);cx.strokeStyle=mix('#fbf8f2',c,.5);cx.lineWidth=2;
+    cx.beginPath();cx.roundRect?cx.roundRect(n.x-bw/2,4,bw,CH-8,14):cx.rect(n.x-bw/2,4,bw,CH-8);cx.fill();cx.stroke();
+    const p=n.rest?6:n.sp.pos,top=yOf(p)-(n.rest?s*1.5:(p<4&&n.beats<4?s*3.6:s*.8));
+    delBtn.style.left=n.x+'px';delBtn.style.top=(top-52>=2?Math.max(8,top-52):Math.max(2,CH-52))+'px'}
+  delBtn.classList.toggle('on',!!SEL);
   for(const n of NOTES){
-    let a=n===newest?1:.55;const age=now-n.born;
+    let a=n===newest||n===SEL?1:.55;const age=now-n.born;
     if(age<.18){a*=age/.18;anim=true}
     if(n.gone){a*=Math.max(0,1-(now-n.gone)/.5);anim=true}
     if(n.x<x0-s*.5){a*=Math.max(0,1-(x0-s*.5-n.x)/gap)}
     if(a<=0)continue;
-    if(n.rest)drawRest(n,n.x,yOf,s,a,n===newest);else drawNote(n,n.x,yOf,s,a,n===newest);
+    if(n.rest)drawRest(n,n.x,yOf,s,a,n===newest||n===SEL);else drawNote(n,n.x,yOf,s,a,n===newest||n===SEL);
   }
   return anim;
 }
@@ -472,6 +497,7 @@ function updatePlayBtn(){
   const show=cfg.playBtn&&(PB||phrase().filter(n=>!n.rest).length>=2&&!NOTES.some(n=>n.held));
   playBtn.classList.toggle('on',!!show);playBtn.innerHTML=playIcon(!!PB);
   playBtn.setAttribute('aria-label',PB?'Stop':'Play back');
+  if(TOOLS_READY)paintTools();
 }
 function startPlayback(){
   const list=phrase();if(!list.length||!audioOK()||!AC)return;
@@ -499,6 +525,60 @@ function stepPlayback(){
     if(k&&!touches.size)keyDown(k,true);PB.lit=k||null}
 }
 playBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(PB)stopPlayback();else startPlayback()});
+
+/* ---------- undo, redo, delete, clear ---------- */
+// The staff is the child's little composition. Every change to it (a new note, a delete, a clear) first saves
+// what the staff looked like, so undo can bring it back and redo can go forward again. A snapshot keeps the note
+// objects themselves (and their lengths), so undone notes slide back into place instead of popping in.
+const undoBtn2=$('undo'),redoBtn=$('redo'),clearBtn=$('clear'),delBtn=$('del'),toolsBox=$('tools');
+const ICON={undo:'<path d="M9 7 4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9.5a5 5 0 0 1 0 10H11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+  bin:'<path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l1 13h9l1-13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.3 10.5v6.5M13.7 10.5v6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  eraser:'<path d="M14.2 4.6 20 10.4a1.6 1.6 0 0 1 0 2.3L13 19.7H8.4l-4.1-4.1a1.6 1.6 0 0 1 0-2.3l7.6-8.7a1.6 1.6 0 0 1 2.3 0z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8.2 9.6 15 16.4M13 19.7h7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'};
+const svg=(b,flip)=>'<svg viewBox="0 0 24 24" aria-hidden="true"'+(flip?' style="transform:scaleX(-1)"':'')+'>'+b+'</svg>';
+undoBtn2.innerHTML=svg(ICON.undo);redoBtn.innerHTML=svg(ICON.undo,true);delBtn.innerHTML=svg(ICON.bin);
+clearBtn.innerHTML=svg(ICON.eraser)+'<svg class="hold" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" pathLength="100"/></svg>';
+let SEL=null,HIST=[],FUT=[];
+function snapshot(){return NOTES.filter(n=>!n.gone).map(n=>({n,beats:n.beats}))}
+function remember(){HIST.push(snapshot());if(HIST.length>60)HIST.shift();FUT=[];paintTools()}
+function restore(snap){
+  stopPlayback();const now=performance.now()/1000,keep=new Set(snap.map(e=>e.n));
+  for(const n of NOTES)if(!n.gone&&!keep.has(n))n.gone=now;
+  NOTES=NOTES.filter(n=>!keep.has(n));
+  for(const e of snap){const n=e.n;n.gone=0;n.beats=e.beats;if(n.held){n.held=false;n.ended=true}NOTES.push(n)}
+  SEL=null;lastEnd=0;dirty=true;updatePlayBtn();paintTools();
+}
+function busy(){return touches.size>0||NOTES.some(n=>n.held)}
+function undoNote(){if(!HIST.length||busy())return;FUT.push(snapshot());restore(HIST.pop())}
+function redoNote(){if(!FUT.length||busy())return;HIST.push(snapshot());restore(FUT.pop())}
+function deleteNote(n){n=n||SEL;if(!n||n.gone||busy())return;remember();n.gone=performance.now()/1000;SEL=null;lastEnd=0;stopPlayback();dirty=true;updatePlayBtn();paintTools()}
+function clearStaff(){if(busy()||!NOTES.some(n=>!n.gone))return;remember();const now=performance.now()/1000;for(const n of NOTES)if(!n.gone)n.gone=now;SEL=null;lastEnd=0;stopPlayback();dirty=true;updatePlayBtn();paintTools()}
+function paintTools(){
+  const ed=cfg.editBtns;document.body.classList.toggle('noedit',!ed);document.body.classList.toggle('notools',!ed&&!cfg.playBtn);
+  playBtn.style.visibility=cfg.playBtn?'':'hidden';
+  undoBtn2.classList.toggle('on',ed&&HIST.length>0);redoBtn.classList.toggle('on',ed&&FUT.length>0);
+  clearBtn.classList.toggle('on',ed&&NOTES.some(n=>!n.gone&&!n.held));
+  if(!ed)SEL=null;dirty=true;
+}
+// room the notes leave on the right for the tools (the same 64px the play button alone used to take)
+function toolsRes(){if(!cfg.playBtn&&!cfg.editBtns)return 0;return cfg.editBtns?toolsBox.offsetWidth+12:64}
+function fitTools(){
+  // four buttons in a column when the staff is tall enough, otherwise two columns of two; buttons shrink on a very short staff
+  const rows=cfg.editBtns?4:1,one=CH>=4*52+20||!cfg.editBtns,t=Math.max(36,Math.min(52,(CH-14)/(one?rows:2)-2));
+  toolsBox.classList.toggle('two',!one);toolsBox.style.setProperty('--t',t+'px');
+}
+function tapTool(el,fn){el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn()})}
+tapTool(undoBtn2,undoNote);tapTool(redoBtn,redoNote);tapTool(delBtn,()=>deleteNote());
+// clear wipes the whole staff only after a one-second hold (the ring around the eraser closes); letting go early does nothing
+let clearT=0;
+clearBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();clearBtn.classList.remove('holding');void clearBtn.offsetWidth;clearBtn.classList.add('holding');
+  clearTimeout(clearT);clearT=setTimeout(()=>{clearBtn.classList.remove('holding');clearStaff()},1000)});
+for(const ev of ['pointerup','pointercancel','pointerleave'])clearBtn.addEventListener(ev,()=>{clearTimeout(clearT);clearBtn.classList.remove('holding')});
+// tap a note on the staff to pick it (tap it again, or anywhere else on the staff, to let it go)
+cv.addEventListener('pointerdown',e=>{if(!cfg.editBtns||busy())return;e.preventDefault();const r=cv.getBoundingClientRect(),x=e.clientX-r.left;
+  let best=null,bd=1e9;for(const n of NOTES){if(n.gone||n.held||n.x===null)continue;const d=Math.abs(n.x-x);if(d<bd){bd=d;best=n}}
+  const s=Math.min(CH/12.6,CW/17,26),reach=s*(CW<600?1.55:1.85);
+  SEL=best&&bd<=reach&&best!==SEL?best:null;dirty=true});
+var TOOLS_READY=true;
 
 /* ---------- tabs ---------- */
 // One playable view at a time: color keys (the default), the sound board, or the full piano keyboard.
@@ -866,6 +946,7 @@ function buildMenu(){
   grid('beatGrid',[['med','Medium','\u{1F6B6}'],['slow','Slow','\u{1F422}']],cfg.beat,v=>cfg.beat=v);
   grid('gapGrid',[['ignore','Not written','⬜'],['rests','Rests','\u{1D13D}'],['snap','Snap to next note','\u{1F9F2}']],cfg.gaps,v=>cfg.gaps=v);
   grid('pbGrid',[[true,'On','▶️'],[false,'Off','⬜']],cfg.playBtn,v=>{cfg.playBtn=v;stopPlayback()});
+  grid('editGrid',[[true,'On','↩️'],[false,'Off','⬜']],cfg.editBtns,v=>{cfg.editBtns=v;SEL=null;paintTools()});
 }
 function openMenu(){stopPlayback();buildMenu();menu.classList.add('open')}
 function closeMenu(){if(REC)stopRec();menu.classList.remove('open');showGear();updatePlayBtn()}
@@ -891,12 +972,12 @@ addEventListener('orientationchange',()=>{relayoutSoon();setTimeout(relayoutSoon
 if(window.visualViewport)visualViewport.addEventListener('resize',relayoutSoon);
 if(window.ResizeObserver){new ResizeObserver(()=>{sizeStaff();dirty=true}).observe($('staffBox'));
   new ResizeObserver(()=>{if(cfg.mode!=='board'&&Math.abs(kb.clientWidth-(buildKeys.w||0))>1)relayoutSoon()}).observe(kb)}
-computeScale();buildInst();buildTabs();buildBoard();paintLoop();loadCustom().then(buildBoard);addEventListener('resize',layout);layout();
-updatePlayBtn();
+computeScale();buildInst();buildTabs();paintTools();buildBoard();paintLoop();loadCustom().then(buildBoard);addEventListener('resize',layout);layout();
+updatePlayBtn();paintTools();
 if(q.has("menu"))openMenu();
 if(q.has('nogear'))gear.style.display='none';else showGear();
 function frame(){requestAnimationFrame(frame);stepPlayback();loopProgress();if(dirty){dirty=drawStaff(performance.now()/1000)}else drawStaff.last=0}
 requestAnimationFrame(frame);
-window.MM={LIB,noise,tab:setTab,beat:startBeat,pad:i=>{const b=cfg.board;playPad(b,i);flashPad(b,i);loopRecord({kind:'pad',b,i,id:cfg.boards[b][i]})},loop:loopTap,undo:loopUndo,saveLoop,loadLoop,get layers(){return LOOP.layers?LOOP.layers.map(l=>l.length):[]},get loopState(){return LOOP.state+(LOOP.over?'+over':'')},get loopInfo(){return LOOP.ev?{n:LOOP.ev.length,len:LOOP.len}:null},play:startPlayback,stop:stopPlayback,get notes(){return NOTES.filter(n=>!n.gone).map(n=>(n.rest?'rest':n.sp.text)+':'+n.beats)},press(m){const k=KEYS.find(k=>k.m===m);if(k)press(k,'t'+m)},release(m){lift('t'+m)},spell,get keys(){return KEYS.map(k=>k.sp.text)},INST,buildBus,pluck};
+window.MM={LIB,noise,tab:setTab,beat:startBeat,pad:i=>{const b=cfg.board;playPad(b,i);flashPad(b,i);loopRecord({kind:'pad',b,i,id:cfg.boards[b][i]})},loop:loopTap,undo:loopUndo,saveLoop,loadLoop,get layers(){return LOOP.layers?LOOP.layers.map(l=>l.length):[]},get loopState(){return LOOP.state+(LOOP.over?'+over':'')},get loopInfo(){return LOOP.ev?{n:LOOP.ev.length,len:LOOP.len}:null},play:startPlayback,stop:stopPlayback,noteUndo:undoNote,noteRedo:redoNote,clear:clearStaff,del:deleteNote,pick(i){SEL=NOTES.filter(n=>!n.gone)[i]||null;dirty=true},get hist(){return[HIST.length,FUT.length]},get notes(){return NOTES.filter(n=>!n.gone).map(n=>(n.rest?'rest':n.sp.text)+':'+n.beats)},press(m){const k=KEYS.find(k=>k.m===m);if(k)press(k,'t'+m)},release(m){lift('t'+m)},spell,get keys(){return KEYS.map(k=>k.sp.text)},INST,buildBus,pluck};
 if(q.has('demo')){const lens=[1,.5,.5,2,1,4,1,.5];SCALE.slice(0,8).forEach((n,i)=>setTimeout(()=>showNote(n.midi,cfg.lengths==='hold'?lens[i]:+cfg.lengths),i*30))}
 </script></body></html>

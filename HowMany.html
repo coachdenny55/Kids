@@ -34,7 +34,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
 </style>
-<script src="hub.js?v=19"></script></head><body>
+<script src="hub.js?v=31"></script></head><body>
 <canvas id="c"></canvas><div id="ins"></div>
 <div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu"><div class="panel">
@@ -42,11 +42,12 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 <h2>Level</h2><div class="grid" id="levelGrid"></div>
 <h2>Step</h2><div class="steps" id="stepGrid"></div><div id="stepNote"></div>
 <h2>Step up by itself</h2><div class="grid two" id="growGrid"></div>
+<h2>Next round</h2><div class="grid two" id="autoGrid"></div>
 <h2>Talking</h2><div class="grid two" id="voiceGrid"></div>
 <h2>Sound</h2><div class="grid two" id="soundGrid"></div>
 <button id="go">Back to the game</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">Each round the iPad asks out loud what to count ("How many apples?"), and the card at the top (on the left when the iPad is sideways) shows it too; tap the card to hear the question again. Tap each one to count it: it gets a number, and the iPad says the number out loud. Then tap the number that says how many. A wrong number just fades, so your child can try again. After the right one, any that were missed are counted out, and the round arrow brings the next one.<br><br>Easy starts with 1 to 3 dots of one color. Medium puts two or three colors (or fruits) in their own rows and asks for just one of them. Hard mixes them in a grid, then scatters them. With "Step up by itself" on, three right answers in a row (first try) move up one step, and two rounds with a wrong try in a row move back one, never below the level you picked. Tap a step number to jump straight to it. Settings stay on this iPad only. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above.</div>
+<div class="tip">Each round the iPad asks out loud what to count ("How many apples?"), and the card at the top (on the left when the iPad is sideways) shows it too; tap the card to hear the question again. Tap each one to count it: it gets a number, and the iPad says the number out loud. Then tap the number that says how many. A wrong number just fades, so your child can try again. After the right one, any that were missed are counted out, the iPad says the answer ("Three apples!"), and the next one comes by itself. To wait for a tap on the round arrow instead, set Next round to "Tap the arrow".<br><br>Easy starts with 1 to 3 dots of one color. Medium puts two or three colors (or fruits) in their own rows and asks for just one of them. Hard mixes them in a grid, then scatters them. With "Step up by itself" on, three right answers in a row (first try) move up one step, and two rounds with a wrong try in a row move back one, never below the level you picked. Tap a step number to jump straight to it. Settings stay on this iPad only. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above.</div>
 </div></div>
 <script>
 "use strict";
@@ -80,12 +81,14 @@ const bandOf=s=>s>=6?'hard':s>=3?'medium':'easy';
 
 /* ---------- settings (kept on this iPad only) ---------- */
 const KEY='howmany.cfg';
-let cfg={step:0,floor:0,grow:true,voice:true,snd:true};
+let cfg={step:0,floor:0,grow:true,voice:true,snd:true,auto:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(q.has('level')&&q.get('level') in BANDS)cfg.step=cfg.floor=BANDS[q.get('level')];
 if(q.has('step'))cfg.step=+q.get('step')-1,cfg.floor=BANDS[bandOf(cfg.step)];
+cfg.snd=cfg.voice=true; // sound and talking always start on; Off in the grown-up menu lasts until the app is closed
 if(q.has('mute'))cfg.snd=false;
 if(q.has('novoice'))cfg.voice=false;
+if(q.has('arrow'))cfg.auto=false;
 cfg.step=Math.max(0,Math.min(STEPS.length-1,cfg.step|0));cfg.floor=Math.max(0,Math.min(cfg.step,cfg.floor|0));
 function saveCfg(){try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}}
 
@@ -281,15 +284,18 @@ function softShadow(on){if(on){g.shadowColor='rgba(80,60,40,.13)';g.shadowBlur=1
 const ease=k=>1-Math.pow(1-Math.min(1,Math.max(0,k)),3);
 function update(dt){
   T+=dt;phaseT+=dt;
-  if(leaving>=0){leaving+=dt;fade=Math.max(0,1-leaving/.35);if(leaving>.4){leaving=-1;newRound()}return}
+  if(leaving>=0){leaving+=dt;fade=Math.max(0,1-leaving/.35);if(leaving>.4){leaving=-1;talking=false;newRound()}return}
   if(fade<1)fade=Math.min(1,fade+dt/.45);
-  if(!asked&&fade>=1&&phase==='play'){asked=true;speak(askText())}
+  if(!asked&&fade>=1&&phase==='play'){asked=true;ask()}
   for(const c of choices)if(c.gone>0&&c.gone<1)c.gone=Math.min(1,c.gone+dt/.5);
   // after the right answer: count out any that were missed, one by one, then a little hop
   if(phase==='won'){
     if(countQ.length&&T>=countAt){const it=countQ.shift();countIt(it);countAt=T+(cfg.voice&&cfg.snd?.62:.45)}
     if(!countQ.length&&hopAt<0&&T>=countAt){hopAt=T;chime()}
     if(hopAt>=0&&!told&&T>=hopAt+.35){told=true;speak(answerText())}
+    // like the matching games: once "Three apples!" has been said, the next one comes by itself
+    // (after the voice ends, never sooner than a short calm beat; a safety net if the voice never reports its end)
+    if(cfg.auto&&told&&leaving<0&&T>=hopAt+2.2&&(!talking||T>=hopAt+5))leaving=0;
   }
 }
 function countIt(it){it.num=++counted;it.tapT=T;tone(counted);say(counted)}
@@ -331,7 +337,7 @@ function render(){
   drawPrompt();
   drawChoices();
   // round arrow: on to the next one
-  if(won&&leaving<0){
+  if(won&&leaving<0&&!cfg.auto){
     const k=ease((T-hopAt-1)/.6);
     if(hopAt>=0&&k>0){
       const {x,y,r}=AR;
@@ -411,13 +417,52 @@ const askText=()=>'How many '+NAMES[target][1]+'?';
 const answerText=()=>{const w=WORDS[n]||String(n);return w.charAt(0).toUpperCase()+w.slice(1)+' '+NAMES[target][n===1?0:1]+'!'};
 const WORDS=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
 function say(v){speak(typeof v==='number'?WORDS[v]||String(v):v)}
-let spoken='';
+let spoken='',talking=false,speechOK=false,askUnheard=false,voiceTok=0,spokeAt=0;
+// The device voice, done the way Little Learners does it, because iPads are picky:
+//  - speech stays silent until it has been started from a finished touch (touchend/click, not pointerdown),
+//    so every touch quietly "wakes" it until it reports that it really started;
+//  - the very first question comes before any touch, so it is asked again as soon as the voice wakes up;
+//  - cancelling an idle voice can swallow the next sentence, so only cancel when something is still talking;
+//  - iPads sometimes drop the first sentence anyway, so if nothing started after a second, say it once more.
 function speak(text){
   spoken=text;
-  if(!cfg.voice||!cfg.snd||!('speechSynthesis' in window))return;
-  try{const ss=speechSynthesis;ss.cancel();if(ss.paused)ss.resume();
-    const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.85;u.pitch=1.05;u.volume=.8;ss.speak(u)}catch(e){}
+  if(!cfg.voice||!cfg.snd||!('speechSynthesis' in window)){talking=false;return}
+  const tok=++voiceTok;spokeAt=performance.now();
+  try{
+    const ss=speechSynthesis;let started=false,retried=false;
+    if(ss.speaking||ss.pending)ss.cancel();
+    const go=()=>{
+      const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.85;u.pitch=1.05;u.volume=.8;
+      u.onstart=()=>{started=true;speechOK=true;if(text===askText())askUnheard=false};
+      u.onend=u.onerror=()=>{started=true;if(tok===voiceTok)talking=false};
+      if(ss.paused)ss.resume();talking=true;ss.speak(u);
+    };
+    go();
+    setTimeout(()=>{
+      if(started||retried||tok!==voiceTok)return;
+      retried=true;try{ss.cancel();ss.resume()}catch(e){}
+      setTimeout(()=>{if(tok===voiceTok)go()},80);
+    },1100);
+  }catch(e){talking=false}
 }
+function ask(){askUnheard=true;speak(askText())}
+function wakeAudio(){
+  audioOK();
+  if(speechOK||!cfg.voice||!cfg.snd||!('speechSynthesis' in window))return;
+  try{
+    const ss=speechSynthesis;if(ss.paused)ss.resume();
+    // this same touch just started something (a count, the question): let it play
+    if((ss.speaking||ss.pending)&&performance.now()-spokeAt<500)return;
+    // the question was never heard: ask it now, from inside the touch, which iPads allow
+    if(askUnheard&&phase==='play'&&counted===0){speak(askText());return}
+    if(ss.speaking||ss.pending)return;
+    const u=new SpeechSynthesisUtterance('.');u.volume=.01;u.onstart=()=>{speechOK=true};ss.speak(u);
+  }catch(e){}
+}
+['touchend','pointerup','click'].forEach(ev=>document.addEventListener(ev,wakeAudio,{capture:true,passive:true}));
+// after the iPad sleeps or the app comes back, the voice can be asleep again
+function rearm(){if(document.visibilityState!=='hidden')speechOK=false}
+document.addEventListener('visibilitychange',rearm);addEventListener('pageshow',rearm);
 
 /* ---------- touch ---------- */
 const menu=$('menu');
@@ -425,11 +470,11 @@ function tap(x,y){
   audioOK();
   if(leaving>=0||fade<.6)return;
   if(phase==='won'){
-    if(hopAt>=0&&T>hopAt+1){const dx=x-AR.x,dy=y-AR.y;if(dx*dx+dy*dy<AR.r*AR.r*1.8)leaving=0}
+    if(!cfg.auto&&hopAt>=0&&T>hopAt+1){const dx=x-AR.x,dy=y-AR.y;if(dx*dx+dy*dy<AR.r*AR.r*1.8)leaving=0}
     return;
   }
   // the what-to-count card: hear the question again
-  if(Math.abs(x-PC.x)<PC.s*.6&&Math.abs(y-PC.y)<PC.s*.6){speak(askText());return}
+  if(Math.abs(x-PC.x)<PC.s*.6&&Math.abs(y-PC.y)<PC.s*.6){ask();return}
   // a number card?
   for(const c of choices){
     if(Math.abs(x-c.x)<BS*.55&&Math.abs(y-c.y)<BS*.55){
@@ -480,7 +525,8 @@ function buildMenu(){
     b.onclick=()=>{cfg.step=i;cfg.floor=BANDS[bandOf(i)];restart=true;streak=missStreak=0;saveCfg();buildMenu()};el.appendChild(b)});
   $('stepNote').textContent='Step '+(cfg.step+1)+': '+NOTES[cfg.step]+'.';
   grid('growGrid',[[true,'↗️','On'],[false,'⏸️','Off']],cfg.grow,v=>{cfg.grow=v});
-  grid('voiceGrid',[[true,'\u{1F5E3}\uFE0F','On'],[false,'—','Off']],cfg.voice,v=>{cfg.voice=v;if(v)speak(askText())});
+  grid('autoGrid',[[true,'⏩','By itself'],[false,'\u{1F504}','Tap the arrow']],cfg.auto,v=>{cfg.auto=v});
+  grid('voiceGrid',[[true,'\u{1F5E3}\uFE0F','On'],[false,'—','Off']],cfg.voice,v=>{cfg.voice=v;if(v)ask()});
   grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)tone(3)});
 }
 function openMenu(){restart=false;buildMenu();menu.classList.add('open')}
