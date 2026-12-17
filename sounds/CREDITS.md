@@ -20,7 +20,16 @@ so no on-screen credit is required. We list each one anyway, with where it came 
 | siren-wail.mp3 | Whelen siren, wail | https://commons.wikimedia.org/wiki/File:Whelen.ogg | Heggyhomolit | CC0 |
 | siren-yelp.mp3 | Whelen siren, yelp | https://commons.wikimedia.org/wiki/File:Whelen.ogg | Heggyhomolit | CC0 |
 | siren-dc-street.mp3 | Police sirens in Washington DC, heard from an apartment | https://commons.wikimedia.org/wiki/File:American_police_siren_i.ogg | lezer (via PDSounds) | Public domain |
+| animal-cow.mp3 | Cow moo | https://bigsoundbank.com/sound-0546.html (BigSoundBank #0546) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-horse.mp3 | Horse neigh | https://bigsoundbank.com/sound-1542.html (BigSoundBank #1542) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-sheep.mp3 | Sheep baa | https://bigsoundbank.com/sound-2347.html (BigSoundBank #2347) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-goat.mp3 | Goat bleat | https://bigsoundbank.com/sound-1377.html (BigSoundBank #1377) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-pig.mp3 | Pig grunts | https://bigsoundbank.com/sound-1659.html (BigSoundBank #1659) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-chicken.mp3 | Hen clucks | https://bigsoundbank.com/sound-2203.html (BigSoundBank #2203) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-dog.mp3 | Dog barks | https://bigsoundbank.com/sound-0112.html (BigSoundBank #0112) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-gull.mp3 | Two gull cries | https://bigsoundbank.com/sound-2573.html (BigSoundBank #2573) | Joseph Sardin (BigSoundBank) | CC0 |
 | siren-motor.mp3 | Motor (mechanical) siren, wind-up and coast-down joined | https://commons.wikimedia.org/wiki/File:Motorsirene_-_Feuerwehralarm.ogg | Nallchen | Public domain |
 
 Clips were trimmed, made mono, high-passed to remove hum and loudness-matched.
 Licenses were checked on each source page on Dec 5 2026.
+Animal clips (Car Window, Dec 17 2026) were picked from the candidates in the Road Trip animal listening files (project files, road-trip-animals/candidates). Licenses checked Dec 17 2026.

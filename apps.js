@@ -11,7 +11,7 @@
 self.HUB_NAME = "Window Seat";
 
 // Bump this whenever any file changes, so iPads pick up the new version.
-self.CACHE_VERSION = 24;
+self.CACHE_VERSION = 25;
 
 self.SHELVES = [
   { id: "watch", name: "Watch" },
@@ -46,7 +46,10 @@ self.APPS = [
 
 // Recorded sound files (in sounds/), cached for offline use like the apps.
 // Every file here must be CC0 / public domain and listed in sounds/CREDITS.md.
-self.SOUND_FILES = [];
+self.SOUND_FILES = [
+  "sounds/animal-cow.mp3", "sounds/animal-horse.mp3", "sounds/animal-sheep.mp3", "sounds/animal-goat.mp3",
+  "sounds/animal-pig.mp3", "sounds/animal-chicken.mp3", "sounds/animal-gull.mp3", "sounds/animal-dog.mp3"
+];
 
 // Files every page needs, besides the apps themselves.
 self.SHARED_FILES = ["./", "./index.html", "./apps.js", "./hub.js", "./manifest.webmanifest", "./icon.png"];
