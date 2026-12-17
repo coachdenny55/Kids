@@ -391,7 +391,7 @@ function drawDiver(g){if(!cfg.diver||!diver)return;const d=diver,k=d.kick,suit='
   const leg=(ph,col,fin)=>{const s=k*3+ph,th=PI+.02+.12*sin(s),kb=.16+.12*sin(s-1),hx=-30,hy=3,
       kx=hx+cos(th)*36,ky=hy+sin(th)*36,t2=th+kb,ax=kx+cos(t2)*34,ay=ky+sin(t2)*34,t3=t2+.12+.28*sin(s-1.9);
     cap(hx,hy,11.5,kx,ky,9,col);cap(kx,ky,9,ax,ay,6.5,col);
-    g.save();g.translate(ax,ay);g.rotate(t3);g.fillStyle=fin;g.beginPath();g.moveTo(-2,-6);g.lineTo(42,-11);g.quadraticCurveTo(49,0,42,11);g.lineTo(-2,6);g.closePath();g.fill();
+    g.save();g.translate(ax,ay);g.rotate(t3);g.fillStyle=fin;g.beginPath();g.moveTo(-2,-6);g.lineTo(42,-15);g.quadraticCurveTo(50,0,42,15);g.lineTo(-2,6);g.closePath();g.fill();
     g.fillStyle='rgba(0,0,0,.12)';g.beginPath();g.moveTo(4,-1.2);g.lineTo(42,-1.2);g.lineTo(42,1.2);g.lineTo(4,1.2);g.fill();g.restore()};
   // wave: 0 at rest, eases to 1 while waving
   const w=d.wave>0?Math.min(1,(2.4-d.wave)*4,d.wave*3):0,ws=w*w*(3-2*w);
