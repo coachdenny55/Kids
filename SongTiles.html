@@ -56,6 +56,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .grid button{font-size:13px;padding:8px 2px;border-radius:16px;border:3px solid #dde;background:#f4f6fa;color:#223;font-weight:600}
 .grid button span{display:block;font-size:24px;margin-bottom:2px}
+.grid button span svg{width:28px;height:28px;display:block;margin:0 auto;color:#8e8e93}
 .grid button.sel{border-color:#2a7de1;background:#e4f0ff}
 .grid.songs{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.songs button{font-size:14px;padding:10px 4px;line-height:1.2}
 .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -64,7 +65,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
 </style>
-<script src="hub.js?v=32"></script></head><body>
+<script src="hub.js?v=37"></script></head><body>
 <div id="app">
   <div id="tilesBox"><canvas id="tiles"></canvas>
     <div id="btns"><button id="listen" type="button" aria-label="Listen first"></button><button id="play" type="button" aria-label="Play the song"></button></div>
@@ -75,6 +76,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 <div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu"><div class="panel">
 <h1>Song Tiles &#127925;</h1>
+<h2>Sound</h2><div class="grid" id="sndGrid"></div>
 <h2>Song</h2><div class="grid songs" id="songGrid"></div>
 <h2>Christmas</h2><div class="grid songs" id="xmasGrid"></div>
 <div id="src"></div>
@@ -96,6 +98,7 @@ const DEF={song:'twinkle',speed:'wait',view:'color',keys:'song',labels:true,inst
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('songtiles')||'{}'))}catch(e){}
 function saveCfg(){try{localStorage.setItem('songtiles',JSON.stringify(cfg))}catch(e){}}
+cfg.snd=true; // sound always starts on; Off in the grown-up menu lasts until the app is closed
 for(const k of ['song','speed','view','keys','inst'])if(q.has(k))cfg[k]=q.get(k);
 
 /* ---------- colors (the same letter colors as Mini Mixer) ---------- */
@@ -111,16 +114,20 @@ function mix(a,b,t){const p=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16)),A=p(a)
 
 /* ---------- sound ---------- */
 let AC=null,OUT=null;
-function audioOK(){try{if(navigator.audioSession)navigator.audioSession.type='playback';
+function audioOK(){try{HubAudio.session();
   if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();OUT=buildBus(AC)}
   if(AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}return true}catch(e){return false}}
-for(const ev of ['pointerdown','touchend'])document.addEventListener(ev,()=>audioOK(),{capture:true,passive:true});
+for(const ev of ['pointerdown','touchend'])document.addEventListener(ev,e=>{if(!HubAudio.quiet(e))audioOK()},{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&AC)audioOK()});
 // Master bus: a gentle limiter so many fingers at once never get loud, plus a small soft room.
+let MUTE=null;
+function setSnd(v){cfg.snd=v;HubAudio.set(v);if(MUTE&&AC)try{MUTE.gain.setTargetAtTime(v?1:0,AC.currentTime,.05)}catch(e){}}
 function buildBus(ctx){
   const master=ctx.createGain();master.gain.value=.55;
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=12;comp.ratio.value=4;comp.attack.value=.005;comp.release.value=.25;
-  master.connect(comp);comp.connect(ctx.destination);
+  // MUTE: the grown-up menu's Sound Off (silent, and the iPad's audio is left to other apps)
+  MUTE=ctx.createGain();MUTE.gain.value=cfg.snd?1:0;
+  master.connect(comp);comp.connect(MUTE);MUTE.connect(ctx.destination);
   const len=Math.floor(ctx.sampleRate*1.8),ir=ctx.createBuffer(2,len,ctx.sampleRate);
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<len;i++){lp+=(Math.random()*2-1-lp)*.35;d[i]=lp*Math.pow(1-i/len,3.2)*.9}}
   const rev=ctx.createConvolver();rev.buffer=ir;const send=ctx.createGain();send.gain.value=.22;
@@ -386,6 +393,7 @@ function layout(){
 const menu=$('menu'),gear=$('gear'),ring=$('ring');gear.innerHTML=HubIcons.svg('gear');
 function grid(id,items,cur,set){const g=$(id);g.innerHTML='';items.forEach(it=>{const b=document.createElement('button');b.innerHTML=(it[2]?'<span>'+it[2]+'</span>':'')+it[1];if(cur===it[0])b.className='sel';b.onclick=()=>{set(it[0]);saveCfg();buildMenu();layout()};g.appendChild(b)})}
 function buildMenu(){
+  grid('sndGrid',[[true,'On',HubIcons.svg('sound')],[false,'Off',HubIcons.svg('sound-off')]],cfg.snd,setSnd);
   grid('songGrid',SONG_ORDER.map(id=>[id,SONGS[id].name]),cfg.song,v=>{cfg.song=v;SONG=parseSong(v)});
   grid('xmasGrid',XMAS_ORDER.map(id=>[id,SONGS[id].name]),cfg.song,v=>{cfg.song=v;SONG=parseSong(v)});
   $('src').textContent='Where it comes from: '+SONGS[cfg.song].src;
