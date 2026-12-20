@@ -8,9 +8,10 @@
 <!--
   Song Tiles: play a song as soft colored tiles fall toward big color keys.
   - The keys hold only the notes the song uses, so every press sounds right.
-  - Nothing is scored and nothing fails. At "Wait for me" each tile waits at the
-    line, and its key glows softly, until that key is played. Slow, Medium and
-    Quick keep moving; a missed tile just fades away.
+  - Nothing is scored and nothing fails. At "Wait for me" the song is always
+    ready: the next tile rests on its key, which glows, and playing that key
+    slides the next tile down (no timing). Slow, Medium and Quick keep moving;
+    a missed tile just fades away.
   - "Listen" plays the song by itself first, tiles falling and keys lighting.
   - Every song is public domain; where each comes from is in SONGS below and in
     the grown-up menu. Every sound is made on the device with Web Audio (the
@@ -22,14 +23,15 @@
 <style>
 html,body{margin:0;height:100%;background:#f1ebe0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:-apple-system,system-ui,sans-serif;color:#3d3a36}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-sizing:border-box;gap:10px}
-#tilesBox{flex:1 1 auto;min-height:0;position:relative;background:#fbf8f2;border-radius:22px;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+#tilesBox{flex:1 1 auto;min-height:0;position:relative;background:#fbf8f2;border-radius:22px 22px 0 0;margin-bottom:-10px;box-shadow:0 1px 0 rgba(0,0,0,.05)}
 #tiles{position:absolute;inset:0;width:100%;height:100%;display:block}
 #btns{position:absolute;right:10px;top:10px;display:flex;gap:6px;z-index:3}
 #btns button{width:56px;height:56px;border:0;background:none;padding:0;color:#8e8e93;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:opacity .4s}
 #btns button svg{width:34px;height:34px;display:block}
 #btns button.hide{display:none}
-#inst{flex:0 0 auto;display:flex;justify-content:center;gap:min(12px,2vw)}
-#inst button{--d:min(56px,13vw);width:var(--d);height:var(--d);border-radius:50%;border:0;background:rgba(255,255,255,.45);font-size:calc(var(--d)*.52);line-height:var(--d);padding:0;opacity:.6;transition:opacity .3s,background .3s,box-shadow .3s;-webkit-tap-highlight-color:transparent}
+#inst{flex:0 0 auto;display:flex;justify-content:center;gap:min(12px,2vw);padding:0 60px}
+@media (max-width:600px){#inst{padding:0 0 0 58px}}
+#inst button{--d:min(56px,11vw);width:var(--d);height:var(--d);border-radius:50%;border:0;background:rgba(255,255,255,.45);font-size:calc(var(--d)*.52);line-height:var(--d);padding:0;opacity:.6;transition:opacity .3s,background .3s,box-shadow .3s;-webkit-tap-highlight-color:transparent}
 #inst button.sel{opacity:1;background:#fffdf8;box-shadow:0 0 0 4px #d9cbb4}
 @media (max-height:520px){#inst button{--d:42px}#app{gap:6px}}
 #kb{flex:0 0 auto;position:relative}
@@ -64,12 +66,12 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
 </style>
-<script src="hub.js?v=32"></script></head><body>
+<script src="hub.js?v=33"></script></head><body>
 <div id="app">
+  <div id="inst"></div>
   <div id="tilesBox"><canvas id="tiles"></canvas>
     <div id="btns"><button id="listen" type="button" aria-label="Listen first"></button><button id="play" type="button" aria-label="Play the song"></button></div>
   </div>
-  <div id="inst"></div>
   <div id="kb"></div>
 </div>
 <div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
@@ -84,7 +86,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 <h2>Letters on keys and tiles</h2><div class="grid" id="labGrid"></div>
 <button id="go">Back to playing</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">Tiles fall toward the keys, and each one reaches the line just as its note is due: play that key as the tile meets the line. A long tile is a long note. The keys hold only the notes the song uses, so every press sounds right. Nothing is scored and nothing fails. At Wait for me each tile stops at the line, and its key glows softly, until that key is played; it is the easiest way to learn a new song. Slow, Medium and Quick keep moving (60, 80 and 120 beats a minute), and a missed tile just fades away. The grey headphones play the song by itself first, so it can be heard before trying; the grey play button (or any key) starts it. With Helper set to Any key plays the song, every key plays the next note, so even the youngest player makes the tune. Keys: Color keys hold only the song's notes (simplest). Piano keys show a real keyboard with black keys, and the keys the song uses get a small colored dot, for learning where the notes really are. Every song is public domain; where each comes from is shown under the song list. The instruments above the keys can be changed by the child. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
+<div class="tip">Each tile sits above the key it belongs to. At Wait for me (the easiest) the next tile rests right on its key, with an outline, and that key glows softly: play the glowing key and the note sounds and the next tile slides down. Other keys just play their own note, and nothing is scored or fails. The grey headphones play the song by itself first; the grey arrow starts the song over. Slow, Medium and Quick keep the tiles moving (60, 80 and 120 beats a minute): play each key as its tile reaches the keys; a long tile is a long note, and a missed tile just fades away. There the grey play button (or any key) starts the song. The keys hold only the notes the song uses, so every press sounds right. With Helper set to Any key plays the song, every key plays the next note, so even the youngest player makes the tune. Keys: Color keys hold only the song's notes (simplest). Piano keys show a real keyboard with black keys, and the keys the song uses get a small colored dot, for learning where the notes really are. Every song is public domain; where each comes from is shown under the song list. The instruments above the keys can be changed by the child. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
 </div></div>
 <script>
 "use strict";
@@ -236,17 +238,17 @@ function parseSong(id){
 }
 let SONG=parseSong(cfg.song);
 const speed=()=>SPEEDS[cfg.speed]||SPEEDS.wait;
-function resetSong(){SONG.run=false;SONG.listen=false;SONG.pos=-LEAD;SONG.notes.forEach(n=>{n.state=0;n.fade=0});setGlow(null);dirty=true;updateBtns()}
-function songStart(listen){resetSong();SONG.run=true;SONG.listen=!!listen;SONG.last=performance.now()/1000;updateBtns()}
+// At Wait for me the song is always ready: the first tile rests on its key and the tiles move one note each time it is played.
+function resetSong(){const w=!!speed().wait;SONG.run=w;SONG.listen=false;SONG.pos=w?0:-LEAD;SONG.born=performance.now()/1000;SONG.notes.forEach(n=>{n.state=0;n.fade=0});setGlow(null);dirty=true;updateBtns()}
+function songStart(listen){resetSong();if(listen&&!speed().wait)SONG.pos=-1;SONG.run=true;SONG.listen=!!listen;SONG.last=performance.now()/1000;updateBtns()}
 const nextNote=()=>SONG.notes.find(n=>n.state===0);
 // A key press during a song: the matching tile near the line is played (a little early or late still counts).
 function songHit(m,any){
   if(!SONG.run||SONG.listen)return null;
-  const w=speed().wait,early=w?1.5:.9,late=.9;
-  // at Wait for me only the waiting tile counts, so tiles are always played in order
-  const ok=n=>n.state===0&&SONG.pos>=n.start-early&&SONG.pos<=n.start+late&&(any||n.m===m);
-  const n=w?(ok(nextNote()||{})?nextNote():null):SONG.notes.find(ok);
-  if(n){n.state=1;n.fade=performance.now()/1000;dirty=true}
+  // At Wait for me the next tile counts whenever its key is played (no timing); other keys just play their note.
+  const ok=n=>n.state===0&&SONG.pos>=n.start-.9&&SONG.pos<=n.start+.9&&(any||n.m===m);
+  const nx=nextNote(),n=speed().wait?(nx&&(any||nx.m===m)?nx:null):SONG.notes.find(ok);
+  if(n){n.state=1;n.fade=performance.now()/1000;dirty=true;updateBtns()}
   return n||null;
 }
 const LISTEN_OFF=[];
@@ -262,12 +264,16 @@ function stepSong(now){
       if(k)keyDown(k,true);
       LISTEN_OFF.push(setTimeout(()=>{stopNote(v);if(k&&![...touches.values()].some(o=>o.k===k))keyDown(k,false)},dur*1000))}
   }else{
-    if(nx&&sp.wait&&pos>nx.start)pos=nx.start;// hold at the line until it is played
-    if(!sp.wait)for(const n of SONG.notes)if(n.state===0&&pos>n.start+.9){n.state=2;n.fade=now}
-    setGlow(sp.wait&&nx&&pos>=nx.start-.3?nx.m:null);
+    if(sp.wait){// glide the next tile down onto its key, then rest there
+      const tg=nx?nx.start:SONG.len+2;pos=SONG.pos+(tg-SONG.pos)*Math.min(1,dt*7);if(Math.abs(tg-pos)<.002)pos=tg;
+      setGlow(nx?nx.m:null);
+    }else{
+      for(const n of SONG.notes)if(n.state===0&&pos>n.start+.9){n.state=2;n.fade=now}
+      setGlow(null);
+    }
   }
   SONG.pos=pos;
-  if(!nextNote()&&pos>SONG.len+1.5)resetSong();
+  if(!nextNote()&&pos>SONG.len+1.5){stopListen();resetSong()}
 }
 function stopListen(){LISTEN_OFF.splice(0).forEach(clearTimeout);for(const k of KEYS)if(![...touches.values()].some(o=>o.k===k))keyDown(k,false)}
 
@@ -316,7 +322,7 @@ function keyAt(x,y){const el=document.elementFromPoint(x,y);const k=el&&el.close
 function press(k,id){
   let play=k;
   if(SONG.listen){stopListen();resetSong()}
-  if(!SONG.run)songStart(false);// any key starts the song
+  if(!SONG.run)songStart(false);// Slow/Medium/Quick: any key starts the song
   else{const n=songHit(k.m,cfg.keys==='any');if(n&&n.m!==k.m)play=KEYS.find(K=>K.m===n.m)||k}
   const v=startNote(play.m);keyDown(play,true);touches.set(id,{k:play,v});
 }
@@ -334,9 +340,16 @@ function buildInst(){instRow.innerHTML='';for(const id of INST_ORDER){const b=do
 const ICON={
   play:'<svg viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M11 6.5v23a1.5 1.5 0 0 0 2.3 1.3l18-11.5a1.5 1.5 0 0 0 0-2.6l-18-11.5A1.5 1.5 0 0 0 11 6.5z"/></svg>',
   stop:'<svg viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><rect x="9" y="9" width="18" height="18" rx="3"/></svg>',
+  again:'<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 18a9.5 9.5 0 1 0 3-6.9"/><path d="M10.5 5.5v6h6"/></svg>',
   listen:'<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M7 23v-4a11 11 0 0 1 22 0v4"/><rect x="5.5" y="20" width="6" height="10" rx="2.5" fill="currentColor" stroke="none"/><rect x="24.5" y="20" width="6" height="10" rx="2.5" fill="currentColor" stroke="none"/></svg>'};
 const playBtn=$('play'),listenBtn=$('listen');listenBtn.innerHTML=ICON.listen;
-function updateBtns(){playBtn.innerHTML=SONG.run?ICON.stop:ICON.play;playBtn.setAttribute('aria-label',SONG.run?'Stop':'Play the song');listenBtn.classList.toggle('hide',SONG.run)}
+// Wait for me: headphones while the song is at its start, a start-over arrow once it is under way.
+// Slow/Medium/Quick: play / stop, headphones while stopped.
+function updateBtns(){
+  const w=speed().wait,fresh=SONG.notes.every(n=>n.state===0),ic=SONG.listen?'stop':w?'again':SONG.run?'stop':'play';
+  playBtn.innerHTML=ICON[ic];playBtn.setAttribute('aria-label',{stop:'Stop',again:'Start over',play:'Play the song'}[ic]);
+  playBtn.classList.toggle('hide',w&&!SONG.listen&&fresh);
+  listenBtn.classList.toggle('hide',SONG.listen||(w?!fresh:SONG.run))}
 playBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioOK();if(SONG.run){stopListen();resetSong()}else songStart(false)});
 listenBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioOK();songStart(true)});
 
@@ -346,22 +359,21 @@ function sizeTiles(){DPR=Math.min(2.5,window.devicePixelRatio||1);const r=cv.get
 function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
 function drawTiles(now){
   cx.setTransform(DPR,0,0,DPR,0,0);cx.clearRect(0,0,CW,CH);
-  const top=Math.min(70,Math.max(44,CH*.14)),line=CH-12,span=line-top;
+  const top=Math.min(70,Math.max(44,CH*.14)),line=CH-2,span=line-top;// the box's bottom edge sits right on top of the keys
   const ppb=span/Math.max(2.4,Math.min(4.5,span/72));// pixels per beat: about four beats in view, fewer on a short screen
-  // song name, small and quiet, between the gear and the buttons
+  // song name, small and quiet, clear of the buttons on the right
   cx.fillStyle='#a59d90';cx.font='600 '+Math.max(14,Math.min(20,CW*.03))+'px -apple-system,system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='middle';
-  cx.fillText(SONG.name,CW/2,Math.min(38,top*.55),Math.max(60,CW-260));
+  cx.fillText(SONG.name,CW/2,Math.min(38,top*.55),Math.max(60,CW-150));
   // lanes line up with the keys below (the keys row and this box share the same left edge and width)
   const ox=kb.getBoundingClientRect().left-cv.getBoundingClientRect().left;
-  for(const k of KEYS){cx.fillStyle=k.m===glowM?'rgba(0,0,0,.06)':k.cls==='black'?'rgba(0,0,0,.035)':'rgba(0,0,0,.022)';rr(ox+k.x+k.w*.06,top,k.w*.88,span,10);cx.fill()}
-  cx.strokeStyle='#d6ccbc';cx.lineWidth=3;cx.lineCap='round';cx.beginPath();cx.moveTo(10,line);cx.lineTo(CW-10,line);cx.stroke();
-  cx.save();cx.beginPath();cx.rect(0,top-2,CW,CH);cx.clip();
-  const pos=SONG.pos,nx=SONG.run&&!SONG.listen?nextNote():null;let anim=SONG.run;
+  for(const k of KEYS){cx.fillStyle=k.m===glowM?'rgba(0,0,0,.06)':k.cls==='black'?'rgba(0,0,0,.035)':'rgba(0,0,0,.022)';rr(ox+k.x+k.w*.06,top,k.w*.88,CH-top+20,10);cx.fill()}
+  cx.save();cx.beginPath();cx.rect(0,top-2,CW,line-top+2);cx.clip();
+  const pos=SONG.pos,nx=SONG.run&&!SONG.listen?nextNote():null,born=Math.min(1,(now-(SONG.born||0))/.6);let anim=(SONG.run&&(!speed().wait||SONG.listen))||born<1;
   for(const pass of [0,1])for(const n of SONG.notes){
     const k=KEYS.find(k=>k.m===n.m);if(!k||(k.cls==='black')!==(pass===1))continue;
     const yb=line-(n.start-pos)*ppb,h=Math.max(14,n.beats*ppb-6),yt=yb-h;
     if(yb<top-2||yt>CH+20)continue;
-    let a=SONG.run?1:.55,col=k.soft,lift=0;
+    let a=(SONG.run?1:.55)*born,col=k.soft,lift=0;
     if(n.state===1){const f=(now-n.fade)/.7;if(f>=1)continue;a=1-f;col=k.deep;lift=f*12;anim=true}
     else if(n.state===2){const f=(now-n.fade)/.9;if(f>=1)continue;a=.5*(1-f);anim=true}
     const x=ox+k.x+k.w*.1,w=k.w*.8;
@@ -395,7 +407,7 @@ function buildMenu(){
   grid('labGrid',[[true,'On','\u{1F524}'],[false,'Off','⬜']],cfg.labels,v=>{cfg.labels=v});
 }
 function openMenu(){stopListen();resetSong();buildMenu();menu.classList.add('open')}
-function closeMenu(){menu.classList.remove('open');showGear()}
+function closeMenu(){menu.classList.remove('open');resetSong();showGear()}
 $('go').onclick=closeMenu;
 let holdT=0,gearTimer=0;
 function showGear(){gear.classList.remove('dim');clearTimeout(gearTimer);gearTimer=setTimeout(()=>gear.classList.add('dim'),6000)}
@@ -409,14 +421,15 @@ let wl=null;async function wake(){try{if('wakeLock' in navigator)wl=await naviga
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake();else{stopListen();resetSong()}});wake();
 
 /* ---------- boot ---------- */
-buildInst();addEventListener('resize',layout);layout();
+buildInst();addEventListener('resize',layout);layout();resetSong();
 if(q.has('menu'))openMenu();
 if(q.has('nogear'))gear.style.display='none';else showGear();
 const FROZEN=q.has('at');
 if(FROZEN){SONG.run=true;SONG.pos=+q.get('at');SONG.notes.forEach(n=>{if(n.start<SONG.pos-.2)n.state=1,n.fade=-9});updateBtns()}
 function frame(){requestAnimationFrame(frame);const now=performance.now()/1000;
   if(FROZEN){if(dirty){drawTiles(now);dirty=false}return}
-  stepSong(now);if(dirty||SONG.run)dirty=drawTiles(now)}
+  const p0=SONG.pos;stepSong(now);if(SONG.pos!==p0)dirty=true;
+  if(dirty||(SONG.run&&!speed().wait)||SONG.listen)dirty=drawTiles(now)}
 requestAnimationFrame(frame);
 window.ST={press(m){const k=KEYS.find(k=>k.m===m);if(k)press(k,'t'+m)},release(m){lift('t'+m)},start:()=>songStart(false),listen:()=>songStart(true),stop:resetSong,
   step(s){for(;s>1e-6;s-=.1){const t=performance.now()/1000;SONG.last=t-Math.min(.1,s);stepSong(t)}dirty=true},get song(){return SONG},get keys(){return KEYS.map(k=>k.name)},get glow(){return glowM}};
