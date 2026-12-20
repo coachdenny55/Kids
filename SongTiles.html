@@ -86,7 +86,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 <h2>Letters on keys and tiles</h2><div class="grid" id="labGrid"></div>
 <button id="go">Back to playing</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">Each tile sits above the key it belongs to. At Wait for me (the easiest) the next tile rests right on its key, with an outline, and that key glows softly: play the glowing key (or tap the tile itself) and the note sounds and the next tile slides down. Other keys just play their own note, and nothing is scored or fails. The grey headphones play the song by itself first; the grey arrow starts the song over. Slow, Medium and Quick keep the tiles moving (60, 80 and 120 beats a minute): play each key as its tile reaches the keys; a long tile is a long note, and a missed tile just fades away. There the grey play button (or any key) starts the song. The keys hold only the notes the song uses, so every press sounds right. With Helper set to Any key plays the song, every key plays the next note, so even the youngest player makes the tune. Keys: Color keys hold only the song's notes (simplest). Piano keys show a real keyboard with black keys, and the keys the song uses get a small colored dot, for learning where the notes really are. Every song is public domain; where each comes from is shown under the song list. The instruments above the keys can be changed by the child. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
+<div class="tip">Each tile sits above the key it belongs to. At Wait for me (the easiest) the next tile rests right on its key, with an outline, and that key glows softly: play the glowing key and the note sounds and the next tile slides down. Other keys just play their own note, and nothing is scored or fails. The grey headphones play the song by itself first; the grey arrow starts the song over. Slow, Medium and Quick keep the tiles moving (60, 80 and 120 beats a minute): play each key as its tile reaches the keys; a long tile is a long note, and a missed tile just fades away. There the grey play button (or any key) starts the song. The keys hold only the notes the song uses, so every press sounds right. With Helper set to Any key plays the song, every key plays the next note, so even the youngest player makes the tune. Keys: Color keys hold only the song's notes (simplest). Piano keys show a real keyboard with black keys, and the keys the song uses get a small colored dot, for learning where the notes really are. Every song is public domain; where each comes from is shown under the song list. The instruments above the keys can be changed by the child. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
 </div></div>
 <script>
 "use strict";
@@ -330,9 +330,6 @@ function lift(id){const t=touches.get(id);if(!t)return;touches.delete(id);stopNo
 kb.addEventListener('pointerdown',e=>{e.preventDefault();const k=keyAt(e.clientX,e.clientY);if(k)press(k,e.pointerId)});
 kb.addEventListener('pointermove',e=>{const t=touches.get(e.pointerId);if(!t)return;const k=keyAt(e.clientX,e.clientY);if(k&&k!==t.k&&cfg.keys!=='any'){lift(e.pointerId);press(k,e.pointerId)}});
 for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,e=>lift(e.pointerId));
-// Tapping a tile (anywhere in its lane above the keys) works like pressing that key, so the tile itself is a target too.
-function laneAt(x){const r=kb.getBoundingClientRect(),lx=x-r.left;let best=null;
-  for(const k of KEYS)if(lx>=k.x&&lx<=k.x+k.w&&(!best||k.cls==='black'))best=k;return best}
 
 /* ---------- instruments row ---------- */
 const instRow=$('inst');
@@ -424,7 +421,6 @@ let wl=null;async function wake(){try{if('wakeLock' in navigator)wl=await naviga
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake();else{stopListen();resetSong()}});wake();
 
 /* ---------- boot ---------- */
-cv.addEventListener('pointerdown',e=>{e.preventDefault();const k=laneAt(e.clientX);if(k)press(k,e.pointerId)});
 buildInst();addEventListener('resize',layout);layout();resetSong();
 if(q.has('menu'))openMenu();
 if(q.has('nogear'))gear.style.display='none';else showGear();
