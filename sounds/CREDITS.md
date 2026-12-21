@@ -48,8 +48,49 @@ so no on-screen credit is required. We list each one anyway, with where it came 
 | siren-fire-wail.mp3 | Volunteer fire truck siren, no traffic | https://freesound.org/people/raceynovel/sounds/442986/ | raceynovel | CC0 |
 | siren-fire-la.mp3 | Los Angeles fire vehicle siren, stationary | https://freesound.org/people/AdmNaismith/sounds/175914/ | AdmNaismith | CC0 |
 | siren-fire-sydney.mp3 | Fire truck siren, George Street, Sydney | https://freesound.org/people/contramundum/sounds/315758/ | contramundum | CC0 |
+| animal-cow-2.mp3 | Moo (5.05-7.6 s) | https://bigsoundbank.com/sound-0845.html (BigSoundBank #0845) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-cow-3.mp3 | Barn with cows #3 (5.25-7.45 s) | https://bigsoundbank.com/sound-0993.html (BigSoundBank #0993) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-cow-4.mp3 | Cow Moos #6 (0.75-2.2 s) | https://bigsoundbank.com/sound-2386.html (BigSoundBank #2386) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-cow-5.mp3 | Cow Moos #1 (3.65-5.3 s) | https://bigsoundbank.com/sound-0546.html (BigSoundBank #0546) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-horse-1.mp3 | Neighing Horse #2 (6.45-8.15 s) | https://bigsoundbank.com/sound-0859.html (BigSoundBank #0859) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-horse-2.mp3 | Horse Neighbors (0.1-2.05 s) | https://bigsoundbank.com/sound-0511.html (BigSoundBank #0511) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-horse-3.mp3 | Neighing of a horse (0.45-1.4 s) | https://bigsoundbank.com/sound-0460.html (BigSoundBank #0460) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-horse-5.mp3 | Little neighing call #1 (0-0.95 s) | https://bigsoundbank.com/sound-1212.html (BigSoundBank #1212) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-sheep-2.mp3 | Sheep #6 (0-0.9 s) | https://bigsoundbank.com/sound-2348.html (BigSoundBank #2348) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-sheep-3.mp3 | Sheep #7 (0-0.9 s) | https://bigsoundbank.com/sound-2349.html (BigSoundBank #2349) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-sheep-4.mp3 | Sheep #8 (0-0.8 s) | https://bigsoundbank.com/sound-2350.html (BigSoundBank #2350) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-goat-2.mp3 | Goat and Young Goat (7.65-8.5 s) | https://bigsoundbank.com/sound-1377.html (BigSoundBank #1377) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-goat-3.mp3 | Goat #2 (0-1.45 s) | https://bigsoundbank.com/sound-1381.html (BigSoundBank #1381) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-goat-4.mp3 | Bleating goat #2 (0.1-0.9 s) | https://bigsoundbank.com/sound-0280.html (BigSoundBank #0280) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-goat-5.mp3 | Young goat #1 (0-0.75 s) | https://bigsoundbank.com/sound-1378.html (BigSoundBank #1378) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-ducks-1.mp3 | Ducks (0.1-1.0 s) | https://bigsoundbank.com/sound-0276.html (BigSoundBank #0276) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-ducks-2.mp3 | Ducks (1.0-2.0 s) | https://bigsoundbank.com/sound-0276.html (BigSoundBank #0276) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-ducks-3.mp3 | Ducks (18.0-19.2 s) | https://bigsoundbank.com/sound-0276.html (BigSoundBank #0276) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-ducks-4.mp3 | Ducks (19.3-20.8 s) | https://bigsoundbank.com/sound-0276.html (BigSoundBank #0276) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-chicken-3.mp3 | Hen lays #1 (38.85-39.65 s) | https://bigsoundbank.com/sound-0975.html (BigSoundBank #0975) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-chicken-4.mp3 | Hen lays #1 (20.8-21.5 s) | https://bigsoundbank.com/sound-0975.html (BigSoundBank #0975) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-owl-1.mp3 | Barn owl #2 (0.2-2.2 s) | https://bigsoundbank.com/sound-1403.html (BigSoundBank #1403) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-owl-2.mp3 | Long-eared owl #2 (1.1-1.9 s) | https://bigsoundbank.com/sound-0937.html (BigSoundBank #0937) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-owl-3.mp3 | Long-Eared Owl #1 (0.2-1.05 s) | https://bigsoundbank.com/sound-0936.html (BigSoundBank #0936) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-owl-4.mp3 | Tawny Owl #3 (0.2-1.25 s) | https://bigsoundbank.com/sound-3459.html (BigSoundBank #3459) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-owl-5.mp3 | Barn owl #3 (0.1-1.3 s) | https://bigsoundbank.com/sound-2476.html (BigSoundBank #2476) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-dog-1.mp3 | Small Dog Barking Behind Door (11.0-11.75 s) | https://bigsoundbank.com/sound-3537.html (BigSoundBank #3537) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-dog-2.mp3 | Barking dog #1 (19.7-20.55 s) | https://bigsoundbank.com/sound-0916.html (BigSoundBank #0916) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-dog-4.mp3 | Barking of a Spitz (0.6-1.25 s) | https://bigsoundbank.com/sound-0682.html (BigSoundBank #0682) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-dog-5.mp3 | Barking Dogs (4.5-6.95 s) | https://bigsoundbank.com/sound-0288.html (BigSoundBank #0288) | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-pig-farm.mp3 | Pig grunts, Hackney City Farm | https://freesound.org/people/tompallant/sounds/257858/ | tompallant | CC0 |
+| animal-pig-snorts.mp3 | Two pigs snorting | https://freesound.org/people/JarredGibb/sounds/233183/ | JarredGibb | CC0 |
+| animal-chicken-hen.mp3 | Annoyed bantam hen | https://bigsoundbank.com/annoyed-hen-s0453.html | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-rooster.mp3 | Rooster crowing | https://bigsoundbank.com/rooster-s0104.html | Joseph Sardin (BigSoundBank) | CC0 |
+| animal-ducks-pond.mp3 | Ducks | https://freesound.org/people/D4XX/sounds/607226/ | D4XX | CC0 |
+| animal-owl-hoot.mp3 | Owl hoot | https://freesound.org/people/Breviceps/sounds/465697/ | Breviceps | CC0 |
+| animal-owl-hoot-2.mp3 | Owl hooting | https://freesound.org/people/Anthousai/sounds/398734/ | Anthousai | CC0 |
+| animal-gull-2.mp3 | Seagulls | https://freesound.org/people/Snapper4298/sounds/166703/ | Snapper4298 | CC0 |
+| animal-gull-3.mp3 | Seagull on a beach | https://freesound.org/people/squashy555/sounds/353416/ | squashy555 | CC0 |
+| animal-pigeon.mp3 | Pigeon cooing | https://freesound.org/people/Fsu2001/sounds/795558/ | Fsu2001 | CC0 |
 
 Clips were trimmed, made mono, high-passed to remove hum and loudness-matched.
 Licenses were checked on each source page on Dec 5 2026.
 Animal clips (Car Window, Dec 17 2026) were picked from the candidates in the Road Trip animal listening files (project files, road-trip-animals/candidates). Licenses checked Dec 17 2026.
 Horn picker additions (Dec 20 2026): Freesound clips were taken from the site's CC0-filtered search, and each page was checked for the CC0 licence on Dec 20 2026. These are only on the listening page (HornDemo.html) until Denny picks; unpicked ones can be deleted when the picks go into Road Trip.
+Animal picker additions (Dec 21 2026): the Road Trip animal candidates plus a few Freesound CC0 clips, checked Dec 21 2026. Listening page only until Denny picks.

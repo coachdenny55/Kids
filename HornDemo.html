@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Road Trip horn picker</title>
-<meta name="claude:search" content="A listening page of real recorded vehicle horns and sirens, grouped by vehicle: car, truck and bus, tractor, train, police, ambulance and fire truck. Tap a big button to hear a recording, tap the heart on the ones you like and the star on your favorite for each vehicle. Picks save as you tap.">
+<title>Road Trip sound picker</title>
+<meta name="claude:search" content="A listening page of real recorded vehicle horns, sirens and farm and wild animal calls, grouped by vehicle or animal. Tap a big button to hear a recording, tap the heart on the ones you like and the star on your favorite for each vehicle. Picks save as you tap.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#1b1a18);--card:light-dark(#fff,#2a2825);--ink:light-dark(#2b2b2b,#eeeae3);--soft:light-dark(#6b6862,#a9a49b);--line:light-dark(#e3dfd7,#3a3733);--play:light-dark(#3d6e8f,#4f86ab);--heart:#d2506a;--star:#e0a526}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -43,15 +43,17 @@ button:focus-visible{outline:3px solid var(--play);outline-offset:2px}
 #dock button{background:var(--play);color:#fff;font-weight:650;border-radius:12px;padding:0 18px;min-height:48px}
 #dock button.g{background:var(--line);color:var(--ink)}
 #sum{white-space:pre-wrap;font-size:14px;color:var(--soft);background:var(--card);border-radius:14px;padding:12px 14px;margin:30px 0 0}
+h1.part{font-size:28px;margin:44px 0 -6px;padding-top:4px;border-top:2px solid var(--line)}
+.jump{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 0}.jump a{background:var(--card);color:var(--ink);text-decoration:none;font-weight:650;border-radius:12px;padding:10px 16px}
 .src{font-size:13px;color:var(--soft);margin-top:18px;line-height:1.5}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><main>
-<h1>Road Trip horn picker</h1>
-<p class="lead">Every sound here is a real recording, free for anyone to use. Tap a big button to hear it, and tap it again to stop.</p>
-<div class="key"><span><b>&#9829;</b> Heart every one you like</span><span><i>&#9733;</i> Star your favorite for each vehicle</span><span>Your taps save by themselves.</span></div>
+<h1>Road Trip sound picker</h1>
+<p class="lead">Every sound here is a real recording, free for anyone to use. Tap a big button to hear it, and tap it again to stop. Horns and sirens come first, then animals.</p><nav class="jump"><a href="#horns">Horns and sirens</a><a href="#animals">Animals</a></nav>
+<div class="key"><span><b>&#9829;</b> Heart every one you like</span><span><i>&#9733;</i> Star your favorite for each vehicle or animal</span><span>Your taps save by themselves.</span></div>
 <div id="list"></div>
 <p id="sum"></p>
-<p class="src">Recordings come from BigSoundBank (Joseph Sardin, CC0), Wikimedia Commons (CC0 or public domain) and Freesound (CC0 only). Each one is listed with its source in sounds/CREDITS.md. Long sirens are trimmed to about 8 to 10 seconds here.</p>
+<p class="src">Recordings come from BigSoundBank (Joseph Sardin, CC0), Wikimedia Commons (CC0 or public domain) and Freesound (CC0 only). Each one is listed with its source in sounds/CREDITS.md. Pig 1 and Chicken 1 are people imitating the animal; the rest are real animals. Long sirens are trimmed to about 8 to 10 seconds here.</p>
 </main>
 <div id="dock"><div><p id="state" aria-live="polite"><b>Nothing picked yet</b>Tap a heart or a star to start.</p><button id="copy" class="g">Copy my picks</button><button id="stop">Stop sound</button></div></div>
 <script>
@@ -100,9 +102,38 @@ const GROUPS = [
   ["siren-motor","Spinning motor siren","winds up, coasts down"],
   ["siren-fire-la","Fire truck, Los Angeles","wail, standing still, close",1],
   ["siren-fire-wail","Fire truck wail","volunteer fire department, no traffic",1],
-  ["siren-fire-sydney","Fire truck, Sydney","wail on a city street",1]]}
-];
-const $ = id => document.getElementById(id);
+  ["siren-fire-sydney","Fire truck, Sydney","wail on a city street",1]]},
+ {id:"cow", kind:"a", name:"Cow", note:"Midwest farms", clips:[
+  ["animal-cow","Cow 1","moo (in Car Window now)"],
+  ["animal-cow-2","Cow 2","long moo",1],["animal-cow-3","Cow 3","moo in a barn",1],["animal-cow-4","Cow 4","short moo",1],["animal-cow-5","Cow 5","same cow as 1, another moo",1]]},
+ {id:"horse", kind:"a", name:"Horse", note:"", clips:[
+  ["animal-horse","Horse 1","neigh (in Car Window now)"],
+  ["animal-horse-1","Horse 2","big neigh",1],["animal-horse-2","Horse 3","neigh",1],["animal-horse-3","Horse 4","short neigh",1],["animal-horse-5","Horse 5","little neigh",1]]},
+ {id:"pig", kind:"a", name:"Pig", note:"", clips:[
+  ["animal-pig","Pig 1","a person imitating a pig (in Car Window now)"],
+  ["animal-pig-farm","Pig 2","real pig grunting, city farm",1],["animal-pig-snorts","Pig 3","two real pigs snorting",1]]},
+ {id:"sheep", kind:"a", name:"Sheep", note:"", clips:[
+  ["animal-sheep","Sheep 1","baa (in Car Window now)"],
+  ["animal-sheep-2","Sheep 2","baa",1],["animal-sheep-3","Sheep 3","baa",1],["animal-sheep-4","Sheep 4","baa",1]]},
+ {id:"goat", kind:"a", name:"Goat", note:"mountains", clips:[
+  ["animal-goat","Goat 1","maa (in Car Window now)"],
+  ["animal-goat-2","Goat 2","maa",1],["animal-goat-3","Goat 3","longer maa",1],["animal-goat-4","Goat 4","maa",1],["animal-goat-5","Goat 5","young goat",1]]},
+ {id:"ducks", kind:"a", name:"Ducks", note:"ponds and streams", clips:[
+  ["animal-ducks-1","Ducks 1","quack quack",1],["animal-ducks-2","Ducks 2","quack quack",1],["animal-ducks-3","Ducks 3","quacking",1],["animal-ducks-4","Ducks 4","quacking",1],["animal-ducks-pond","Ducks 5","a few ducks together",1]]},
+ {id:"chicken", kind:"a", name:"Chicken", note:"", clips:[
+  ["animal-chicken","Chicken 1","a person imitating a hen (in Car Window now)"],
+  ["animal-chicken-3","Chicken 2","real hen, bok bok",1],["animal-chicken-4","Chicken 3","real hen",1],["animal-chicken-hen","Chicken 4","little bantam hen",1],["animal-rooster","Rooster","cock-a-doodle-doo",1]]},
+ {id:"owl", kind:"a", name:"Owl", note:"forest pines", clips:[
+  ["animal-owl-1","Owl 1","barn owl",1],["animal-owl-2","Owl 2","long-eared owl",1],["animal-owl-3","Owl 3","long-eared owl",1],["animal-owl-4","Owl 4","tawny owl",1],["animal-owl-5","Owl 5","barn owl",1],
+  ["animal-owl-hoot","Owl 6","hoo hoo, two hoots",1],["animal-owl-hoot-2","Owl 7","hooting",1]]},
+ {id:"dog", kind:"a", name:"Dog", note:"city park", clips:[
+  ["animal-dog","Dog 1","woof woof (in Car Window now)"],
+  ["animal-dog-1","Dog 2","small dog",1],["animal-dog-2","Dog 3","bark",1],["animal-dog-4","Dog 4","little spitz",1],["animal-dog-5","Dog 5","a few barks",1]]},
+ {id:"gull", kind:"a", name:"Seagull", note:"seaside", clips:[
+  ["animal-gull","Seagull 1","two cries (in Car Window now)"],["animal-gull-2","Seagull 2","calling",1],["animal-gull-3","Seagull 3","on a beach",1]]},
+ {id:"pigeon", kind:"a", name:"Pigeon", note:"city sidewalks", clips:[
+  ["animal-pigeon","Pigeon","coo coo",1]]}
+];const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const key = (g, c) => c[0] + (c[4] ? "@" + c[4] : "");
 const ICON = {
@@ -118,7 +149,7 @@ GROUPS.forEach(g => picks[g.id] = {liked: [], best: ""});
 const LS = "hornPicker.v1";
 try { const s = JSON.parse(localStorage.getItem(LS) || "null"); if (s) GROUPS.forEach(g => { if (s[g.id]) picks[g.id] = {liked: (s[g.id].liked || []).slice(), best: s[g.id].best || ""}; }); } catch (e) {}
 
-$("list").innerHTML = GROUPS.map(g =>
+$("list").innerHTML = GROUPS.map((g, i) => (i === 0 ? '<h1 class="part" id="horns">Horns and sirens</h1>' : g.kind === "a" && GROUPS[i - 1].kind !== "a" ? '<h1 class="part" id="animals">Animals</h1>' : '') +
  '<section><h2>' + esc(g.name) + (g.note ? ' <small>' + esc(g.note) + '</small>' : '') + '</h2><div class="grid">' +
  g.clips.map(c => '<div class="clip" data-g="' + g.id + '" data-k="' + esc(key(g, c)) + '">' +
   '<button class="p" aria-label="Play ' + esc(c[1]) + '"><span class="ic">' + ICON.play + '</span><span class="t">' + esc(c[1]) + (c[3] ? '<span class="new">New</span>' : '') + '<span class="d">' + esc(c[2]) + '</span></span></button>' +
@@ -147,7 +178,7 @@ function summary() {
   const others = p.liked.filter(k => k !== p.best).map(k => label(g.id, k));
   return g.name + ": " + (p.best ? "★ " + label(g.id, p.best) : "no favorite") + (others.length ? "; also liked " + others.join(", ") : "");
  });
- return "My horn picks\n" + lines.join("\n");
+ return "My Road Trip sound picks\n" + lines.join("\n");
 }
 function count() { let n = 0; GROUPS.forEach(g => { const p = picks[g.id]; n += new Set(p.liked.concat(p.best ? [p.best] : [])).size; }); return n; }
 
