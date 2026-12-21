@@ -49,7 +49,7 @@ h1.part{font-size:28px;margin:44px 0 -6px;padding-top:4px;border-top:2px solid v
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><main>
 <h1>Road Trip sound picker</h1>
-<p class="lead">Every sound here is a real recording, free for anyone to use. Tap a big button to hear it, and tap it again to stop. Horns and sirens come first, then animals.</p><nav class="jump"><a href="#horns">Horns and sirens</a><a href="#animals">Animals</a></nav>
+<p class="lead">Every sound here is a real recording, free for anyone to use. Tap a big button to hear it, and tap it again to stop. Horns and sirens come first, then animals.</p><p class="lead"><b>Your picks are in Road Trip now.</b> Still to pick: Tractor and Pigeon, with new, cleaner choices.</p><nav class="jump"><a href="#g-tractor">Tractor</a><a href="#g-pigeon">Pigeon</a><a href="#horns">Horns and sirens</a><a href="#animals">Animals</a></nav>
 <div class="key"><span><b>&#9829;</b> Heart every one you like</span><span><i>&#9733;</i> Star your favorite for each vehicle or animal</span><span>Your taps save by themselves.</span></div>
 <div id="list"></div>
 <p id="sum"></p>
@@ -77,10 +77,11 @@ const GROUPS = [
   ["bus-horn","Bus","one honk"],
   ["bus-horns","Bus, three honks","same bus"],
   ["school-bus-horn","School bus","honk honk, then a long one",1]]},
- {id:"tractor", name:"Tractor", note:"small farm vehicles", clips:[
-  ["pneumatic-horn","Small air horn","one press"],
-  ["air-honk-honk","Small air horn, honk honk","two presses"],
-  ["car-horn-4","Car 4, played lower","sounds a bit like an old tractor",0,.8]]},
+ {id:"tractor", name:"Tractor", note:"new choices, short and clean", clips:[
+  ["tractor-horn-1","Tractor 1","a small horn, one quick beep",1],
+  ["tractor-horn-2","Tractor 2","a small horn, a bit longer",1],
+  ["tractor-horn-3","Tractor 3","a small horn, a long beep",1],
+  ["tractor-horn-4","Tractor 4","recorded as a tractor horn",1]]},
  {id:"train", name:"Train", note:"locomotive horns", clips:[
   ["train-horn","US train horn","Nathan K5LA, short then long"],
   ["train-crossing","US train horn, full crossing","long, long, short, long (20 sec)"],
@@ -131,8 +132,11 @@ const GROUPS = [
   ["animal-dog-1","Dog 2","small dog",1],["animal-dog-2","Dog 3","bark",1],["animal-dog-4","Dog 4","little spitz",1],["animal-dog-5","Dog 5","a few barks",1]]},
  {id:"gull", kind:"a", name:"Seagull", note:"seaside", clips:[
   ["animal-gull","Seagull 1","two cries (in Car Window now)"],["animal-gull-2","Seagull 2","calling",1],["animal-gull-3","Seagull 3","on a beach",1]]},
- {id:"pigeon", kind:"a", name:"Pigeon", note:"city sidewalks", clips:[
-  ["animal-pigeon","Pigeon","coo coo",1]]}
+ {id:"pigeon", kind:"a", name:"Pigeon", note:"new choices, quiet rooms and clean coos", clips:[
+  ["animal-pigeon-dove","Pigeon 1","a pet dove cooing indoors",1],
+  ["animal-pigeon-rock","Pigeon 2","city pigeon (rock dove), soft trill",1],
+  ["animal-pigeon-wood","Pigeon 3","wood pigeon, coo-COO-coo",1],
+  ["animal-pigeon-mourning","Pigeon 4","mourning dove, slow coos",1]]}
 ];const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const key = (g, c) => c[0] + (c[4] ? "@" + c[4] : "");
@@ -150,7 +154,7 @@ const LS = "hornPicker.v1";
 try { const s = JSON.parse(localStorage.getItem(LS) || "null"); if (s) GROUPS.forEach(g => { if (s[g.id]) picks[g.id] = {liked: (s[g.id].liked || []).slice(), best: s[g.id].best || ""}; }); } catch (e) {}
 
 $("list").innerHTML = GROUPS.map((g, i) => (i === 0 ? '<h1 class="part" id="horns">Horns and sirens</h1>' : g.kind === "a" && GROUPS[i - 1].kind !== "a" ? '<h1 class="part" id="animals">Animals</h1>' : '') +
- '<section><h2>' + esc(g.name) + (g.note ? ' <small>' + esc(g.note) + '</small>' : '') + '</h2><div class="grid">' +
+ '<section id="g-' + g.id + '"><h2>' + esc(g.name) + (g.note ? ' <small>' + esc(g.note) + '</small>' : '') + '</h2><div class="grid">' +
  g.clips.map(c => '<div class="clip" data-g="' + g.id + '" data-k="' + esc(key(g, c)) + '">' +
   '<button class="p" aria-label="Play ' + esc(c[1]) + '"><span class="ic">' + ICON.play + '</span><span class="t">' + esc(c[1]) + (c[3] ? '<span class="new">New</span>' : '') + '<span class="d">' + esc(c[2]) + '</span></span></button>' +
   '<div class="acts"><button class="h" aria-label="Like ' + esc(c[1]) + '" aria-pressed="false">' + ICON.heart + '</button>' +

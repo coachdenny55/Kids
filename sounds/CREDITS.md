@@ -87,7 +87,14 @@ so no on-screen credit is required. We list each one anyway, with where it came 
 | animal-owl-hoot-2.mp3 | Owl hooting | https://freesound.org/people/Anthousai/sounds/398734/ | Anthousai | CC0 |
 | animal-gull-2.mp3 | Seagulls | https://freesound.org/people/Snapper4298/sounds/166703/ | Snapper4298 | CC0 |
 | animal-gull-3.mp3 | Seagull on a beach | https://freesound.org/people/squashy555/sounds/353416/ | squashy555 | CC0 |
-| animal-pigeon.mp3 | Pigeon cooing | https://freesound.org/people/Fsu2001/sounds/795558/ | Fsu2001 | CC0 |
+| tractor-horn-1.mp3 | A small horn (BigSoundBank #3504) | https://bigsoundbank.com/horn-1-s3504.html | Joseph Sardin (BigSoundBank) | CC0 |
+| tractor-horn-2.mp3 | A small horn (BigSoundBank #3505) | https://bigsoundbank.com/horn-12-s3505.html | Joseph Sardin (BigSoundBank) | CC0 |
+| tractor-horn-3.mp3 | A long horn (BigSoundBank #3506) | https://bigsoundbank.com/horn-3-s3506.html | Joseph Sardin (BigSoundBank) | CC0 |
+| tractor-horn-4.mp3 | Tractor horn | https://freesound.org/people/Camilo_Vargas13/sounds/429834/ | Camilo_Vargas13 | CC0 |
+| animal-pigeon-dove.mp3 | Domestic dove coo | https://freesound.org/people/haulaway/sounds/735366/ | haulaway | CC0 |
+| animal-pigeon-rock.mp3 | Pigeon (rock dove) coos | https://freesound.org/people/craigsmith/sounds/479589/ | craigsmith | CC0 |
+| animal-pigeon-wood.mp3 | Wood pigeon call | https://freesound.org/people/squashy555/sounds/319512/ | squashy555 | CC0 |
+| animal-pigeon-mourning.mp3 | Mourning dove cooing | https://freesound.org/people/nathankwright/sounds/456930/ | nathankwright | CC0 |
 
 Clips were trimmed, made mono, high-passed to remove hum and loudness-matched.
 Licenses were checked on each source page on Dec 5 2026.
