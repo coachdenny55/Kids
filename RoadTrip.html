@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-title" content="Road Trip">
 <title>Road Trip</title>
 <style>
+:root{--kidtop:max(24px,12vh,calc(env(safe-area-inset-top) + 12px))}
 html,body{margin:0;height:100%;background:#222;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:-apple-system,system-ui,sans-serif}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 #gear{position:fixed;left:14px;top:14px;width:56px;height:56px;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;opacity:.9;transition:opacity 1.5s;z-index:5}
@@ -33,17 +34,27 @@ label{display:block;font-size:17px;margin:6px 0}
 .sw button.sel{border-color:#2a7de1;box-shadow:inset 0 0 0 3px #fff,0 0 0 3px #bcd8ff}
 .sw.off button{opacity:.3;pointer-events:none}
 .note{font-size:13px;color:#889;margin-top:6px}
-#kid{position:fixed;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:16px;z-index:5}
+#kid{position:fixed;right:max(12px,env(safe-area-inset-right));top:var(--kidtop);display:flex;flex-direction:column;gap:16px;z-index:5;transition:opacity .35s}
 #kid.hidden{display:none}
-#kid button{width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(20,24,32,.22);padding:0;display:flex;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:opacity .4s}
+#kid button{width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(20,24,32,.22);padding:0;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-tap-highlight-color:transparent;transition:opacity .4s}
 #kid button:active{background:rgba(20,24,32,.34)}
-#kid canvas{width:56px;height:56px;pointer-events:none}
+#kid canvas{position:static;width:56px;height:56px;pointer-events:none}
 #kCol i{display:block;width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.85);box-sizing:border-box;transition:background-color .4s}
 #kCol.off{opacity:.35}
+#kid.away{opacity:0;pointer-events:none}
+#tray{position:fixed;right:max(8px,env(safe-area-inset-right));top:calc(var(--kidtop) - 8px);box-sizing:border-box;padding:8px;border-radius:36px;background:rgba(20,24,32,.24);display:grid;grid-auto-flow:column;gap:8px;direction:rtl;z-index:5;touch-action:none;opacity:0;transform:translateX(18px);visibility:hidden;pointer-events:none;transition:opacity .35s ease,transform .35s ease,visibility 0s .35s}
+#tray.open{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .35s ease,transform .35s ease}
+#tray button{width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(20,24,32,.2);padding:0;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-tap-highlight-color:transparent;transition:border-color .3s,background-color .3s}
+#tray button.sel{border-color:#fff;background:rgba(255,255,255,.34)}
+#tray canvas{position:static;width:46px;height:46px;pointer-events:none}
+#tray i{display:block;width:32px;height:32px;border-radius:50%;border:3px solid rgba(255,255,255,.85);box-sizing:border-box;pointer-events:none}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid.three button{padding:10px 6px;line-height:1.35}
 </style>
 <script src="hub.js?v=38"></script></head><body>
 <canvas id="c"></canvas>
 <div id="kid" class="hidden"><button id="kVeh" aria-label="Change vehicle"><canvas id="kVehC"></canvas></button><button id="kCol" aria-label="Change color"><i></i></button></div>
+<div id="tray" role="group"></div>
 <div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu"><div class="panel">
 <h1>Road Trip &#128663;</h1>
@@ -57,6 +68,7 @@ label{display:block;font-size:17px;margin:6px 0}
 <h2>Sound (horns, trains, animals)</h2><div class="grid" id="sndGrid"></div>
 <h2>Options</h2><label><input type="checkbox" id="traffic"> Oncoming &amp; cross traffic</label>
 <label><input type="checkbox" id="hide"> Toy-car mode: hide the on-screen car</label><label><input type="checkbox" id="siren"> Short siren for police car, ambulance &amp; fire truck (about 2 seconds)</label><label><input type="checkbox" id="kidbar"> Kid buttons on the right edge: change vehicle &amp; color</label>
+<div class="grid three" id="pickGrid"></div>
 <button id="go">Start driving</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
 <div class="tip">The car always stays in the exact center of the screen while the road moves around it. To open this menu later, press and hold the gear in the top-left corner for 1 second. Sound starts on every time the app opens; turn it off under Sound above or with the iPad's volume buttons. To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
@@ -86,7 +98,7 @@ function mkrng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Ma
 const SPEEDS=[40,75,115,165,225,300,390];
 const CARS_OLD=[['sedan','#d93a30','Red car','\u{1F697}'],['sedan','#2f6fd6','Blue car','\u{1F699}'],['bus','#f4b81c','School bus','\u{1F68C}'],['fire','#d82a22','Fire truck','\u{1F692}'],['police','#f2f2f2','Police car','\u{1F693}'],['dump','#f08a1a','Dump truck','\u{1F69A}'],['pickup','#3b8a4a','Pickup','\u{1F6FB}'],['sedan','#7a45c4','Purple car','\u{1F698}']];
 const CARS=CARS_OLD.concat([['garbage','#2f8a45','Trash truck','\u{1F5D1}\uFE0F'],['ambulance','#f4f4f4','Ambulance','\u{1F691}'],['taxi','#f4c20d','Taxi','\u{1F695}'],['mail','#f4f4f4','Mail truck','\u{1F4EE}'],['tractor','#3b8a3a','Tractor','\u{1F69C}'],['semi','#c8372d','Big rig','\u{1F69B}'],['race','#d93a30','Race car','\u{1F3CE}\uFE0F']]);
-let cfg={scene:-1,speed:2,car:0,snd:true,wx:-1,tod:0,hide:false,zoom:2,traffic:true,siren:true,kidbar:true,colors:{}};
+let cfg={scene:-1,speed:2,car:0,snd:true,wx:-1,tod:0,hide:false,zoom:2,traffic:true,siren:true,kidbar:true,pick:'both',colors:{}};
 /* paint colors: every vehicle can be any color (a purple police car is fine, Denny); light bars and stripes stay */
 const PAINT=['#d93a30','#f08a1a','#f4c20d','#3b8a4a','#2a9d9a','#2f6fd6','#7a45c4','#e46aa0','#f2f2f2','#9aa0a8','#33363d'];
 const canPaint=i=>true;
@@ -1151,6 +1163,8 @@ function buildMenu(){
   $('zoom').value=cfg.zoom;$('traffic').checked=!!cfg.traffic;$('hide').checked=!!cfg.hide;
   const ng=$('sndGrid');ng.innerHTML='';
   [[true,hubIcon('sound'),'On'],[false,hubIcon('sound-off'),'Off']].forEach(it=>{const b=document.createElement('button');b.innerHTML='<span>'+it[1]+'</span>'+it[2];if(cfg.snd===it[0])b.className='sel';b.onclick=()=>{setSnd(it[0]);buildMenu()};ng.appendChild(b)});
+  const pg=$('pickGrid');pg.innerHTML='';pg.style.display=cfg.kidbar?'':'none';
+  [['both','Tap for the next one, hold to see them all'],['next','Tap for the next one only'],['list','Tap to see them all']].forEach(it=>{const b=document.createElement('button');b.textContent=it[1];if(cfg.pick===it[0])b.className='sel';b.onclick=()=>{cfg.pick=it[0];saveCfg();buildMenu()};pg.appendChild(b)});
   $('speed').value=cfg.speed;$('siren').checked=!!cfg.siren;$('kidbar').checked=!!cfg.kidbar;
 }
 $('speed').oninput=e=>{cfg.speed=+e.target.value;saveCfg()};
@@ -1158,8 +1172,8 @@ $('zoom').oninput=e=>{cfg.zoom=+e.target.value;saveCfg()};
 $('traffic').onchange=e=>{cfg.traffic=e.target.checked;saveCfg()};
 $('hide').onchange=e=>{cfg.hide=e.target.checked;saveCfg();kidUI()};
 $('siren').onchange=e=>{cfg.siren=e.target.checked;saveCfg()};
-$('kidbar').onchange=e=>{cfg.kidbar=e.target.checked;saveCfg();kidUI()};
-function openMenu(){buildMenu();menu.classList.add('open')}
+$('kidbar').onchange=e=>{cfg.kidbar=e.target.checked;saveCfg();kidUI();buildMenu()};
+function openMenu(){closeTray();buildMenu();menu.classList.add('open')}
 function closeMenu(){menu.classList.remove('open');showGear()}
 $('go').onclick=closeMenu;
 let holdT=0,gearTimer=0;
@@ -1245,15 +1259,42 @@ function setCar(i,col){const was=[CARS[cfg.car][0],carCol(cfg.car)];
   if(i!==cfg.car||was[1]!==carCol(i)){swapFrom=was;swapT=SWAP}
   cfg.car=i;saveCfg();kidUI()}
 const kid=$('kid'),kVeh=$('kVeh'),kCol=$('kCol'),kc=$('kVehC');
-function kidUI(){kid.classList.toggle('hidden',!cfg.kidbar||!!cfg.hide);
-  const d=2;kc.width=56*d;kc.height=56*d;const k=kc.getContext('2d'),VDc=VD[CARS[cfg.car][0]]||VD.sedan,sc=Math.min(.42,46/VDc[1]);
-  ctx=k;k.setTransform(d,0,0,d,0,0);k.clearRect(0,0,56,56);k.translate(28,28);k.rotate(PI/4);k.scale(sc,sc);try{drawVeh(CARS[cfg.car][0],carCol(cfg.car),false,0)}finally{ctx=ctx0}
+/* vehicle i drawn at a slant in a size x size icon */
+function vehIcon(c,i,size){const d=2;c.width=c.height=size*d;const k=c.getContext('2d'),L=(VD[CARS[i][0]]||VD.sedan)[1],sc=Math.min(.42,46/L)*size/56;
+  ctx=k;k.setTransform(d,0,0,d,0,0);k.translate(size/2,size/2);k.rotate(PI/4);k.scale(sc,sc);try{drawVeh(CARS[i][0],carCol(i),false,0)}finally{ctx=ctx0}}
+function kidUI(){const off=!cfg.kidbar||!!cfg.hide;kid.classList.toggle('hidden',off);if(off)closeTray();
+  vehIcon(kc,cfg.car,56);
   kCol.classList.toggle('off',!canPaint(cfg.car));kCol.firstChild.style.backgroundColor=carCol(cfg.car)}
-const kidTap=(el,fn)=>el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn()});
-kidTap(kVeh,()=>{const i=(cfg.car+1)%CARS.length;setCar(i,carCol(i))});
-kidTap(kCol,()=>{const i=cfg.car;if(!canPaint(i))return;const L=paletteFor(i);setCar(i,L[(L.indexOf(carCol(i))+1)%L.length])});
+/* Tray: every vehicle (or color) as a small circle on the right edge. It takes the place of the two buttons, stays open
+   while he tries different ones, and fades away after a few quiet seconds or a tap on the road. */
+const tray=$('tray'),TRAY_HOLD=500,TRAY_IDLE=6000;let trayTimer=0;
+function layTray(){const n=tray.children.length||1,room=innerHeight-tray.offsetTop-16-8; // 60 = circle + gap, 16 = padding
+  tray.style.gridTemplateRows='repeat('+Math.ceil(n/Math.ceil(n/Math.max(1,Math.floor((room+8)/60))))+',52px)'}
+function trayWait(){clearTimeout(trayTimer);trayTimer=setTimeout(closeTray,TRAY_IDLE)}
+function closeTray(){clearTimeout(trayTimer);tray.classList.remove('open');kid.classList.remove('away')}
+function openTray(what){
+  tray.innerHTML='';tray.setAttribute('aria-label',what==='car'?'Vehicles':'Colors');
+  const add=(label,face,on,pick)=>{const b=document.createElement('button');b.setAttribute('aria-label',label);b.appendChild(face);if(on)b.className='sel';
+    kidPress(b,()=>{pick();for(const o of tray.children)o.classList.toggle('sel',o===b);trayWait()});tray.appendChild(b)};
+  if(what==='car')CARS.forEach((c,i)=>{const f=document.createElement('canvas');vehIcon(f,i,46);add(c[2],f,i===cfg.car,()=>setCar(i,carCol(i)))});
+  else{const i=cfg.car;paletteFor(i).forEach((c,n)=>{const f=document.createElement('i');f.style.backgroundColor=c;add('Color '+(n+1),f,c===carCol(i),()=>setCar(i,c))})}
+  layTray();tray.classList.add('open');kid.classList.add('away');trayWait()}
+addEventListener('resize',layTray);
+tray.addEventListener('pointerdown',e=>{e.preventDefault();trayWait()});
+cv.addEventListener('pointerdown',closeTray);
+function kidPress(el,fn){el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn(e)})}
+/* A tap goes to the next one; a hold opens the tray. When a hold means something, the tap waits for the finger to lift. */
+function kidButton(el,what,next){let id=null,timer=0;
+  const end=e=>{if(e.pointerId!==id)return;id=null;clearTimeout(timer);if(e.type==='pointerup')next()};
+  kidPress(el,e=>{if(cfg.pick==='next')return next();if(cfg.pick==='list')return openTray(what);
+    if(id!==null)clearTimeout(timer);id=e.pointerId;try{el.setPointerCapture(id)}catch(_){}
+    timer=setTimeout(()=>{id=null;openTray(what)},TRAY_HOLD)});
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
+kidButton(kVeh,'car',()=>{const i=(cfg.car+1)%CARS.length;setCar(i,carCol(i))});
+kidButton(kCol,'color',()=>{const i=cfg.car;if(!canPaint(i))return;const L=paletteFor(i);setCar(i,L[(L.indexOf(carCol(i))+1)%L.length])});
 /* boot */
 cfg.speed=clamp(cfg.speed|0,0,6);cfg.car=clamp(cfg.car|0,0,CARS.length-1);
+if(!['both','next','list'].includes(cfg.pick))cfg.pick='both';
 if(q.has('nokid'))cfg.kidbar=false;
 if(q.has('at'))S=+q.get('at');
 const STILL=q.has('still');
