@@ -34,7 +34,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
 </style>
-<script src="hub.js?v=40"></script></head><body>
+<script src="hub.js?v=41"></script></head><body>
 <canvas id="c"></canvas><div id="ins"></div>
 <div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu"><div class="panel">
@@ -47,7 +47,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 <h2>Sound</h2><div class="grid two" id="soundGrid"></div>
 <button id="go">Back to the game</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">Each round the iPad asks out loud what to count ("How many apples?"), and the card at the top (on the left when the iPad is sideways) shows it too; tap the card to hear the question again. Tap each one to count it: it gets a number, and the iPad says the number out loud. Then tap the number that says how many. A wrong number just fades, so your child can try again. After the right one, any that were missed are counted out, the iPad says the answer ("Three apples!"), and the next one comes by itself. To wait for a tap on the round arrow instead, set Next round to "Tap the arrow".<br><br>Easy starts with 1 to 3 dots of one color. Medium puts two or three colors (or fruits) in their own rows and asks for just one of them. Hard mixes them in a grid, then scatters them. With "Step up by itself" on, three right answers in a row (first try) move up one step, and two rounds with a wrong try in a row move back one, never below the level you picked. Tap a step number to jump straight to it. Settings stay on this iPad only. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above.</div>
+<div class="tip">Each round the iPad asks out loud what to count ("How many apples?"), and the "?" bubble at the top (on the left when the iPad is sideways) shows it too: a plain "?" when there is only one kind, a bubble in the color to count, or an outline of the fruit to count. Tap the bubble to hear the question again. Tap each one to count it: it gets a number, and the iPad says the number out loud. Then tap the number that says how many. A wrong number just fades, so your child can try again. After the right one, any that were missed are counted out, the iPad says the answer ("Three apples!"), and the next one comes by itself. To wait for a tap on the round arrow instead, set Next round to "Tap the arrow".<br><br>Easy starts with 1 to 3 dots of one color. Medium puts two or three colors (or fruits) in their own rows and asks for just one of them. Hard mixes them in a grid, then scatters them. With "Step up by itself" on, three right answers in a row (first try) move up one step, and two rounds with a wrong try in a row move back one, never below the level you picked. Tap a step number to jump straight to it. Settings stay on this iPad only. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above.</div>
 </div></div>
 <script>
 "use strict";
@@ -170,8 +170,8 @@ function newRound(){
 }
 
 /* ---------- layout ---------- */
-// Portrait: what-to-count card on top, the mat in the middle, number cards at the bottom.
-// Landscape: card on the left, mat in the middle, number cards down the right side.
+// Portrait: question bubble on top, the mat in the middle, number cards at the bottom.
+// Landscape: bubble on the left, mat in the middle, number cards down the right side.
 let W=0,H=0,DPR=1,wide=false,PC={x:0,y:0,s:80},F={x:0,y:0,w:100,h:100},S=40,BS=80,AR={x:0,y:0,r:40};
 function layout(){
   W=innerWidth;H=innerHeight;
@@ -224,23 +224,26 @@ function placeItems(){
 /* ---------- drawing the things ---------- */
 function shade(hex,k){const v=parseInt(hex.slice(1),16);let r=v>>16,gg=v>>8&255,b=v&255;
   const f=x=>Math.round(k<0?x*(1+k):x+(255-x)*k);return'rgb('+f(r)+','+f(gg)+','+f(b)+')'}
-function leaf(x,y,s,rot){g.save();g.translate(x,y);g.rotate(rot);g.fillStyle='#7fae62';g.beginPath();g.ellipse(s*.5,0,s*.5,s*.22,0,0,7);g.fill();g.restore()}
+function leaf(x,y,s,rot,hollow){g.save();g.translate(x,y);g.rotate(rot);g.fillStyle='#7fae62';g.beginPath();g.ellipse(s*.5,0,s*.5,s*.22,0,0,7);if(hollow){g.strokeStyle='#7fae62';g.stroke()}else g.fill();g.restore()}
 function stem(x0,y0,x1,y1,w){g.strokeStyle='#8a6a4c';g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(x0+(x1-x0)*.2,y0+(y1-y0)*.6,x1,y1);g.stroke()}
-function drawThing(kind,x,y,s){
+// hollow: just the outline, for the question bubble, so it never looks like one more to count
+function drawThing(kind,x,y,s,hollow){
   const K=KINDS[kind],r=s/2;g.save();g.translate(x,y);
+  const body=()=>{if(hollow){g.strokeStyle=shade(K.col,-.12);g.lineWidth=Math.max(2.5,s*.055);g.lineJoin='round';g.stroke()}else g.fill()};
+  const shine=(...e)=>{if(hollow)return;g.fillStyle='rgba(255,255,255,'+e[0]+')';g.beginPath();g.ellipse(...e.slice(1),0,7);g.fill()};
   if(K.type==='dot'){
-    g.fillStyle=K.col;g.beginPath();g.arc(0,0,r*.8,0,7);g.fill();
-    g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.ellipse(-r*.25,-r*.3,r*.24,r*.16,-.6,0,7);g.fill();
+    g.fillStyle=K.col;g.beginPath();g.arc(0,0,r*.8,0,7);body();
+    shine(.22,-r*.25,-r*.3,r*.24,r*.16,-.6);
   }else if(kind==='apple'){
-    stem(0,-r*.5,r*.08,-r*.88,Math.max(2,r*.09));leaf(r*.06,-r*.68,r*.42,-.5);
+    stem(0,-r*.5,r*.08,-r*.88,Math.max(2,r*.09));leaf(r*.06,-r*.68,r*.42,-.5,hollow);
     g.fillStyle=K.col;g.beginPath();
     g.moveTo(0,-r*.5);
     g.bezierCurveTo(r*.45,-r*.82,r*.98,-r*.5,r*.86,r*.12);
     g.bezierCurveTo(r*.76,r*.62,r*.4,r*.86,r*.18,r*.8);
     g.quadraticCurveTo(0,r*.74,-r*.18,r*.8);
     g.bezierCurveTo(-r*.4,r*.86,-r*.76,r*.62,-r*.86,r*.12);
-    g.bezierCurveTo(-r*.98,-r*.5,-r*.45,-r*.82,0,-r*.5);g.fill();
-    g.fillStyle='rgba(255,255,255,.2)';g.beginPath();g.ellipse(-r*.42,-r*.15,r*.14,r*.26,.4,0,7);g.fill();
+    g.bezierCurveTo(-r*.98,-r*.5,-r*.45,-r*.82,0,-r*.5);body();
+    shine(.2,-r*.42,-r*.15,r*.14,r*.26,.4);
   }else if(kind==='pear'){
     stem(0,-r*.62,r*.1,-r*.95,Math.max(2,r*.08));
     g.fillStyle=K.col;g.beginPath();
@@ -249,21 +252,21 @@ function drawThing(kind,x,y,s){
     g.bezierCurveTo(r*.52,r*.12,r*.74,r*.3,r*.7,r*.56);
     g.bezierCurveTo(r*.64,r*.92,-r*.64,r*.92,-r*.7,r*.56);
     g.bezierCurveTo(-r*.74,r*.3,-r*.52,r*.12,-r*.4,-r*.08);
-    g.bezierCurveTo(-r*.32,-r*.3,-r*.3,-r*.66,0,-r*.66);g.fill();
-    g.fillStyle='rgba(255,255,255,.2)';g.beginPath();g.ellipse(-r*.34,r*.3,r*.12,r*.22,.3,0,7);g.fill();
+    g.bezierCurveTo(-r*.32,-r*.3,-r*.3,-r*.66,0,-r*.66);body();
+    shine(.2,-r*.34,r*.3,r*.12,r*.22,.3);
   }else if(kind==='orange'){
-    g.fillStyle=K.col;g.beginPath();g.arc(0,r*.06,r*.8,0,7);g.fill();
+    g.fillStyle=K.col;g.beginPath();g.arc(0,r*.06,r*.8,0,7);body();
     g.fillStyle=shade(K.col,-.12);g.beginPath();g.arc(0,-r*.66,r*.07,0,7);g.fill();
-    leaf(r*.02,-r*.7,r*.4,-.35);
-    g.fillStyle='rgba(255,255,255,.2)';g.beginPath();g.ellipse(-r*.34,-r*.2,r*.14,r*.22,.5,0,7);g.fill();
+    leaf(r*.02,-r*.7,r*.4,-.35,hollow);
+    shine(.2,-r*.34,-r*.2,r*.14,r*.22,.5);
   }else{ // lemon
     g.rotate(-.35);g.fillStyle=K.col;g.beginPath();
     g.moveTo(-r*.95,0);
     g.bezierCurveTo(-r*.8,-r*.2,-r*.7,-r*.62,0,-r*.62);
     g.bezierCurveTo(r*.7,-r*.62,r*.8,-r*.2,r*.95,0);
     g.bezierCurveTo(r*.8,r*.2,r*.7,r*.62,0,r*.62);
-    g.bezierCurveTo(-r*.7,r*.62,-r*.8,r*.2,-r*.95,0);g.fill();
-    g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.ellipse(-r*.2,-r*.32,r*.3,r*.1,0,0,7);g.fill();
+    g.bezierCurveTo(-r*.7,r*.62,-r*.8,r*.2,-r*.95,0);body();
+    shine(.22,-r*.2,-r*.32,r*.3,r*.1,0);
   }
   g.restore();
 }
@@ -354,22 +357,36 @@ function render(){
     }
   }
 }
-// The card that says what to count: one of them, gently breathing. After the right
-// answer it grows to show "= 3" next to it.
+// The question bubble. It must never look like one more thing to count (a two-year-old counted
+// the old example), so it never holds a filled-in dot or fruit:
+//   only one kind on the mat: a plain "?", since there is nothing to choose between
+//   colors only:              the bubble itself is the color to count
+//   fruit, or fruit and dots: a hollow outline of the one to count
+// It swells softly only while the question is being asked. After the right answer the "?"
+// turns into the number.
 function drawPrompt(){
-  const s=PC.s,won=phase==='won'&&hopAt>=0,k=won?ease((T-hopAt)/.6):0;
-  let w=s,h=s,ox=0,oy=0;
-  if(wide){h=s*(1+.75*k);oy=-s*.375*k}else{w=s*(1+.75*k);ox=-s*.375*k}
-  const x=PC.x-s/2+ox,y=PC.y-s/2+oy;
-  g.globalAlpha=fade;softShadow(true);g.fillStyle=CARD;roundRect(x,y,w,h,s*.22);g.fill();softShadow(false);
-  const br=.5+.5*Math.sin(T*2.2),ps=phase==='play'?1+.04*br:1;
-  const cx=x+s/2,cy=y+s/2;
-  drawThing(target,cx,cy,s*.62*ps);
-  if(k>0){
-    g.globalAlpha=fade*k;g.fillStyle=INK;g.font=FONT(Math.round(s*.5));g.textAlign='center';g.textBaseline='middle';
-    if(wide)g.fillText(n,cx,cy+s*.72);else g.fillText(n,cx+s*.75,cy+s*.03);
-  }
+  const st=STEPS[cfg.step],K=KINDS[target],k=phase==='won'&&hopAt>=0?ease((T-hopAt)/.6):0;
+  const look=st.kinds===1?'plain':st.pick==='dot'?'color':'outline';
+  const asking=phase==='play'&&talking&&spoken===askText();
+  askGlow+=((asking?1:0)-askGlow)*.12;
+  const s=PC.s*(1+.04*askGlow*Math.sin(T*3)),x=PC.x-s/2,y=PC.y-s/2,cy=y+s*.43;
+  g.globalAlpha=fade;softShadow(true);g.fillStyle=look==='color'?K.col:CARD;
+  bubble(x,y,s,s*.86);g.fill();softShadow(false);
+  if(look==='outline')drawThing(target,PC.x,cy,s*.76,true);
+  const ty=cy+s*(look==='outline'?({apple:.05,pear:.13,orange:.04}[target]||.02):.03);
+  g.fillStyle=look==='color'?shade(K.col,-.6):INK;g.textAlign='center';g.textBaseline='middle';
+  g.font=FONT(Math.round(s*(look==='outline'?.32:.58)));
+  if(k<1){g.globalAlpha=fade*(1-k);g.fillText('?',PC.x,ty)}
+  if(k>0){g.globalAlpha=fade*k;g.fillText(n,PC.x,ty)}
   g.globalAlpha=1;
+}
+let askGlow=0;
+// a speech bubble, h tall, with its little tail below on the left
+function bubble(x,y,w,h){
+  const r=w*.26,b=y+h;g.beginPath();g.moveTo(x+r,y);
+  g.arcTo(x+w,y,x+w,b,r);g.arcTo(x+w,b,x,b,r);
+  g.lineTo(x+w*.46,b);g.quadraticCurveTo(x+w*.36,b+w*.13,x+w*.2,b+w*.14);g.quadraticCurveTo(x+w*.28,b+w*.07,x+w*.26,b);
+  g.arcTo(x,b,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
 }
 function drawChoices(){
   const st=STEPS[cfg.step],won=phase==='won';
