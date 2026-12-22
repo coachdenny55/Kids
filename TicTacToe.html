@@ -235,7 +235,7 @@ function star(x,y,R){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Ma
 
 /* ---------- sound: soft wooden taps and a gentle chime ---------- */
 let AC=null,master=null;
-function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+function audioOK(){if(!cfg.snd)return false;try{HubAudio.session();
   if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();
     const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;
     master=AC.createGain();master.gain.value=.5;master.connect(lp);lp.connect(AC.destination)}
@@ -284,7 +284,7 @@ function buildMenu(){
   grid('playersGrid',[[1,'\u{1F9D2}\u{1F4BB}','1 player'],[2,'\u{1F9D2}\u{1F9D2}','2 players']],cfg.players,v=>{if(v!==cfg.players)restart=true;cfg.players=v;layout()});
   grid('levelGrid',[['easy','\u{1F331}','Easy'],['medium','\u{1F33F}','Medium'],['hard','\u{1F333}','Hard']],cfg.level,v=>{cfg.level=v});
   grid('seatGrid',[['side','\u{1F9D2}\u{1F9D2}','Side by side'],['across','\u{1F9D2}↕️','Across the table']],cfg.seat,v=>{cfg.seat=v;layout()});
-  grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)tok(0)});
+  grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;HubAudio.set(v,AC);if(v)tok(0)});
   $('levelSec').hidden=cfg.players!==1;$('seatSec').hidden=cfg.players!==2;
 }
 function openMenu(){restart=false;buildMenu();menu.classList.add('open')}

@@ -659,10 +659,10 @@ function tapAt(x,y){
 
 /* ---------- sound (all made in code, soft and short) ---------- */
 let AC=null,hum=null;
-function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+function audioOK(){if(!cfg.snd)return false;try{HubAudio.session();
   if(!AC||AC.state==='closed')AC=new(window.AudioContext||window.webkitAudioContext)();
   if(AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}return true}catch(e){return false}}
-for(const ev of ['pointerdown','touchend'])document.addEventListener(ev,()=>{if(cfg.snd){audioOK();setHum()}},{capture:true,passive:true});
+for(const ev of ['pointerdown','touchend'])document.addEventListener(ev,e=>{if(cfg.snd&&!HubAudio.quiet(e)){audioOK();setHum()}},{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&AC&&cfg.snd)audioOK()});
 function bloop(t0,f0,f1,dur,vol){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f1,t0+dur);
   g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.008);g.gain.exponentialRampToValueAtTime(.0005,t0+dur);o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+dur+.02)}
@@ -697,7 +697,7 @@ function buildMenu(){
   grid('fishGrid',[[0,'\u{1F41F}','A few'],[1,'\u{1F420}','Some'],[2,'\u{1F41F}\u{1F420}','Lots']],cfg.fish,v=>{cfg.fish=v;populate(false)});
   grid('diverGrid',[[true,'\u{1F93F}','Diver'],[false,'\u{1F6AB}','No diver']],cfg.diver,v=>{cfg.diver=v;if(v){makeDiver();diver.x=rnd()<.5?-160:WW+160;diver.face=diver.tf=diver.x<0?1:-1;diver.tx=diver.x<0?WW*.35:WW*.65}});
   grid('tapGrid',[[0,'\u{1F963}','Feed fish'],[1,'\u{1FAE7}','Bubbles']],cfg.tap,v=>cfg.tap=v);
-  grid('sndGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)audioOK();setHum()});
+  grid('sndGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;HubAudio.set(v,AC);if(v)audioOK();setHum()});
   grid('humGrid',[[false,'\u{1F6AB}','No water hum'],[true,'\u{1F30A}','Water hum']],cfg.hum,v=>{cfg.hum=v;if(cfg.snd)audioOK();setHum()});
 }
 function openMenu(){buildMenu();menu.classList.add('open')}

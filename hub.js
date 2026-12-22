@@ -84,6 +84,48 @@
   }
   window.HubSounds = { load: loadAll, play: play, ready: function (url) { return !!sbufs[url]; } };
 
+  // One sound rule for every app (Denny, Dec 2026): sound always starts on, and the
+  // only switch is Sound On/Off in each grown-up menu. Off is not saved; it lasts
+  // until the app closes. Off also hands the iPad's audio back, so music from
+  // another app keeps playing: Web Audio is suspended, speech and media stop, and
+  // the page's audio session becomes "ambient" (mixes with others, never
+  // interrupts them). On uses "playback" so sound works with the silent switch on.
+  //   HubAudio.session()        // before starting sound: sets the session type
+  //   HubAudio.set(on, ctx)     // the menu switch; ctx = the app's AudioContext
+  //   HubAudio.quiet(e)         // true for touches on the gear or grown-up menu,
+  //                             // which must not wake sound (or stop the music)
+  var soundOn = true;
+  function session() {
+    try { if (navigator.audioSession) navigator.audioSession.type = soundOn ? "playback" : "ambient"; } catch (e) {}
+  }
+  function setSound(on, ctx) {
+    soundOn = !!on;
+    if (!soundOn) {
+      try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch (e) {}
+      Array.prototype.forEach.call(document.querySelectorAll("audio,video"), function (m) { try { m.pause(); } catch (e) {} });
+    }
+    try {
+      if (ctx && ctx.state !== "closed") {
+        var p = soundOn ? ctx.resume() : ctx.suspend();
+        if (p && p.catch) p.catch(function () {});
+      }
+    } catch (e) {}
+    session();
+  }
+  var QUIET = "#gear,#ring,#menu,#settings,#open-settings,[data-hub-quiet]", quietDown = false;
+  function inQuiet(e) { var t = e && e.target; return !!(t && t.closest && t.closest(QUIET)); }
+  // A touch that started on the gear stays quiet through its lift and click,
+  // even though by then the grown-up menu has opened under the finger.
+  ["pointerdown", "touchstart"].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { quietDown = inQuiet(e); }, { capture: true, passive: true });
+  });
+  function quiet(e) {
+    if (inQuiet(e)) return true;
+    var ty = e && e.type;
+    return quietDown && (ty === "pointerup" || ty === "touchend" || ty === "click");
+  }
+  window.HubAudio = { session: session, set: setSound, quiet: quiet, on: function () { return soundOn; } };
+
   var HOLD_MS = 1500;
   var css = document.createElement("style");
   css.textContent =

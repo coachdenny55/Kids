@@ -1008,7 +1008,7 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
   }
   var dingBig = null, dingSoft = null, dingReady = false;
   try {
-    if (navigator.audioSession) navigator.audioSession.type = "playback";
+    HubAudio.session();
     dingBig = new Audio(makeWav([{ f: 659, t: 0, d: 0.22, v: 0.5 }, { f: 988, t: 0.11, d: 1.0, v: 0.6 }], 1.3));
     dingSoft = new Audio(makeWav([{ f: 988, t: 0, d: 0.6, v: 0.5 }], 0.75));
     dingBig.preload = dingSoft.preload = "auto";
@@ -1028,7 +1028,9 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
   }
   // iPads can leave speech and sound "asleep" after the app opens or returns from the background. A quiet wake-up on
   // the first touch (and again after coming back) does the same thing the mute/unmute button used to.
-  function wakeAudio() {
+  function wakeAudio(e) {
+    // Sound Off, or a touch on the settings: leave the iPad's audio alone (music from another app keeps playing).
+    if (muted || HubAudio.quiet(e)) return;
     unlockDing();
     if (speechOK) return;
     try {
@@ -2030,7 +2032,7 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
     });
   }
   function setMuted(m, quiet) {
-    muted = m; stopSounds(); paintMute(); saveSettings();
+    muted = m; stopSounds(); HubAudio.set(!m); paintMute(); saveSettings();
     if (!m && !quiet) { // turning sound back on: say the current one so it's clear it works
       if (view === "learn") sayLearn(true); else if (view === "trace") traceSay(true);
       else if (view === "match" && game !== "counting" && target && target.name) sayItem(target, true);

@@ -272,7 +272,7 @@ btn($('hint'),()=>{if(trans||state==='win')return;hintT=0});
 
 /* ---------- sound: quiet and soft ---------- */
 let AC=null,master=null,rollG=null;
-function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+function audioOK(){if(!cfg.snd)return false;try{HubAudio.session();
   if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();
     const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3000;
     master=AC.createGain();master.gain.value=.5;master.connect(lp);lp.connect(AC.destination);
@@ -459,7 +459,7 @@ function grid(id,items,cur,set,cls){
 function buildMenu(){
   grid('diffGrid',[['easy','\u{1F331}','Easy'],['medium','\u{1F33F}','Medium'],['hard','\u{1F333}','Hard']],cfg.diff,v=>{if(v!==cfg.diff){cfg.diff=v;loadLevel(levelIndex())}});
   grid('levelGrid',LEVELS.map((L,i)=>[i,'',String(i+1)]),levelIndex(),v=>{loadLevel(v)},v=>cfg.done[cfg.diff].includes(v)?'done':'');
-  grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)chime()});
+  grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;HubAudio.set(v,AC);if(v)chime()});
 }
 function openMenu(){buildMenu();menu.classList.add('open')}
 function closeMenu(){menu.classList.remove('open');showGear()}

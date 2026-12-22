@@ -381,7 +381,7 @@ function render(){updPal();const D=DPR;
 
 /* ---------- sound: a soft, steady cabin hum (filtered noise, never changes suddenly) ---------- */
 let AC=null,humG=null;
-function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+function audioOK(){if(!cfg.snd)return false;try{HubAudio.session();
   if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();humG=null}
   if(AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}return true}catch(e){return false}}
 function startHum(){if(!audioOK())return;if(humG){setHum();return}
@@ -405,7 +405,7 @@ function buildMenu(){
   grid($('sceneGrid'),[[-1,'\u{1F3B2}','Random']].concat(SCENES.map((s,i)=>[i,s[1],s[0]])),cfg.scene,v=>{cfg.scene=v});
   grid($('todGrid'),[[-1,'\u{1F3B2}','Random'],[0,'☀️','Day'],[1,'\u{1F305}','Sunset'],[2,'\u{1F319}','Night']],cfg.tod,v=>{cfg.tod=v});
   grid($('flyGrid'),FLY.map((s,i)=>[i,s[1],s[0]]),cfg.fly,v=>{cfg.fly=v;bankTimer=Math.min(bankTimer,nextGap())});
-  grid($('sndGrid'),[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;v?startHum():setHum()});
+  grid($('sndGrid'),[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;HubAudio.set(v,AC);v?startHum():setHum()});
   $('speed').value=cfg.speed;$('wing').checked=cfg.wing;$('big').checked=cfg.big;$('shadeTap').checked=cfg.shadeTap}
 $('speed').oninput=e=>{cfg.speed=+e.target.value;saveCfg()};
 $('wing').onchange=e=>{cfg.wing=e.target.checked;saveCfg()};

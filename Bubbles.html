@@ -191,7 +191,7 @@ function pop(i){
 // Bigger bubbles sing lower notes. Any order of notes sounds calm together.
 const SCALE=[523.25,587.33,659.25,783.99,880.00,1046.5,1174.66]; // C major pentatonic, C5 to D6
 let AC=null,master=null;
-function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+function audioOK(){if(!cfg.snd)return false;try{HubAudio.session();
   if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();
     const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;
     master=AC.createGain();master.gain.value=.5;master.connect(lp);lp.connect(AC.destination)}
@@ -235,7 +235,7 @@ function buildMenu(){
   grid('themeGrid',Object.keys(THEMES).map(k=>[k,THEMES[k].icon,THEMES[k].name]),cfg.theme,v=>{cfg.theme=v;bgCache=null;setTheme()});
   grid('countGrid',[['few','\u{1FAE7}','Few'],['some','\u{1FAE7}\u{1FAE7}','Some'],['many','\u{1FAE7}\u{1FAE7}\u{1FAE7}','Many']],cfg.count,v=>{cfg.count=v});
   grid('speedGrid',[['slow','\u{1F422}','Slow'],['gentle','\u{1F343}','Gentle'],['brisk','\u{1F4A8}','Brisk']],cfg.speed,v=>{cfg.speed=v});
-  grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)popSound(9)});
+  grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;HubAudio.set(v,AC);if(v)popSound(9)});
 }
 function setTheme(){const c=THEMES[cfg.theme].top;document.body.style.background=c;document.querySelector('meta[name=theme-color]').content=c}
 function openMenu(){buildMenu();menu.classList.add('open')}

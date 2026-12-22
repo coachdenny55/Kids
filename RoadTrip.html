@@ -1166,7 +1166,7 @@ function showGear(){gear.classList.remove('dim');clearTimeout(gearTimer);gearTim
 const hubIcon=n=>window.HubIcons?HubIcons.svg(n):''; // never let a stale hub.js stop the app
 gear.innerHTML=hubIcon('gear');
 /* sound: one On/Off in the grown-up menu; it always starts on (turning off stops a horn that is playing) */
-function setSnd(v){cfg.snd=v;saveCfg();if(!v&&curG&&AC){try{curG.gain.cancelScheduledValues(AC.currentTime);curG.gain.setValueAtTime(0,AC.currentTime)}catch(e){}}}
+function setSnd(v){cfg.snd=v;HubAudio.set(v,AC);if(!v&&curG&&AC){try{curG.gain.cancelScheduledValues(AC.currentTime);curG.gain.setValueAtTime(0,AC.currentTime)}catch(e){}}}
 gear.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring.classList.remove('on');void ring.offsetWidth;ring.classList.add('on');clearTimeout(holdT);holdT=setTimeout(()=>{ring.classList.remove('on');openMenu()},1000)});
 const endHold=()=>{clearTimeout(holdT);ring.classList.remove('on')};
 gear.addEventListener('pointerup',endHold);gear.addEventListener('pointercancel',endHold);gear.addEventListener('pointerleave',endHold);
@@ -1175,10 +1175,10 @@ let AC=null;
 /* Get Web Audio ready. On iPad: play even when the iPad is in silent mode (same as Little Learners), and wake the
    audio back up after the app was in the background or the screen locked (Safari leaves it "interrupted" or
    "suspended", which used to keep the horn silent until the app was closed and reopened). */
-function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+function audioOK(){if(!cfg.snd)return false;try{HubAudio.session();
   if(!AC||AC.state==='closed')AC=new(window.AudioContext||window.webkitAudioContext)();
   if(AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}return true}catch(e){return false}}
-for(const ev of ['pointerdown','touchend'])document.addEventListener(ev,()=>{if(cfg.snd)audioOK()},{capture:true,passive:true});
+for(const ev of ['pointerdown','touchend'])document.addEventListener(ev,e=>{if(cfg.snd&&!HubAudio.quiet(e))audioOK()},{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&AC&&cfg.snd)audioOK()});
 /* Each vehicle has its own horn. Big vehicles: a low two-note air horn. Emergency vehicles: a quiet 1-second siren in
    the common US style (turn off in the menu, or set SIRENS=false to remove it): police car = electronic "wail" (one slow

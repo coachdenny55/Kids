@@ -610,7 +610,7 @@ function drawCouplers(vp,onBridge){
 
 /* ---------- sound: soft wooden clicks, chuffs, a gentle whistle ---------- */
 let AC=null,master=null;
-function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+function audioOK(){if(!cfg.snd)return false;try{HubAudio.session();
   if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();
     const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3000;master=AC.createGain();master.gain.value=.55;master.connect(lp);lp.connect(AC.destination)}
   if(AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}return AC.state==='running'||AC.state==='suspended'}catch(e){return false}}
@@ -952,7 +952,7 @@ function grid(id,items,cur,set){const el=$(id);el.innerHTML='';
 function buildMenu(){
   grid('tableGrid',Object.keys(TABLES).map(k=>[k,TABLES[k].icon,TABLES[k].name]),cfg.table,v=>{cfg.table=v;setTheme()});
   grid('speedGrid',Object.keys(SPEEDS).map(k=>[k,SPEEDS[k].icon,SPEEDS[k].name]),cfg.speed,v=>{cfg.speed=v});
-  grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)whistle()});
+  grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;HubAudio.set(v,AC);if(v)whistle()});
   grid('presetGrid',SHAPES.concat('empty').map(k=>[k,PRESETS[k].icon,PRESETS[k].name]),null,v=>{select(null);logAct({snap:snapshot()});usePreset(v);closeMenu()});
 }
 function usePreset(k){PRESETS[k].make();setRunning(false);placeTrain();camInit=false;save()}
