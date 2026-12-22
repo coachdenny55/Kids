@@ -41,7 +41,7 @@ label{display:block;font-size:17px;margin:6px 0}
 #kCol i{display:block;width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.85);box-sizing:border-box;transition:background-color .4s}
 #kCol.off{opacity:.35}
 </style>
-<script src="hub.js?v=32"></script></head><body>
+<script src="hub.js?v=38"></script></head><body>
 <canvas id="c"></canvas>
 <div id="kid" class="hidden"><button id="kVeh" aria-label="Change vehicle"><canvas id="kVehC"></canvas></button><button id="kCol" aria-label="Change color"><i></i></button></div>
 <div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
@@ -1189,23 +1189,21 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const SIRENS=true;
 const HORN={bus:'big',fire:'q',dump:'big',garbage:'big',semi:'big',tractor:'low',police:'wail',ambulance:'yelp'};
 let curG=null;
-/* Real recordings (Denny's picks in the Road Trip sound picker, Dec 21 2026). Each list starts with his starred
-   favorite, then the others he hearted: every tap plays the next one in the list, round and round. Files are in
+/* Real recordings (Denny's picks in the Road Trip sound picker, Dec 21 2026). The lists live in hub.js (HubSounds.PICKS) so
+   every app uses the same sounds: his starred favorite first, then each tap plays the next one he hearted. Files are in
    sounds/ (CC0, see sounds/CREDITS.md) and in SOUND_FILES so they work offline. Until a file has loaded, or for any
-   sound not listed here (tractor horn, pigeon, squirrel, desert animals), the made-up Web Audio sound plays instead. */
-const REC={car:['car-horn-hilux'],big:['truck-air-horn'],wail:['siren-wail'],yelp:['siren-yelp'],q:['siren-fire-la'],
-  train:['train-horn-freight'],
-  moo:['animal-cow','animal-cow-5','animal-cow-4'],neigh:['animal-horse','animal-horse-5'],oink:['animal-pig-snorts'],
-  bok:['animal-chicken-4','animal-rooster','animal-chicken-3'],baa:['animal-sheep-2','animal-sheep-3'],maa:['animal-goat-4','animal-goat-5'],
-  quack:['animal-ducks-3'],hoo:['animal-owl-3'],woof:['animal-dog-2'],squawk:['animal-gull-2']};
-const REC_GAIN={car:.8,big:.8,wail:.9,yelp:.9,q:.9,train:.7},SIREN_LEN=2.5,recAt={};let recLoaded=false;
-const recUrl=n=>'sounds/'+n+'.mp3';
-function recPreload(){if(recLoaded||!AC||!window.HubSounds)return;recLoaded=true;const all=[];for(const k in REC)for(const n of REC[k])all.push(recUrl(n));HubSounds.load(AC,all)}
+   sound not listed here (squirrel, desert animals), the made-up Web Audio sound plays instead. */
+/* key here -> shared key in hub.js HubSounds.PICKS (horn kinds from HORN, call names from CALLS) */
+const REC={car:'car',big:'truck',low:'tractor',wail:'police',yelp:'ambulance',q:'fire',train:'train',moo:'cow',neigh:'horse',
+  oink:'pig',bok:'chicken',baa:'sheep',maa:'goat',quack:'ducks',hoo:'owl',woof:'dog',squawk:'gull',coo:'pigeon'};
+const REC_GAIN={car:.8,big:.8,low:.8,wail:.9,yelp:.9,q:.9,train:.7},SIREN_LEN=2.5;let recLoaded=false;
+const recOK=()=>AC&&window.HubSounds&&HubSounds.pickNow; // an old cached hub.js has no picks: made-up sounds then
+function recPreload(){if(recLoaded||!recOK())return;recLoaded=true;HubSounds.load(AC,HubSounds.pickUrls(Object.values(REC)))}
 /* plays the next recording for key; returns {g: its gain node, end: when it finishes} or null (not ready: use the synth) */
-function recPlay(key,gain,maxLen){const list=REC[key];if(!list||!AC||!window.HubSounds)return null;recPreload();
-  const i=(recAt[key]||0)%list.length,url=recUrl(list[i]);if(!HubSounds.ready(url))return null;
+function recPlay(key,gain,maxLen){const k=REC[key];if(!k||!recOK())return null;recPreload();
+  const url=HubSounds.pickNow(k);if(!url||!HubSounds.ready(url))return null;
   const t0=AC.currentTime,g=AC.createGain();g.gain.setValueAtTime(gain,t0);g.connect(AC.destination);
-  const s=HubSounds.play(AC,url,{dest:g});if(!s)return null;recAt[key]=i+1;let end=t0+s.buffer.duration;
+  const s=HubSounds.play(AC,url,{dest:g});if(!s)return null;HubSounds.pickDone(k);let end=t0+s.buffer.duration;
   if(maxLen&&s.buffer.duration>maxLen+.3){g.gain.setValueAtTime(gain,t0+maxLen-.5);g.gain.linearRampToValueAtTime(0,t0+maxLen);try{s.stop(t0+maxLen+.05)}catch(e){}end=t0+maxLen}
   return {g:g,end:end}}
 document.addEventListener('pointerdown',()=>{if(AC)recPreload()},{passive:true});

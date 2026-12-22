@@ -31,7 +31,7 @@ label{display:block;font-size:17px;margin:6px 0}
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.4}
 </style>
-<script src="hub.js?v=32"></script></head><body>
+<script src="hub.js?v=38"></script></head><body>
 <canvas id="c"></canvas>
 <div class="ring" id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu"><div class="panel">
@@ -243,7 +243,9 @@ function dog(v,ph,key){ctx.scale(1.7,1.7);amark('dog',key,0,-14,16);ctx.translat
    and hop: they make no sound we would know. */
 const ANIMAL={cow:['Moo!','cow'],horse:['Neigh!','horse'],sheep:['Baa!','sheep'],goat:['Maa!','goat'],pig:['Oink oink!','pig'],
   chick:['Bok bok!','chicken'],gull:['Squawk!','gull'],dog:['Woof woof!','dog'],deer:[null,null],rabbit:[null,null]};
-const ANIMAL_FILES=['cow','horse','sheep','goat','pig','chicken','gull','dog'].map(n=>'sounds/animal-'+n+'.mp3');
+/* the same recordings as every app: Denny's picks in hub.js (HubSounds.PICKS), next one on each tap */
+const AN_KEYS=['cow','horse','sheep','goat','pig','chicken','gull','dog'];
+const ANIMAL_FILES=window.HubSounds&&HubSounds.pickUrls?HubSounds.pickUrls(AN_KEYS):AN_KEYS.map(n=>'sounds/animal-'+n+'.mp3');
 const HITS=[],TAPS=new Map(),ANOW=()=>performance.now()/1000;let AT=-1;
 function amark(t,key,cx,cy,r){const m=ctx.getTransform(),k=Math.hypot(m.a,m.b)/DPR,id=t+'|'+key,
     x=(m.a*cx+m.c*cy+m.e)/DPR,y=(m.b*cx+m.d*cy+m.f)/DPR;HITS.push({key:id,t:t,x:x,y:y,r:r*k});
@@ -269,7 +271,7 @@ function drawBubbles(){const now=ANOW();ctx.setTransform(DPR,0,0,DPR,0,0);
     ctx.fillStyle='#4a4038';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.word,x,yy+h/2+1)}
   ctx.globalAlpha=1;ctx.textAlign='start';ctx.textBaseline='alphabetic'}
 let anBusy=[];
-function animalCall(name){if(!name||!audioOK()||!master)return;const url='sounds/animal-'+name+'.mp3',t0=AC.currentTime;
+function animalCall(name){if(!name||!audioOK()||!master)return;const pk=!!HubSounds.pickNow,url=pk?HubSounds.pickNow(name):'sounds/animal-'+name+'.mp3',t0=AC.currentTime;if(pk)HubSounds.pickDone(name);
   anBusy=anBusy.filter(e=>e>t0);if(anBusy.length>=2)return; // at most two calls at once
   const go=()=>{if(AC.currentTime-t0>1.2)return;const src=HubSounds.play(AC,url,{gain:.75,dest:master});if(src&&src.buffer)anBusy.push(AC.currentTime+src.buffer.duration)};
   if(HubSounds.ready(url))go();else HubSounds.load(AC,[url],go)}
