@@ -11,6 +11,12 @@ self.addEventListener("activate", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  // Recordings never change under the same name, so play the kept copy right away
+  // instead of waiting on a slow or dropping connection (car rides).
+  if (new URL(e.request.url).pathname.includes("/sounds/")) {
+    e.respondWith(caches.open(CACHE).then((c) => c.match(e.request)).then((m) => m || fetch(e.request)));
+    return;
+  }
   e.respondWith(
     fetch(e.request).then((r) => {
       if (r.ok && new URL(e.request.url).origin === location.origin) {
