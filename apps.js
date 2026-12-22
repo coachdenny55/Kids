@@ -11,7 +11,7 @@
 self.HUB_NAME = "Window Seat";
 
 // Bump this whenever any file changes, so iPads pick up the new version.
-self.CACHE_VERSION = 40;
+self.CACHE_VERSION = 43;
 
 self.SHELVES = [
   { id: "watch", name: "Watch" },
@@ -82,6 +82,9 @@ self.SOUND_FILES = [
   "sounds/animal-ducks-3.mp3", "sounds/animal-owl-3.mp3", "sounds/animal-dog-2.mp3", "sounds/animal-gull-2.mp3",
   "sounds/animal-pigeon-dove.mp3"
 ];
+
+// Pictures used inside the apps (in art/), cached for offline use like the apps.
+self.ART_FILES = ["art/road-trip-trees.webp"];
 
 // Files every page needs, besides the apps themselves.
 self.SHARED_FILES = ["./", "./index.html", "./apps.js", "./hub.js", "./manifest.webmanifest", "./icon.png"];
