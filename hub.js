@@ -120,7 +120,8 @@
 
   // ---- Kid home button (grown-up setting, shared by all apps) ----
   var HOME_KEY = "hub.kidHome";
-  function kidHomeOn() { try { return localStorage.getItem(HOME_KEY) === "on"; } catch (e) { return false; } }
+  // On unless a grown-up has chosen Off (nothing saved = On).
+  function kidHomeOn() { try { return localStorage.getItem(HOME_KEY) !== "off"; } catch (e) { return true; } }
   css.textContent +=
     "#hubHome{position:fixed;border:0;margin:0;padding:0;background:none;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;" +
     "opacity:.9;transition:opacity 1.5s;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer}" +
@@ -198,7 +199,7 @@
       '<button type="button">Off</button><button type="button">' + svg("home") + 'On</button></div>' +
       '<div class="hub-kidhome-tip">On: a grey house ' + (homeSlot ? "beside Settings" : "beside the gear") +
       ' takes one tap back to all apps, so your child can pick another app. Off: only the hold button below leaves. ' +
-      'This one choice applies to every app on this device. Leave it off to keep your child in one app.</div>';
+      'This one choice applies to every app on this device. Turn it off to keep your child in one app.</div>';
     var row = box.children[1];
     row.children[0].addEventListener("click", function () { setKidHome(false); });
     row.children[1].addEventListener("click", function () { setKidHome(true); });
