@@ -51,7 +51,7 @@ label{display:block;font-size:17px;margin:6px 0}
 .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .grid.three button{padding:10px 6px;line-height:1.35}
 </style>
-<script src="hub.js?v=40"></script></head><body>
+<script src="hub.js?v=43"></script></head><body>
 <canvas id="c"></canvas>
 <div id="kid" class="hidden"><button id="kVeh" aria-label="Change vehicle"><canvas id="kVehC"></canvas></button><button id="kCol" aria-label="Change color"><i></i></button></div>
 <div id="tray" role="group"></div>
@@ -554,6 +554,24 @@ D.cliff=(o,t)=>{const R=o.z;ctx.fillStyle='rgba(0,0,0,.2)';ctx.save();ctx.transl
 D.hill=(o,t)=>{const R=o.z,g=ctx.createRadialGradient(0,0,0,0,0,R),lt=o.v%2;
   g.addColorStop(0,lt?'rgba(255,255,200,.10)':'rgba(10,40,20,.08)');g.addColorStop(1,lt?'rgba(255,255,200,0)':'rgba(10,40,20,0)');ctx.fillStyle=g;ell(0,0,R,R*1.5,o.r);ctx.fill()};
 D.blot=(o,t)=>{ctx.rotate(o.r);ctx.fillStyle=o.v?'rgba(255,255,255,.04)':'rgba(0,30,10,.06)';ell(0,0,o.z,o.z*.7);ctx.fill()};
+/* ---------- painted trees (Denny's Gemini art, sheet A1 and its snowy twin) ----------
+   art/road-trip-trees.webp: 8 trees across, bare on top, snowy below, 224 px each, seen from straight above.
+   The drawn trees above stay as the fallback if the picture can't load. */
+const TREE_CELL=224,TREE_COL={oak:0,maple:1,lime:2,autumn:3,pine:4,spruce:5,bush:6,palm:7},treeArt=new Image();let treeMips=null;
+const treeReady=new Promise(done=>{treeArt.onerror=done;treeArt.onload=()=>{ // half-size copies, so small trees stay smooth instead of shimmering
+  const m=[treeArt];for(let i=1;i<3;i++){const c=document.createElement('canvas');c.width=TREE_CELL*8>>i;c.height=TREE_CELL*2>>i;const g=c.getContext('2d');
+    g.imageSmoothingQuality='high';g.drawImage(m[i-1],0,0,c.width,c.height);m.push(c)}
+  treeMips=m;done()}});
+treeArt.src='art/road-trip-trees.webp';
+/* spin: how far this kind may be turned (pines and palms look right at any angle; leafy trees keep their light side) */
+function paintTree(name,o,t,spin){const R=o.z,h=hash(Math.round(o.s),Math.round(o.o),17),px=R*2.2*Z*DPR,l=px>TREE_CELL*.6?0:px>TREE_CELL*.3?1:2,c=TREE_CELL>>l,m=treeMips[l],x=TREE_COL[name]*c;
+  ctx.fillStyle='rgba(0,0,0,.15)';ell(R*.2+4,R*.25+6,R,R*.92);ctx.fill();
+  ctx.save();ctx.rotate((h-.5)*spin+sin(t*(1.2+wx.wind*1.5)+h*50)*(.012+.035*wx.wind));
+  const a=clamp((cov-.04)/.7,0,1),d=R*1.1;if(a<1)ctx.drawImage(m,x,0,c,c,-d,-d,d*2,d*2);
+  if(a>0){ctx.globalAlpha*=a;ctx.drawImage(m,x,c,c,c,-d,-d,d*2,d*2)}ctx.restore()}
+const LEAFY=['oak','maple','lime','autumn','oak','autumn'];
+for(const [k,name,spin] of [['tree',o=>LEAFY[o.v%6],.7],['pine',o=>hash(Math.round(o.s),Math.round(o.o),23)<.18?'spruce':'pine',TAU],['bush',()=>'bush',.7],['palm',()=>'palm',TAU]]){
+  const drawn=D[k];D[k]=(o,t)=>treeMips?paintTree(name(o),o,t,spin):drawn(o,t)}
 /* ---------- fireflies ---------- */
 const FF=[];
 function updFF(dt,v){
@@ -1315,6 +1333,7 @@ if(q.has('nogear'))gear.style.display='none';else showGear();
 function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(honk>0)honk-=dt;if(swapT>0)swapT-=dt;
   if(!STILL)update(dt);render();
   if(q.has('vehtest')){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#8a8f98';ctx.fillRect(0,0,W,H);CARS.forEach((c,i)=>{ctx.save();ctx.translate(90+(i%8)*140,150+Math.floor(i/8)*300);drawVeh(c[0],c[1],i%3===0,T);ctx.restore()})}}
-requestAnimationFrame(frame);
+/* start once the tree picture is in, so trees never change shape in front of him; never wait more than a second */
+Promise.race([treeReady,new Promise(r=>setTimeout(r,1000))]).then(()=>requestAnimationFrame(frame));
 window.RT={get hits(){return HITS},tap:animalTap,get segs(){return segs},goto(s){S=s},get S(){return S},get v(){return v},get T(){return T},step(dt){update(dt)},render:render,setScene(i){cfg.scene=i;resetWorld()}};
 </script></body></html>
