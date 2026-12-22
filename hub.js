@@ -43,9 +43,17 @@
   // once, into the app's own Web Audio context.
   //   HubSounds.load(ctx, ["sounds/a.mp3", ...], done)  // done() when all tried
   //   HubSounds.play(ctx, "sounds/a.mp3", {gain: .5, rate: 1, when: 0, dest: node})
+  // Call load(null, [...]) as the page opens: with no ctx the files are decoded
+  // without an AudioContext, which the iPad only allows after a touch, so even
+  // the very first tap has its real sound ready.
   // play() returns the playing source (call .stop() to cut it), or null if the
   // file isn't ready yet (it starts loading then, so the next tap works).
   var sbufs = {}, swait = {};
+  var offCtx = null;
+  function decoder() {
+    if (!offCtx) offCtx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+    return offCtx;
+  }
   function loadOne(ctx, url, cb) {
     if (sbufs[url]) { if (cb) cb(sbufs[url]); return; }
     if (swait[url]) { if (cb) swait[url].push(cb); return; }
@@ -60,7 +68,7 @@
     x.onload = function () {
       if (x.status && x.status !== 200) { done(null); return; }
       // Callback form: older iPads don't return a promise from decodeAudioData.
-      try { var p = ctx.decodeAudioData(x.response, done, function () { done(null); }); if (p && p.catch) p.catch(function () {}); }
+      try { var p = (ctx || decoder()).decodeAudioData(x.response, done, function () { done(null); }); if (p && p.catch) p.catch(function () {}); }
       catch (e) { done(null); }
     };
     x.onerror = function () { done(null); };

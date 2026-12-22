@@ -31,7 +31,7 @@ label{display:block;font-size:17px;margin:6px 0}
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.4}
 </style>
-<script src="hub.js?v=38"></script></head><body>
+<script src="hub.js?v=40"></script></head><body>
 <canvas id="c"></canvas>
 <div class="ring" id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu"><div class="panel">
@@ -547,6 +547,7 @@ function drawCar(){scr();curL=6;const trim=C('#8b857d'),door=C('#6f6a63'),arm=C(
 
 /* ---------- sound: a quiet road hum and the patter of rain ---------- */
 let AC=null,master=null,humG=null,rainG=null;
+if(window.HubSounds)HubSounds.load(null,ANIMAL_FILES); // as the page opens, so the first tap has its sound ready
 function audioOK(){if(!cfg.snd)return false;try{HubAudio.session();
   if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();buildSound()}
   if(AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}return true}catch(e){return false}}
@@ -556,7 +557,6 @@ function noiseBuf(brown){const n=AC.sampleRate*3,b=AC.createBuffer(1,n,AC.sample
   for(let i=0;i<2000;i++){const t=i/2000;d[n-2000+i]=d[n-2000+i]*(1-t)+d[i]*t}return b}
 function buildSound(){master=AC.createGain();master.gain.value=0;master.connect(AC.destination);
   const h=AC.createBufferSource();h.buffer=noiseBuf(true);h.loop=true;h.loopStart=2000/AC.sampleRate;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=220;humG=AC.createGain();humG.gain.value=0;h.connect(lp);lp.connect(humG);humG.connect(master);h.start();
-  HubSounds.load(AC,ANIMAL_FILES);
   const r=AC.createBufferSource();r.buffer=noiseBuf(false);r.loop=true;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2600;bp.Q.value=.6;rainG=AC.createGain();rainG.gain.value=0;r.connect(bp);bp.connect(rainG);rainG.connect(master);r.start()}
 function updSound(){if(!AC||!master)return;const t=AC.currentTime;try{master.gain.setTargetAtTime(cfg.snd?1:0,t,.3);humG.gain.setTargetAtTime(.05+.05*vNow/560,t,.5);rainG.gain.setTargetAtTime(.035*clamp(wx.rain,0,1),t,.8)}catch(e){}}
 for(const ev of ['pointerdown','touchend'])document.addEventListener(ev,e=>{if(cfg.snd&&!HubAudio.quiet(e))audioOK()},{capture:true,passive:true});
