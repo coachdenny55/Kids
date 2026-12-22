@@ -34,7 +34,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.45}
 </style>
-<script src="hub.js?v=32"></script></head><body>
+<script src="hub.js?v=38"></script></head><body>
 <canvas id="c"></canvas><div id="ins"></div>
 <div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu"><div class="panel">
@@ -395,7 +395,7 @@ function drawChoices(){
 
 /* ---------- sound: soft counting tones, a quiet chime, the numbers said out loud ---------- */
 let AC=null,master=null;
-function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+function audioOK(){if(!cfg.snd)return false;try{HubAudio.session();
   if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();
     const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;
     master=AC.createGain();master.gain.value=.45;master.connect(lp);lp.connect(AC.destination)}
@@ -446,7 +446,8 @@ function speak(text){
   }catch(e){talking=false}
 }
 function ask(){askUnheard=true;speak(askText())}
-function wakeAudio(){
+function wakeAudio(e){
+  if(HubAudio.quiet(e))return; // the gear and grown-up menu never wake sound
   audioOK();
   if(speechOK||!cfg.voice||!cfg.snd||!('speechSynthesis' in window))return;
   try{
@@ -527,7 +528,7 @@ function buildMenu(){
   grid('growGrid',[[true,'↗️','On'],[false,'⏸️','Off']],cfg.grow,v=>{cfg.grow=v});
   grid('autoGrid',[[true,'⏩','By itself'],[false,'\u{1F504}','Tap the arrow']],cfg.auto,v=>{cfg.auto=v});
   grid('voiceGrid',[[true,'\u{1F5E3}\uFE0F','On'],[false,'—','Off']],cfg.voice,v=>{cfg.voice=v;if(v)ask()});
-  grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)tone(3)});
+  grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;HubAudio.set(v,AC);if(v)tone(3)});
 }
 function openMenu(){restart=false;buildMenu();menu.classList.add('open')}
 function closeMenu(){menu.classList.remove('open');showGear();if(restart){lastN=0;newRound()}}

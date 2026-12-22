@@ -82,7 +82,69 @@
       return s;
     } catch (e) { return null; }
   }
-  window.HubSounds = { load: loadAll, play: play, ready: function (url) { return !!sbufs[url]; } };
+  // Denny's picks (Road Trip sound picker, Dec 2026): the same real recording for the same thing in every app.
+  // Each list starts with his starred favorite, then the others he hearted. pick(key) gives the next file in the
+  // list each time (round and round), so tapping the same cow again plays the next moo. Every file here is in
+  // SOUND_FILES in apps.js, so it works offline.
+  var PICKS = {
+    car: ["car-horn-hilux"], truck: ["truck-air-horn"], tractor: ["tractor-horn-1"], train: ["train-horn-freight"],
+    police: ["siren-wail"], ambulance: ["siren-yelp"], fire: ["siren-fire-la"],
+    cow: ["animal-cow", "animal-cow-5", "animal-cow-4"], horse: ["animal-horse", "animal-horse-5"], pig: ["animal-pig-snorts"],
+    chicken: ["animal-chicken-4", "animal-rooster", "animal-chicken-3"], sheep: ["animal-sheep-2", "animal-sheep-3"],
+    goat: ["animal-goat-4", "animal-goat-5"], ducks: ["animal-ducks-3"], owl: ["animal-owl-3"], dog: ["animal-dog-2"],
+    gull: ["animal-gull-2"], pigeon: ["animal-pigeon-dove"]
+  };
+  var pickAt = {};
+  function url(n) { return "sounds/" + n + ".mp3"; }
+  // urls for some keys (or all), to load ahead of time
+  function pickUrls(keys) { var out = []; (keys || Object.keys(PICKS)).forEach(function (k) { (PICKS[k] || []).forEach(function (n) { out.push(url(n)); }); }); return out; }
+  // the file to play now for key, or null; advance only once it has played (call pickDone)
+  function pickNow(key) { var l = PICKS[key]; return l ? url(l[(pickAt[key] || 0) % l.length]) : null; }
+  function pickDone(key) { pickAt[key] = (pickAt[key] || 0) + 1; }
+  window.HubSounds = { load: loadAll, play: play, ready: function (u) { return !!sbufs[u]; },
+    PICKS: PICKS, pickUrls: pickUrls, pickNow: pickNow, pickDone: pickDone };
+
+  // One sound rule for every app (Denny, Dec 2026): sound always starts on, and the
+  // only switch is Sound On/Off in each grown-up menu. Off is not saved; it lasts
+  // until the app closes. Off also hands the iPad's audio back, so music from
+  // another app keeps playing: Web Audio is suspended, speech and media stop, and
+  // the page's audio session becomes "ambient" (mixes with others, never
+  // interrupts them). On uses "playback" so sound works with the silent switch on.
+  //   HubAudio.session()        // before starting sound: sets the session type
+  //   HubAudio.set(on, ctx)     // the menu switch; ctx = the app's AudioContext
+  //   HubAudio.quiet(e)         // true for touches on the gear or grown-up menu,
+  //                             // which must not wake sound (or stop the music)
+  var soundOn = true;
+  function session() {
+    try { if (navigator.audioSession) navigator.audioSession.type = soundOn ? "playback" : "ambient"; } catch (e) {}
+  }
+  function setSound(on, ctx) {
+    soundOn = !!on;
+    if (!soundOn) {
+      try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch (e) {}
+      Array.prototype.forEach.call(document.querySelectorAll("audio,video"), function (m) { try { m.pause(); } catch (e) {} });
+    }
+    try {
+      if (ctx && ctx.state !== "closed") {
+        var p = soundOn ? ctx.resume() : ctx.suspend();
+        if (p && p.catch) p.catch(function () {});
+      }
+    } catch (e) {}
+    session();
+  }
+  var QUIET = "#gear,#ring,#menu,#settings,#open-settings,[data-hub-quiet]", quietDown = false;
+  function inQuiet(e) { var t = e && e.target; return !!(t && t.closest && t.closest(QUIET)); }
+  // A touch that started on the gear stays quiet through its lift and click,
+  // even though by then the grown-up menu has opened under the finger.
+  ["pointerdown", "touchstart"].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { quietDown = inQuiet(e); }, { capture: true, passive: true });
+  });
+  function quiet(e) {
+    if (inQuiet(e)) return true;
+    var ty = e && e.type;
+    return quietDown && (ty === "pointerup" || ty === "touchend" || ty === "click");
+  }
+  window.HubAudio = { session: session, set: setSound, quiet: quiet, on: function () { return soundOn; } };
 
   var HOLD_MS = 1500;
   var css = document.createElement("style");
@@ -120,7 +182,8 @@
 
   // ---- Kid home button (grown-up setting, shared by all apps) ----
   var HOME_KEY = "hub.kidHome";
-  function kidHomeOn() { try { return localStorage.getItem(HOME_KEY) === "on"; } catch (e) { return false; } }
+  // On unless a grown-up has chosen Off (nothing saved = On).
+  function kidHomeOn() { try { return localStorage.getItem(HOME_KEY) !== "off"; } catch (e) { return true; } }
   css.textContent +=
     "#hubHome{position:fixed;border:0;margin:0;padding:0;background:none;border-radius:50%;color:#8e8e93;display:flex;align-items:center;justify-content:center;" +
     "opacity:.9;transition:opacity 1.5s;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer}" +
@@ -198,7 +261,7 @@
       '<button type="button">Off</button><button type="button">' + svg("home") + 'On</button></div>' +
       '<div class="hub-kidhome-tip">On: a grey house ' + (homeSlot ? "beside Settings" : "beside the gear") +
       ' takes one tap back to all apps, so your child can pick another app. Off: only the hold button below leaves. ' +
-      'This one choice applies to every app on this device. Leave it off to keep your child in one app.</div>';
+      'This one choice applies to every app on this device. Turn it off to keep your child in one app.</div>';
     var row = box.children[1];
     row.children[0].addEventListener("click", function () { setKidHome(false); });
     row.children[1].addEventListener("click", function () { setKidHome(true); });

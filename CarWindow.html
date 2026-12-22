@@ -31,7 +31,7 @@ label{display:block;font-size:17px;margin:6px 0}
 #go{margin-top:18px;width:100%;font-size:22px;padding:16px;border:0;border-radius:18px;background:#2a7de1;color:#fff;font-weight:700}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.4}
 </style>
-<script src="hub.js?v=32"></script></head><body>
+<script src="hub.js?v=38"></script></head><body>
 <canvas id="c"></canvas>
 <div class="ring" id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu"><div class="panel">
@@ -243,7 +243,9 @@ function dog(v,ph,key){ctx.scale(1.7,1.7);amark('dog',key,0,-14,16);ctx.translat
    and hop: they make no sound we would know. */
 const ANIMAL={cow:['Moo!','cow'],horse:['Neigh!','horse'],sheep:['Baa!','sheep'],goat:['Maa!','goat'],pig:['Oink oink!','pig'],
   chick:['Bok bok!','chicken'],gull:['Squawk!','gull'],dog:['Woof woof!','dog'],deer:[null,null],rabbit:[null,null]};
-const ANIMAL_FILES=['cow','horse','sheep','goat','pig','chicken','gull','dog'].map(n=>'sounds/animal-'+n+'.mp3');
+/* the same recordings as every app: Denny's picks in hub.js (HubSounds.PICKS), next one on each tap */
+const AN_KEYS=['cow','horse','sheep','goat','pig','chicken','gull','dog'];
+const ANIMAL_FILES=window.HubSounds&&HubSounds.pickUrls?HubSounds.pickUrls(AN_KEYS):AN_KEYS.map(n=>'sounds/animal-'+n+'.mp3');
 const HITS=[],TAPS=new Map(),ANOW=()=>performance.now()/1000;let AT=-1;
 function amark(t,key,cx,cy,r){const m=ctx.getTransform(),k=Math.hypot(m.a,m.b)/DPR,id=t+'|'+key,
     x=(m.a*cx+m.c*cy+m.e)/DPR,y=(m.b*cx+m.d*cy+m.f)/DPR;HITS.push({key:id,t:t,x:x,y:y,r:r*k});
@@ -269,7 +271,7 @@ function drawBubbles(){const now=ANOW();ctx.setTransform(DPR,0,0,DPR,0,0);
     ctx.fillStyle='#4a4038';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.word,x,yy+h/2+1)}
   ctx.globalAlpha=1;ctx.textAlign='start';ctx.textBaseline='alphabetic'}
 let anBusy=[];
-function animalCall(name){if(!name||!audioOK()||!master)return;const url='sounds/animal-'+name+'.mp3',t0=AC.currentTime;
+function animalCall(name){if(!name||!audioOK()||!master)return;const pk=!!HubSounds.pickNow,url=pk?HubSounds.pickNow(name):'sounds/animal-'+name+'.mp3',t0=AC.currentTime;if(pk)HubSounds.pickDone(name);
   anBusy=anBusy.filter(e=>e>t0);if(anBusy.length>=2)return; // at most two calls at once
   const go=()=>{if(AC.currentTime-t0>1.2)return;const src=HubSounds.play(AC,url,{gain:.75,dest:master});if(src&&src.buffer)anBusy.push(AC.currentTime+src.buffer.duration)};
   if(HubSounds.ready(url))go();else HubSounds.load(AC,[url],go)}
@@ -545,7 +547,7 @@ function drawCar(){scr();curL=6;const trim=C('#8b857d'),door=C('#6f6a63'),arm=C(
 
 /* ---------- sound: a quiet road hum and the patter of rain ---------- */
 let AC=null,master=null,humG=null,rainG=null;
-function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+function audioOK(){if(!cfg.snd)return false;try{HubAudio.session();
   if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();buildSound()}
   if(AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}return true}catch(e){return false}}
 function noiseBuf(brown){const n=AC.sampleRate*3,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);let last=0;
@@ -557,7 +559,7 @@ function buildSound(){master=AC.createGain();master.gain.value=0;master.connect(
   HubSounds.load(AC,ANIMAL_FILES);
   const r=AC.createBufferSource();r.buffer=noiseBuf(false);r.loop=true;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2600;bp.Q.value=.6;rainG=AC.createGain();rainG.gain.value=0;r.connect(bp);bp.connect(rainG);rainG.connect(master);r.start()}
 function updSound(){if(!AC||!master)return;const t=AC.currentTime;try{master.gain.setTargetAtTime(cfg.snd?1:0,t,.3);humG.gain.setTargetAtTime(.05+.05*vNow/560,t,.5);rainG.gain.setTargetAtTime(.035*clamp(wx.rain,0,1),t,.8)}catch(e){}}
-for(const ev of ['pointerdown','touchend'])document.addEventListener(ev,()=>{if(cfg.snd)audioOK()},{capture:true,passive:true});
+for(const ev of ['pointerdown','touchend'])document.addEventListener(ev,e=>{if(cfg.snd&&!HubAudio.quiet(e))audioOK()},{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&AC&&cfg.snd)audioOK()});
 
 /* ---------- update and draw ---------- */
@@ -583,7 +585,7 @@ function buildMenu(){
   grid('wxGrid',[[-1,'\u{1F3B2}','Random'],[0,'☀️','Clear'],[1,'\u{1F327}️','Rain'],[2,'❄️','Snow'],[3,'\u{1F4A8}','Windy'],[4,'\u{1F32B}️','Foggy']],cfg.wx,v=>cfg.wx=v);
   grid('todGrid',[[-1,'\u{1F3B2}','Random'],[0,'☀️','Day'],[1,'\u{1F305}','Sunset'],[2,'\u{1F319}','Night']],cfg.tod,v=>cfg.tod=v);
   grid('sideGrid',[[0,'⬅️','Left window'],[1,'➡️','Right window']],cfg.side,v=>{cfg.side=v;train=null});
-  grid('sndGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(v)audioOK();updSound()});
+  grid('sndGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;HubAudio.set(v,AC);if(v)audioOK();updSound()});
   $('speed').value=cfg.speed;$('trains').checked=!!cfg.trains}
 $('speed').oninput=e=>{cfg.speed=+e.target.value;saveCfg()};
 $('trains').onchange=e=>{cfg.trains=e.target.checked;saveCfg();if(!cfg.trains)train=null};

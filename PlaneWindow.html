@@ -33,7 +33,7 @@ label{display:block;font-size:17px;margin:6px 0}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.4}
 .note{font-size:13px;color:#889;margin-top:6px}
 </style>
-<script src="hub.js?v=32"></script></head><body>
+<script src="hub.js?v=38"></script></head><body>
 <canvas id="c"></canvas>
 <div class="ring" id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu"><div class="panel">
@@ -381,7 +381,7 @@ function render(){updPal();const D=DPR;
 
 /* ---------- sound: a soft, steady cabin hum (filtered noise, never changes suddenly) ---------- */
 let AC=null,humG=null;
-function audioOK(){if(!cfg.snd)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback';
+function audioOK(){if(!cfg.snd)return false;try{HubAudio.session();
   if(!AC||AC.state==='closed'){AC=new(window.AudioContext||window.webkitAudioContext)();humG=null}
   if(AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}return true}catch(e){return false}}
 function startHum(){if(!audioOK())return;if(humG){setHum();return}
@@ -405,7 +405,7 @@ function buildMenu(){
   grid($('sceneGrid'),[[-1,'\u{1F3B2}','Random']].concat(SCENES.map((s,i)=>[i,s[1],s[0]])),cfg.scene,v=>{cfg.scene=v});
   grid($('todGrid'),[[-1,'\u{1F3B2}','Random'],[0,'☀️','Day'],[1,'\u{1F305}','Sunset'],[2,'\u{1F319}','Night']],cfg.tod,v=>{cfg.tod=v});
   grid($('flyGrid'),FLY.map((s,i)=>[i,s[1],s[0]]),cfg.fly,v=>{cfg.fly=v;bankTimer=Math.min(bankTimer,nextGap())});
-  grid($('sndGrid'),[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;v?startHum():setHum()});
+  grid($('sndGrid'),[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;HubAudio.set(v,AC);v?startHum():setHum()});
   $('speed').value=cfg.speed;$('wing').checked=cfg.wing;$('big').checked=cfg.big;$('shadeTap').checked=cfg.shadeTap}
 $('speed').oninput=e=>{cfg.speed=+e.target.value;saveCfg()};
 $('wing').onchange=e=>{cfg.wing=e.target.checked;saveCfg()};
