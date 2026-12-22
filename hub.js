@@ -82,7 +82,27 @@
       return s;
     } catch (e) { return null; }
   }
-  window.HubSounds = { load: loadAll, play: play, ready: function (url) { return !!sbufs[url]; } };
+  // Denny's picks (Road Trip sound picker, Dec 2026): the same real recording for the same thing in every app.
+  // Each list starts with his starred favorite, then the others he hearted. pick(key) gives the next file in the
+  // list each time (round and round), so tapping the same cow again plays the next moo. Every file here is in
+  // SOUND_FILES in apps.js, so it works offline.
+  var PICKS = {
+    car: ["car-horn-hilux"], truck: ["truck-air-horn"], tractor: ["tractor-horn-1"], train: ["train-horn-freight"],
+    police: ["siren-wail"], ambulance: ["siren-yelp"], fire: ["siren-fire-la"],
+    cow: ["animal-cow", "animal-cow-5", "animal-cow-4"], horse: ["animal-horse", "animal-horse-5"], pig: ["animal-pig-snorts"],
+    chicken: ["animal-chicken-4", "animal-rooster", "animal-chicken-3"], sheep: ["animal-sheep-2", "animal-sheep-3"],
+    goat: ["animal-goat-4", "animal-goat-5"], ducks: ["animal-ducks-3"], owl: ["animal-owl-3"], dog: ["animal-dog-2"],
+    gull: ["animal-gull-2"], pigeon: ["animal-pigeon-dove"]
+  };
+  var pickAt = {};
+  function url(n) { return "sounds/" + n + ".mp3"; }
+  // urls for some keys (or all), to load ahead of time
+  function pickUrls(keys) { var out = []; (keys || Object.keys(PICKS)).forEach(function (k) { (PICKS[k] || []).forEach(function (n) { out.push(url(n)); }); }); return out; }
+  // the file to play now for key, or null; advance only once it has played (call pickDone)
+  function pickNow(key) { var l = PICKS[key]; return l ? url(l[(pickAt[key] || 0) % l.length]) : null; }
+  function pickDone(key) { pickAt[key] = (pickAt[key] || 0) + 1; }
+  window.HubSounds = { load: loadAll, play: play, ready: function (u) { return !!sbufs[u]; },
+    PICKS: PICKS, pickUrls: pickUrls, pickNow: pickNow, pickDone: pickDone };
 
   // One sound rule for every app (Denny, Dec 2026): sound always starts on, and the
   // only switch is Sound On/Off in each grown-up menu. Off is not saved; it lasts

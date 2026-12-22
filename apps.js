@@ -73,8 +73,14 @@ self.TILE_ART = {
 // Recorded sound files (in sounds/), cached for offline use like the apps.
 // Every file here must be CC0 / public domain and listed in sounds/CREDITS.md.
 self.SOUND_FILES = [
-  "sounds/animal-cow.mp3", "sounds/animal-horse.mp3", "sounds/animal-sheep.mp3", "sounds/animal-goat.mp3",
-  "sounds/animal-pig.mp3", "sounds/animal-chicken.mp3", "sounds/animal-gull.mp3", "sounds/animal-dog.mp3"
+  // Denny's picks, shared by every app (HubSounds.PICKS in hub.js lists the same files)
+  "sounds/car-horn-hilux.mp3", "sounds/truck-air-horn.mp3", "sounds/tractor-horn-1.mp3", "sounds/train-horn-freight.mp3",
+  "sounds/siren-wail.mp3", "sounds/siren-yelp.mp3", "sounds/siren-fire-la.mp3",
+  "sounds/animal-cow.mp3", "sounds/animal-cow-5.mp3", "sounds/animal-cow-4.mp3", "sounds/animal-horse.mp3", "sounds/animal-horse-5.mp3",
+  "sounds/animal-pig-snorts.mp3", "sounds/animal-chicken-4.mp3", "sounds/animal-rooster.mp3", "sounds/animal-chicken-3.mp3",
+  "sounds/animal-sheep-2.mp3", "sounds/animal-sheep-3.mp3", "sounds/animal-goat-4.mp3", "sounds/animal-goat-5.mp3",
+  "sounds/animal-ducks-3.mp3", "sounds/animal-owl-3.mp3", "sounds/animal-dog-2.mp3", "sounds/animal-gull-2.mp3",
+  "sounds/animal-pigeon-dove.mp3"
 ];
 
 // Files every page needs, besides the apps themselves.
