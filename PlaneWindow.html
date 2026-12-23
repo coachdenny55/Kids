@@ -33,7 +33,7 @@ label{display:block;font-size:17px;margin:6px 0}
 .tip{font-size:13px;color:#889;margin-top:10px;line-height:1.4}
 .note{font-size:13px;color:#889;margin-top:6px}
 </style>
-<script src="hub.js?v=47"></script></head><body>
+<script src="hub.js?v=48"></script></head><body>
 <canvas id="c"></canvas>
 <div class="ring" id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="menu"><div class="panel">
@@ -47,7 +47,7 @@ label{display:block;font-size:17px;margin:6px 0}
 <h2>Options</h2>
 <label><input type="checkbox" id="wing"> Show the wing</label>
 <label><input type="checkbox" id="big"> Big window (fills the screen)</label>
-<label><input type="checkbox" id="shadeTap"> Tap the window shade to pull it down or push it up</label>
+<label><input type="checkbox" id="shadeTap"> Tap or drag the window shade to pull it down or push it up</label>
 <button id="go">Keep flying</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
 <div class="tip">To open this menu later, press and hold the gear in the top-left corner for 1 second. Sound starts on every time the app opens; turn it off under Sound above or with the iPad's volume buttons. The hum starts after the first tap on the screen (iPads need a tap before they play sound). To go back to the list of all apps, press and hold the button above. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
@@ -228,12 +228,18 @@ function spawnBank(xs,dur){const v=SPEEDS[cfg.speed],L=v*dur,pf=[],n=Math.round(
 let op=null,opTimer=40+Math.random()*60;
 /* shade: 0 = up, 1 = down */
 let shade=q.get('shade')==='down'?.9:.1,shadeFrom=shade,shadeTo=shade,shadeT=1;
+/* dragging: the shade is on a soft spring toward the finger, then toward open or closed once let go */
+let shadeV=0,shadeAim=-1,shadeHeld=false;
+function springShade(dt){const w=shadeHeld?40:4.5,d=shade-shadeAim,b=shadeV+w*d,e=Math.exp(-w*dt);
+  shade=shadeAim+(d+b*dt)*e;shadeV=(shadeV-w*b*dt)*e;
+  if(!shadeHeld&&Math.abs(shade-shadeAim)<.0005&&Math.abs(shadeV)<.001){shade=shadeAim;shadeAim=-1;shadeV=0}}
 
 function update(dt){
   T+=dt;const v=SPEEDS[cfg.speed];camX+=v*dt;
   if(cfg.tod<0)todP=(todP+dt/300)%1;
   const t=todTarget(),k=1-Math.exp(-dt/2.5);dark+=(t[0]-dark)*k;warm+=(t[1]-warm)*k;
   if(shadeT<1){shadeT=Math.min(1,shadeT+dt/1.8);shade=lerp(shadeFrom,shadeTo,sstep(0,1,shadeT))}
+  else if(shadeAim>=0)springShade(dt);
   for(const c of LOW)if(c.X+c.size*1.2<camX-halfW(c.Z))spawnLow(c,false);
   /* cloud banks to fly through */
   if(!bank){bankTimer-=dt;
@@ -420,11 +426,32 @@ gear.innerHTML=HubIcons.svg('gear');
 gear.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ring.classList.remove('on');void ring.offsetWidth;ring.classList.add('on');clearTimeout(holdT);holdT=setTimeout(()=>{ring.classList.remove('on');openMenu()},1000)});
 const endHold=()=>{clearTimeout(holdT);ring.classList.remove('on')};
 gear.addEventListener('pointerup',endHold);gear.addEventListener('pointercancel',endHold);gear.addEventListener('pointerleave',endHold);
-/* a tap on the shade's bottom edge slides it down or up, slowly */
-function toggleShade(){shadeFrom=shade;shadeTo=shadeTo>.5?.1:.9;shadeT=0}
+/* a tap on the shade's bottom edge slides it down or up, slowly; a drag anywhere on the shade moves it with the finger */
+function toggleShade(){shadeAim=-1;shadeV=0;shadeFrom=shade;shadeTo=shadeTo>.5?.1:.9;shadeT=0}
+let grab=null;
+function letGoShade(now){
+  shadeHeld=false;
+  /* finger speed just before letting go, in shade heights per second (0 if it had stopped) */
+  const pts=grab.pts,z=pts[pts.length-1],a=pts.filter(p=>z[0]-p[0]>=50).pop()||pts[0];
+  const fv=now-z[0]<100&&z[0]>a[0]?(z[1]-a[1])/rh/Math.max(.016,(z[0]-a[0])/1000):0;
+  /* a quick flick wins, otherwise the nearer end */
+  shadeTo=Math.abs(fv)>.5?(fv>0?.9:.1):(shade>.5?.9:.1);shadeAim=shadeTo;
+  /* keep the finger's speed, but never enough to overshoot */
+  const m=4.5*(shadeTo-shade);shadeV=clamp(shadeV,Math.min(0,m),Math.max(0,m))}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();if(cfg.snd)startHum();
-  if(!cfg.shadeTap)return;const sy=ry+shade*rh,x=e.clientX,y=e.clientY;
-  if(x>rx-10&&x<rx+rw+10&&y>sy-Math.max(44,gh*.09)&&y<sy+Math.max(30,gh*.05))toggleShade()});
+  if(!cfg.shadeTap||grab)return;const sy=ry+shade*rh,x=e.clientX,y=e.clientY;
+  if(x>rx-10&&x<rx+rw+10&&y>ry-10&&y<sy+Math.max(30,gh*.05)){
+    grab={id:e.pointerId,y:y,edge:y>sy-Math.max(44,gh*.09),from:0,pts:[[e.timeStamp,y]]};
+    try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
+cv.addEventListener('pointermove',e=>{if(!grab||e.pointerId!==grab.id)return;const y=e.clientY;grab.pts.push([e.timeStamp,y]);if(grab.pts.length>30)grab.pts.shift();
+  if(!shadeHeld){if(Math.abs(y-grab.y)<8)return;
+    /* start from where the shade is now, so it never jumps to the finger */
+    grab.y=y;grab.from=shade;shadeV=0;shadeT=1;shadeHeld=true}
+  shadeAim=clamp(grab.from+(y-grab.y)/rh,.1,.9)});
+function endGrab(e){if(!grab||e.pointerId!==grab.id)return;const tap=grab.edge&&e.type==='pointerup';
+  if(shadeHeld)letGoShade(e.timeStamp);else if(tap)toggleShade();
+  grab=null}
+cv.addEventListener('pointerup',endGrab);cv.addEventListener('pointercancel',endGrab);cv.addEventListener('lostpointercapture',endGrab);
 document.addEventListener('touchmove',e=>{if(!menu.classList.contains('open'))e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 let wl=null;async function wake(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -444,5 +471,5 @@ if(q.has('nogear'))gear.style.display='none';else showGear();
 let lastTs=0;
 function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(!STILL)update(dt);render()}
 requestAnimationFrame(frame);
-window.PW={step(s){for(let i=0;i<s*20;i++)update(.05)},render:render,get V(){return V},get scene(){return scene},get bank(){return bank},get camX(){return camX},toggleShade:toggleShade};
+window.PW={step(s){for(let i=0;i<s*20;i++)update(.05)},render:render,get V(){return V},get scene(){return scene},get bank(){return bank},get camX(){return camX},toggleShade:toggleShade,get shade(){return shade},get shadeBox(){return{x:rx,y:ry,w:rw,h:rh}}};
 </script></body></html>
