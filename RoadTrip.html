@@ -51,7 +51,7 @@ label{display:block;font-size:17px;margin:6px 0}
 .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .grid.three button{padding:10px 6px;line-height:1.35}
 </style>
-<script src="hub.js?v=45"></script></head><body>
+<script src="hub.js?v=47"></script></head><body>
 <canvas id="c"></canvas>
 <div id="kid" class="hidden"><button id="kVeh" aria-label="Change vehicle"><canvas id="kVehC"></canvas></button><button id="kCol" aria-label="Change color"><i></i></button></div>
 <div id="tray" role="group"></div>
@@ -557,21 +557,22 @@ D.blot=(o,t)=>{ctx.rotate(o.r);ctx.fillStyle=o.v?'rgba(255,255,255,.04)':'rgba(0
 /* ---------- painted trees (Denny's Gemini art, sheet A1 and its snowy twin) ----------
    art/road-trip-trees.webp: 8 trees across, bare on top, snowy below, 224 px each, seen from straight above.
    The drawn trees above stay as the fallback if the picture can't load. */
-const TREE_CELL=224,TREE_COL={oak:0,maple:1,lime:2,autumn:3,pine:4,spruce:5,bush:6,palm:7},treeArt=new Image();let treeMips=null;
-const treeReady=new Promise(done=>{treeArt.onerror=done;treeArt.onload=()=>{ // half-size copies, so small trees stay smooth instead of shimmering
-  const m=[treeArt];for(let i=1;i<3;i++){const c=document.createElement('canvas');c.width=TREE_CELL*8>>i;c.height=TREE_CELL*2>>i;const g=c.getContext('2d');
+const TREE_CELL=224,TREE_COL={oak:0,maple:1,lime:2,autumn:3,pine:4,spruce:5,bush:6,palm:7};
+/* Loads one art picture and keeps half and quarter size copies, so small things stay smooth instead of shimmering */
+function loadArt(src){const art={mips:null},im=new Image();art.ready=new Promise(done=>{im.onerror=done;im.onload=()=>{
+  const m=[im];for(let i=1;i<3;i++){const c=document.createElement('canvas');c.width=im.width>>i;c.height=im.height>>i;const g=c.getContext('2d');
     g.imageSmoothingQuality='high';g.drawImage(m[i-1],0,0,c.width,c.height);m.push(c)}
-  treeMips=m;done()}});
-treeArt.src='art/road-trip-trees.webp';
+  art.mips=m;done()}});im.src=src;return art}
+const treeArt=loadArt('art/road-trip-trees.webp'),animalArt=loadArt('art/road-trip-animals.webp');
 /* spin: how far this kind may be turned (pines and palms look right at any angle; leafy trees keep their light side) */
-function paintTree(name,o,t,spin){const R=o.z,h=hash(Math.round(o.s),Math.round(o.o),17),px=R*2.2*Z*DPR,l=px>TREE_CELL*.6?0:px>TREE_CELL*.3?1:2,c=TREE_CELL>>l,m=treeMips[l],x=TREE_COL[name]*c;
+function paintTree(name,o,t,spin){const R=o.z,h=hash(Math.round(o.s),Math.round(o.o),17),px=R*2.2*Z*DPR,l=px>TREE_CELL*.6?0:px>TREE_CELL*.3?1:2,c=TREE_CELL>>l,m=treeArt.mips[l],x=TREE_COL[name]*c;
   ctx.fillStyle='rgba(0,0,0,.15)';ell(R*.2+4,R*.25+6,R,R*.92);ctx.fill();
   ctx.save();ctx.rotate((h-.5)*spin+sin(t*(1.2+wx.wind*1.5)+h*50)*(.012+.035*wx.wind));
   const a=clamp((cov-.04)/.7,0,1),d=R*1.1;if(a<1)ctx.drawImage(m,x,0,c,c,-d,-d,d*2,d*2);
   if(a>0){ctx.globalAlpha*=a;ctx.drawImage(m,x,c,c,c,-d,-d,d*2,d*2)}ctx.restore()}
 const LEAFY=['oak','maple','lime','autumn','oak','autumn'];
 for(const [k,name,spin] of [['tree',o=>LEAFY[o.v%6],.7],['pine',o=>hash(Math.round(o.s),Math.round(o.o),23)<.18?'spruce':'pine',TAU],['bush',()=>'bush',.7],['palm',()=>'palm',TAU]]){
-  const drawn=D[k];D[k]=(o,t)=>treeMips?paintTree(name(o),o,t,spin):drawn(o,t)}
+  const drawn=D[k];D[k]=(o,t)=>treeArt.mips?paintTree(name(o),o,t,spin):drawn(o,t)}
 /* ---------- fireflies ---------- */
 const FF=[];
 function updFF(dt,v){
@@ -773,6 +774,55 @@ D.pigeon=(o,t)=>{for(let i=0;i<3;i++){const ph=o.v*1.3+i*2.4,w=t*.25+ph,x=(i-1)*
   ctx.fillStyle='rgba(0,0,0,.15)';ell(2,3,4,7);ctx.fill();ctx.fillStyle='#8e939c';ell(0,0,4.2,7);ctx.fill();ctx.fillStyle='#6e737c';ell(0,6.5,2.4,2.2);ctx.fill();
   ctx.fillStyle='#a7acb4';ell(-2.4,1,1.6,4.5,.15);ctx.fill();ell(2.4,1,1.6,4.5,-.15);ctx.fill();
   ctx.fillStyle='#5f8a7a';circ(0,-5.5-pk,3);ctx.fill();ctx.fillStyle='#7a7f88';circ(0,-6.6-pk,2.5);ctx.fill();ctx.fillStyle='#e8a0a0';ell(0,-9.4-pk,.8,1.3);ctx.fill();ctx.restore()}};
+
+/* ---------- painted animals (Denny's Gemini art, sheets A2 to A4) ----------
+   art/road-trip-animals.webp: cut-out body, head and tail pieces, [x,y,w,h] each; brown cows, white hens, three more horse
+   coats and two more dog coats are recolors. The tail goes under the body and swings from the rump, the head goes on top and turns at the neck.
+   The drawn animals above stay as the fallback if the picture can't load. */
+const PIECES={"goat0":{"body":[2,2,104,211],"head":[634,535,127,100]},"sheep0":{"body":[110,2,137,208],"head":[498,535,132,100]},"hen0":{"body":[251,2,135,204],"head":[765,535,77,100]},"hen1":{"body":[390,2,135,204],"head":[846,535,77,100]},"dog0":{"body":[529,2,112,180],"head":[132,535,118,105],"tail":[220,650,86,56]},"dog1":{"body":[645,2,112,180],"head":[254,535,118,105],"tail":[310,650,86,56]},"dog2":{"body":[761,2,112,180],"head":[376,535,118,105],"tail":[400,650,86,56]},"cow0":{"body":[877,2,96,165],"head":[318,386,132,137],"tail":[590,386,50,129]},"cow1":{"body":[2,217,96,165],"head":[454,386,132,137],"tail":[644,386,50,129]},"horse0":{"body":[102,217,82,161],"head":[864,217,62,145],"tail":[778,386,50,126]},"horse1":{"body":[188,217,82,161],"head":[930,217,62,145],"tail":[832,386,50,126]},"horse2":{"body":[274,217,82,161],"head":[2,386,62,145],"tail":[886,386,50,126]},"horse3":{"body":[360,217,82,161],"head":[68,386,62,145],"tail":[940,386,50,126]},"drake":{"body":[446,217,77,155]},"duck":{"body":[527,217,78,155]},"pig0":{"body":[609,217,108,154],"head":[2,535,126,111],"tail":[166,650,50,76]},"pigeon":{"body":[721,217,69,154]},"gull":{"body":[794,217,66,151],"fly":[2,650,160,99]},"owl":{"body":[134,386,86,139]},"squirrel":{"body":[224,386,90,139],"tail":[698,386,76,129]}};
+function piece(p,k){const g=ctx.getTransform(),r=Math.hypot(g.a,g.b)*k,l=r>.6?0:r>.3?1:2,q=1/(1<<l);ctx.drawImage(animalArt.mips[l],p[0]*q,p[1]*q,p[2]*q,p[3]*q,-p[2]*k/2,0,p[2]*k,p[3]*k)}
+/* sizes: units per art pixel for body, tail and head; ty/hy: where tail and head pivot; hn: how much of the head sits ahead of its pivot;
+   tx/tp: where in the tail piece its root is, when that isn't the top middle */
+function paintAnimal(name,z,tail,turn,nod){const P=PIECES[name];
+  if(P.tail){ctx.save();ctx.translate(0,z.ty);ctx.rotate(tail);ctx.translate((z.tx||0)*z.t,-(z.tp||25)*z.t);piece(P.tail,z.t);ctx.restore()}
+  ctx.save();ctx.translate(0,-P.body[3]*z.b/2);piece(P.body,z.b);ctx.restore();
+  ctx.save();ctx.translate(0,z.hy);ctx.rotate(turn);ctx.translate(0,-z.hn*P.head[3]*z.h-nod);piece(P.head,z.h);ctx.restore()}
+const COW={b:.3,t:.24,h:.265,ty:18,hy:-13,hn:.8},HORSE={b:.29,t:.25,h:.265,ty:17,hy:-13,hn:.85},PIG={b:.215,t:.2,h:.19,ty:11,hy:-8,hn:.75},
+  SHEEP={b:.185,h:.185,hy:-13,hn:.77},GOAT={b:.19,h:.19,hy:-13.3,hn:.87},HEN={b:.12,h:.12,hy:-6,hn:.82},DOG={b:.15,t:.15,h:.15,ty:11,tx:29,tp:10,hy:-10,hn:.82};
+const drawnDuck=duck,drawnPigeon=D.pigeon,drawnOwl=D.owl,drawnSquirrel=D.squirrel,drawnGull=D.gull,drawnCow=D.cow,drawnHorse=D.horse,drawnPig=D.pig,drawnSheep=D.sheep,drawnGoat=D.goat,drawnChick=D.chick,drawnDog=D.dog;
+D.cow=(o,t)=>{if(!animalArt.mips)return drawnCow(o,t);tapMark(o,24);ctx.rotate(o.r);ctx.fillStyle='rgba(0,0,0,.18)';ell(4,5,13,24);ctx.fill();
+  paintAnimal(o.v%2?'cow1':'cow0',COW,sin(t*2+o.v)*.14,sin(turbAng+o.v*3)*.12,0)};
+D.horse=(o,t)=>{if(!animalArt.mips)return drawnHorse(o,t);tapMark(o,24);ctx.rotate(o.r);ctx.fillStyle='rgba(0,0,0,.18)';ell(4,5,11,24);ctx.fill();ell(4,-22,6,13);ctx.fill();
+  paintAnimal('horse'+o.v%4,HORSE,sin(t*1.7+o.v)*.2,sin(t*.5+o.v*2)*.14,0)};
+D.pig=(o,t)=>{if(!animalArt.mips)return drawnPig(o,t);tapMark(o,17);ctx.rotate(o.r+sin(t*.4+o.v)*.15);ctx.fillStyle='rgba(0,0,0,.16)';ell(3,4,11,17);ctx.fill();
+  paintAnimal('pig0',PIG,sin(t*3+o.v)*.18,sin(t*.7+o.v*2)*.08,sin(t*2.2+o.v*3)*.5)};
+D.sheep=(o,t)=>{if(!animalArt.mips)return drawnSheep(o,t);tapMark(o,17);ctx.rotate(o.r);ctx.fillStyle='rgba(0,0,0,.16)';ell(4,5,12,18);ctx.fill();
+  paintAnimal('sheep0',SHEEP,0,sin(t*.4+o.v)*.1,Math.max(0,sin(t*.6+o.v*2.3))*2)};
+D.goat=(o,t)=>{if(!animalArt.mips)return drawnGoat(o,t);tapMark(o,18);ctx.rotate(o.r);ctx.fillStyle='rgba(0,0,0,.2)';ell(4,6,10,20);ctx.fill();
+  paintAnimal('goat0',GOAT,0,sin(t*.5+o.v*2)*.18,0)};
+D.chick=(o,t)=>{if(!animalArt.mips)return drawnChick(o,t);const w=t*.35+o.v*1.7;ctx.translate(sin(w)*16,sin(w*1.3)*10);tapMark(o,9);ctx.rotate(Math.atan2(cos(w)*16,-cos(w*1.3)*13));
+  ctx.fillStyle='rgba(0,0,0,.16)';ell(1.5,2.5,7,11);ctx.fill();paintAnimal(o.v%3?'hen1':'hen0',HEN,0,0,Math.max(0,sin(t*3+o.v*5))**6*2)};
+D.dog=(o,t)=>{if(!animalArt.mips)return drawnDog(o,t);const L=o.z*.36,w=t*.22+o.v,stop=Math.abs(cos(w))<.25;ctx.translate(0,sin(w)*L);tapMark(o,14);ctx.rotate(PI*(.5+.5*clamp(cos(w)*3,-1,1))*(o.v%2?1:-1));
+  ctx.fillStyle='rgba(0,0,0,.18)';ell(3,4,8,15);ctx.fill();paintAnimal('dog'+o.v%3,DOG,.35+sin(t*(stop?9:5))*.4,sin(t*.8+o.v)*.1,0)};
+/* a whole bird in one piece, centered, k units per art pixel */
+function whole(p,k){ctx.save();ctx.translate(0,-p[3]*k/2);piece(p,k);ctx.restore()}
+duck=(t,ph,v)=>{if(!animalArt.mips)return drawnDuck(t,ph,v);ctx.fillStyle='rgba(255,255,255,.35)';ell(0,11,4.5,6+sin(t*3+ph));ctx.fill();whole(PIECES[v%2?'duck':'drake'].body,.156)};
+D.pigeon=(o,t)=>{if(!animalArt.mips)return drawnPigeon(o,t);for(let i=0;i<3;i++){const ph=o.v*1.3+i*2.4,w=t*.25+ph,pk=Math.max(0,sin(t*2.6+ph))**8*2;
+  ctx.save();ctx.translate((i-1)*16+sin(w)*6,(i%2?8:-6)+cos(w*1.3)*5);tapMark(o,8,i);ctx.rotate(ph*3+sin(w)*.5);ctx.fillStyle='rgba(0,0,0,.15)';ell(2,3,4.5,9);ctx.fill();
+  ctx.translate(0,-pk);whole(PIECES.pigeon.body,.136);ctx.restore()}};
+D.owl=(o,t)=>{if(!animalArt.mips)return drawnOwl(o,t);tapMark(o,12);ctx.fillStyle='rgba(0,0,0,.2)';ell(3,4,9,13);ctx.fill();ctx.rotate(PI);whole(PIECES.owl.body,.23); // turned so its face is the right way up
+ 
+  if((t+o.v*1.3)%5<.14){ctx.fillStyle='#8a6844';ell(-3.1,-11.6,2,1.7);ctx.fill();ell(3.1,-11.6,2,1.7);ctx.fill()}};
+D.squirrel=(o,t)=>{if(!animalArt.mips)return drawnSquirrel(o,t);tapMark(o,11);ctx.rotate(o.r);const P=PIECES.squirrel,T=P.tail,k=.16;ctx.fillStyle='rgba(0,0,0,.16)';ell(2,4,6,12);ctx.fill();whole(P.body,k);
+  /* the tail picture stands on its root (bottom left), so it is turned over to trail behind */
+  ctx.save();ctx.translate(0,9);ctx.rotate(PI+.12+sin(t*2.4+o.v*3)*.2);ctx.translate((T[2]/2-10)*k,-(T[3]-5)*k);piece(T,k);ctx.restore()};
+/* a tapped gull opens its wings, flaps twice and folds them again */
+D.gull=(o,t)=>{if(!animalArt.mips)return drawnGull(o,t);const w=t*.12+o.v;ctx.translate(sin(w)*22,sin(w*1.6)*8);tapMark(o,11);ctx.rotate(Math.atan2(cos(w)*22,-cos(w*1.6)*12.8));
+  const tp=TAPS.get(o.t+'|'+o.s+'|'+o.o+'|0'),u=tp?(ANOW()-tp.t0)/1.3:1,op=u<1?sstep(0,.15,u)*(1-sstep(.85,1,u)):0;
+  ctx.fillStyle='rgba(0,0,0,.14)';ell(3,4,6+op*10,13);ctx.fill();const a=ctx.globalAlpha;
+  if(op<1){ctx.globalAlpha=a*(1-op*op);whole(PIECES.gull.body,.215)}
+  if(op>0){ctx.globalAlpha=a*Math.min(1,op*1.6);flyGull(.33,op*(.86+.14*cos(u*4*PI)))}ctx.globalAlpha=a};
+function flyGull(k,spread){ctx.save();ctx.scale(spread,1);whole(PIECES.gull.fly,k);ctx.restore()}
 
 /* ---- calls: one small voice model (buzz + mouth shapes) shaped differently for each animal ---- */
 const AN={ctx:null,bus:null,nb:null,busy:[]};
@@ -1124,6 +1174,7 @@ const W6=new Float64Array(7);
 function drawBirds(t){
   for(const b of birds){const d=BD[b.b],sz=d[3],ang=Math.atan2(b.vy,b.vx)+PI/2,fl=sin(b.ph),h=b.b===3?26:16;
     ctx.save();ctx.translate(b.x+h*.6,b.y+h);ctx.rotate(ang);ctx.fillStyle='rgba(0,0,0,.14)';ell(0,0,sz*(.6+.9*Math.abs(fl)),sz*.55);ctx.fill();ctx.restore();
+    if(b.b===4&&animalArt.mips){ctx.save();ctx.translate(b.x,b.y);ctx.rotate(ang);flyGull(.24,.82+.18*fl);ctx.restore();continue}
     ctx.save();ctx.translate(b.x,b.y);ctx.rotate(ang);const wx=sz*(.5+1.05*Math.abs(fl)),wl=sz*(1.15-.2*Math.abs(fl));
     ctx.fillStyle=d[2];ell(0,0,sz*.38,sz*.8);ctx.fill();ell(-wx*.5,sz*.05,wx*.55,wl*.4,-.4*fl);ctx.fill();ell(wx*.5,sz*.05,wx*.55,wl*.4,.4*fl);ctx.fill();
     ctx.fillStyle=mixc(d[2],b.b===4?-.3:.3);circ(0,-sz*.78,sz*.28);ctx.fill();ctx.fillStyle='#e8a32a';ctx.beginPath();ctx.moveTo(-1.5,-sz*1.02);ctx.lineTo(1.5,-sz*1.02);ctx.lineTo(0,-sz*1.3);ctx.fill();
@@ -1333,7 +1384,7 @@ if(q.has('nogear'))gear.style.display='none';else showGear();
 function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(honk>0)honk-=dt;if(swapT>0)swapT-=dt;
   if(!STILL)update(dt);render();
   if(q.has('vehtest')){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#8a8f98';ctx.fillRect(0,0,W,H);CARS.forEach((c,i)=>{ctx.save();ctx.translate(90+(i%8)*140,150+Math.floor(i/8)*300);drawVeh(c[0],c[1],i%3===0,T);ctx.restore()})}}
-/* start once the tree picture is in, so trees never change shape in front of him; never wait more than a second */
-Promise.race([treeReady,new Promise(r=>setTimeout(r,1000))]).then(()=>requestAnimationFrame(frame));
+/* start once the pictures are in, so nothing changes shape in front of him; never wait more than a second */
+Promise.race([Promise.all([treeArt.ready,animalArt.ready]),new Promise(r=>setTimeout(r,1000))]).then(()=>requestAnimationFrame(frame));
 window.RT={get hits(){return HITS},tap:animalTap,get segs(){return segs},goto(s){S=s},get S(){return S},get v(){return v},get T(){return T},step(dt){update(dt)},render:render,setScene(i){cfg.scene=i;resetWorld()}};
 </script></body></html>
