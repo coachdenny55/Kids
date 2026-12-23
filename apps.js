@@ -11,7 +11,7 @@
 self.HUB_NAME = "Window Seat";
 
 // Bump this whenever any file changes, so iPads pick up the new version.
-self.CACHE_VERSION = 48;
+self.CACHE_VERSION = 49;
 
 self.SHELVES = [
   { id: "watch", name: "Watch" },
@@ -22,8 +22,9 @@ self.SHELVES = [
 
 // file: the HTML file to cache. href (optional): where the tile goes, when it
 // opens part of a file. LittleLetters.html is one file split across the shelves:
-// ?set=learn or ?set=read shows a shelf's list, ?game=<id> opens one game directly.
-// Every game gets its own tile on the Games shelf, never a list inside a tile (Denny, Dec 17 2026).
+// ?game=<id> opens one activity directly. Every activity gets its own tile on the
+// hub, never a list inside a tile (Denny, Dec 17 and Dec 23 2026).
+// group (optional): a small heading inside a shelf; keep a group's entries together.
 // tag (optional): a small word on the tile's corner, such as "Learn" for a game
 // that also teaches. Every game or toy goes on the Games shelf (Play was folded
 // into it Dec 2026), so a new one is one line here with shelf: "games".
@@ -48,8 +49,32 @@ self.APPS = [
   { name: "What Comes Next",  file: "LittleLetters.html", href: "LittleLetters.html?game=next", shelf: "games", emoji: "\u27A1\uFE0F", color: "#CFE0E6", tag: "Learn" },
   { name: "Memory Cards",     file: "LittleLetters.html", href: "LittleLetters.html?game=memory", shelf: "games", emoji: "\u{1F0CF}", color: "#E8D2C4", tag: "Learn" },
   { name: "Copy the Pattern", file: "LittleLetters.html", href: "LittleLetters.html?game=pattern", shelf: "games", emoji: "\u{1F535}", color: "#D3E0EE", tag: "Learn" },
-  { name: "Little Learners", file: "LittleLetters.html", href: "LittleLetters.html?set=learn", shelf: "learn", emoji: "\u{1F524}", color: "#E8C4B8" },
-  { name: "Nursery Rhymes",  file: "LittleLetters.html", href: "LittleLetters.html?set=read",  shelf: "read",  emoji: "\u{1F4D6}", color: "#E9DDB5" }
+  { name: "Learn Letters",     file: "LittleLetters.html", href: "LittleLetters.html?game=learn", shelf: "learn", group: "Letters", art: "learn", color: "#E8CFC6" },
+  { name: "Match Letters",     file: "LittleLetters.html", href: "LittleLetters.html?game=letters", shelf: "learn", group: "Letters", art: "letters", color: "#E8CFC6" },
+  { name: "Hear Letters",      file: "LittleLetters.html", href: "LittleLetters.html?game=listen-letters", shelf: "learn", group: "Letters", art: "listen-letters", color: "#E8CFC6" },
+  { name: "Trace Letters",     file: "LittleLetters.html", href: "LittleLetters.html?game=trace-letters", shelf: "learn", group: "Letters", art: "trace-letters", color: "#E8CFC6" },
+  { name: "First Sounds",      file: "LittleLetters.html", href: "LittleLetters.html?game=firstsounds", shelf: "learn", group: "Letters", art: "firstsounds", color: "#E8CFC6" },
+  { name: "Learn Numbers",     file: "LittleLetters.html", href: "LittleLetters.html?game=learn-numbers", shelf: "learn", group: "Numbers", art: "learn-numbers", color: "#CBDDE6" },
+  { name: "Match Numbers",     file: "LittleLetters.html", href: "LittleLetters.html?game=numbers", shelf: "learn", group: "Numbers", art: "numbers", color: "#CBDDE6" },
+  { name: "Hear Numbers",      file: "LittleLetters.html", href: "LittleLetters.html?game=listen-numbers", shelf: "learn", group: "Numbers", art: "listen-numbers", color: "#CBDDE6" },
+  { name: "Trace Numbers",     file: "LittleLetters.html", href: "LittleLetters.html?game=trace-numbers", shelf: "learn", group: "Numbers", art: "trace-numbers", color: "#CBDDE6" },
+  { name: "Counting",          file: "LittleLetters.html", href: "LittleLetters.html?game=counting", shelf: "learn", group: "Numbers", art: "counting", color: "#CBDDE6" },
+  { name: "Match Colors",      file: "LittleLetters.html", href: "LittleLetters.html?game=colors", shelf: "learn", group: "Colors and Shapes", art: "colors", color: "#D9D3E8" },
+  { name: "Hear Colors",       file: "LittleLetters.html", href: "LittleLetters.html?game=listen-colors", shelf: "learn", group: "Colors and Shapes", art: "listen-colors", color: "#D9D3E8" },
+  { name: "Match Shapes",      file: "LittleLetters.html", href: "LittleLetters.html?game=shapes", shelf: "learn", group: "Colors and Shapes", art: "shapes", color: "#D9D3E8" },
+  { name: "Hear Shapes",       file: "LittleLetters.html", href: "LittleLetters.html?game=listen-shapes", shelf: "learn", group: "Colors and Shapes", art: "listen-shapes", color: "#D9D3E8" },
+  { name: "Trace Shapes",      file: "LittleLetters.html", href: "LittleLetters.html?game=trace-shapes", shelf: "learn", group: "Colors and Shapes", art: "trace-shapes", color: "#D9D3E8" },
+  { name: "Match Animals",     file: "LittleLetters.html", href: "LittleLetters.html?game=animals", shelf: "learn", group: "Animals, Pictures and Words", art: "animals", color: "#D6E3CC" },
+  { name: "Hear Animals",      file: "LittleLetters.html", href: "LittleLetters.html?game=listen-animals", shelf: "learn", group: "Animals, Pictures and Words", art: "listen-animals", color: "#D6E3CC" },
+  { name: "Match Pictures",    file: "LittleLetters.html", href: "LittleLetters.html?game=pictures", shelf: "learn", group: "Animals, Pictures and Words", art: "pictures", color: "#D6E3CC" },
+  { name: "Hear Pictures",     file: "LittleLetters.html", href: "LittleLetters.html?game=listen-pictures", shelf: "learn", group: "Animals, Pictures and Words", art: "listen-pictures", color: "#D6E3CC" },
+  { name: "Match Words",       file: "LittleLetters.html", href: "LittleLetters.html?game=words", shelf: "learn", group: "Animals, Pictures and Words", art: "words", color: "#D6E3CC" },
+  { name: "Hear Words",        file: "LittleLetters.html", href: "LittleLetters.html?game=listen-words", shelf: "learn", group: "Animals, Pictures and Words", art: "listen-words", color: "#D6E3CC" },
+  { name: "Match Patterns",    file: "LittleLetters.html", href: "LittleLetters.html?game=abstract", shelf: "learn", group: "Animals, Pictures and Words", art: "abstract", color: "#D6E3CC" },
+  { name: "Opposites",         file: "LittleLetters.html", href: "LittleLetters.html?game=opposites", shelf: "learn", group: "Animals, Pictures and Words", art: "opposites", color: "#D6E3CC" },
+  { name: "Rhymes",            file: "LittleLetters.html", href: "LittleLetters.html?game=rhymes", shelf: "learn", group: "Animals, Pictures and Words", art: "rhymes", color: "#D6E3CC" },
+  { name: "Sort It",           file: "LittleLetters.html", href: "LittleLetters.html?game=sort", shelf: "learn", group: "Animals, Pictures and Words", art: "sort", color: "#D6E3CC" },
+  { name: "Nursery Rhymes",  file: "LittleLetters.html", href: "LittleLetters.html?game=nursery", shelf: "read",  emoji: "\u{1F4D6}", color: "#E9DDB5" }
 ];
 
 // Drawn tile pictures, for an app no single emoji explains. An app with
@@ -69,6 +94,49 @@ self.TILE_ART = {
     '<rect x="91" y="69" width="9" height="30" rx="4.5" fill="#a7713f"/>' +
     '</svg>'
 };
+
+// Pictures for the learning tiles: flat letters, shapes and emoji in one ink color.
+// An ear beside a picture means "hear it, then find it"; a dashed one means "trace it".
+(function (art) {
+  var INK = "#4a4550", FONT = 'font-family="ui-rounded, \'SF Pro Rounded\', -apple-system, system-ui, sans-serif" font-weight="700"';
+  var EMOJI = 'font-family="\'Apple Color Emoji\', \'Segoe UI Emoji\', \'Noto Color Emoji\', sans-serif"';
+  function svg(inner) { return '<svg viewBox="0 0 100 100">' + inner + '</svg>'; }
+  function txt(t, x, y, size) { return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" text-anchor="middle" fill="' + INK + '" ' + FONT + '>' + t + '</text>'; }
+  function emo(e, x, y, size) { return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" text-anchor="middle" ' + EMOJI + '>' + e + '</text>'; }
+  function traced(inner) { return svg('<g fill="none" stroke="' + INK + '" stroke-width="3.5" stroke-dasharray="6 6" stroke-linecap="round">' + inner + '</g>'); }
+  function tracedText(t) { return traced('<text x="50" y="86" font-size="100" text-anchor="middle" ' + FONT + '>' + t + '</text>'); }
+  function pair(a, b) { return svg(emo(a, 25, 66, 44) + emo(b, 75, 66, 44)); }
+  function hear(inner) { return svg(emo("\u{1F442}", 24, 66, 42) + inner); }
+  function dots(cx, r, d) {
+    return [["#d9716b", -1, -1], ["#e6c65c", 1, -1], ["#6fae78", -1, 1], ["#6b97cf", 1, 1]].map(function (c) {
+      return '<circle cx="' + (cx + c[1] * d) + '" cy="' + (50 + c[2] * d) + '" r="' + r + '" fill="' + c[0] + '"/>'; }).join("");
+  }
+  art["learn"] = svg(txt("Aa", 50, 74, 70));
+  art["letters"] = svg(txt("A", 50, 84, 96));
+  art["listen-letters"] = hear(txt("A", 74, 69, 56));
+  art["trace-letters"] = tracedText("A");
+  art["firstsounds"] = svg(txt("A", 25, 69, 56) + emo("\u{1F34E}", 75, 66, 44));
+  art["learn-numbers"] = svg(txt("12", 50, 74, 70));
+  art["numbers"] = svg(txt("5", 50, 84, 96));
+  art["listen-numbers"] = hear(txt("5", 74, 69, 56));
+  art["trace-numbers"] = tracedText("2");
+  art["counting"] = pair("\u{1F34E}", "\u{1F34E}");
+  art["colors"] = svg(dots(50, 20, 23));
+  art["listen-colors"] = hear(dots(75, 10.5, 12));
+  art["shapes"] = svg('<rect x="6" y="46" width="42" height="42" rx="4" fill="#6b97cf"/><circle cx="74" cy="67" r="22" fill="#d9716b"/><path d="M50 6L73 42H27Z" fill="#6fae78"/>');
+  art["listen-shapes"] = hear('<path d="M75 28L98 69H52Z" fill="#6fae78"/>');
+  art["trace-shapes"] = traced('<circle cx="50" cy="50" r="42"/><path d="M50 24L73 63H27Z"/>');
+  art["animals"] = svg(emo("\u{1F436}", 50, 80, 84));
+  art["listen-animals"] = hear(emo("\u{1F436}", 75, 66, 44));
+  art["pictures"] = svg(emo("\u{1F388}", 50, 80, 84));
+  art["listen-pictures"] = hear(emo("\u{1F388}", 75, 66, 44));
+  art["words"] = svg(txt("cat", 50, 68, 58));
+  art["listen-words"] = hear(txt("cat", 73, 63, 34));
+  art["abstract"] = svg('<circle cx="50" cy="50" r="42" fill="#6b97cf"/><circle cx="50" cy="50" r="30" fill="#e6c65c"/><circle cx="50" cy="50" r="18" fill="#d9716b"/><circle cx="50" cy="50" r="7" fill="#f6f3ee"/>');
+  art["opposites"] = pair("\u{1F525}", "\u{1F9CA}");
+  art["rhymes"] = pair("\u{1F431}", "\u{1F3A9}");
+  art["sort"] = pair("\u{1F436}", "\u{1F34E}");
+})(self.TILE_ART);
 
 // Recorded sound files (in sounds/), cached for offline use like the apps.
 // Every file here must be CC0 / public domain and listed in sounds/CREDITS.md.
