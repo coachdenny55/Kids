@@ -64,7 +64,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 .item.shape canvas{width:96px;height:66px}
 .item.open{box-shadow:inset 0 0 0 4px #7f9f72}
 </style>
-<script src="hub.js?v=45"></script></head><body>
+<script src="hub.js?v=46"></script></head><body>
 <canvas id="c"></canvas>
 <div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="tabs">
@@ -83,7 +83,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 <h2>Start over with</h2><div class="grid four" id="presetGrid"></div>
 <button id="back">Back to the trains</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">Three buttons in the top-right corner open the toy box. Track: tap a piece to add it to the glowing end, or drag it where you like. Pieces snap together, and a loop closes by itself. Tap a piece to pick it: a white outline and a trash can appear, and the trash can takes just that piece away. Tap a picked curve or switch at the end of the line again to turn it the other way. Tap a switch in the middle of the track to change where the train goes. Drag a piece back into the toy box to put it away. The arrow button takes back the last thing you did (a piece added, a piece thrown away, a cleared table or a new shape). The circle-arrow button clears the table, but only when held for a second while its ring fills. The little track button shows ten ready-made shapes to pick from, and a plus tile for an empty table to build your own. Train: pick an engine, add cars, choose a color and tap a car to paint it. Scenery: tap or drag trees, houses and animals onto the table. The green button starts and stops the train. On a loop it goes round and round; at the end of a line it slows down, stops, and goes back. It also waits a moment at each station. Tap the train for a soft whistle. Your layout stays on this iPad. To open this menu later, press and hold the gear for 1 second. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
+<div class="tip">Three buttons in the top-right corner open the toy box. Track: tap a piece to add it to the glowing end, or drag it where you like. Pieces snap together, and a loop closes by itself. Tap a piece to pick it: a white outline and a trash can appear, and the trash can takes just that piece away. Tap a picked curve or switch at the end of the line again to turn it the other way. Tap a switch in the middle of the track to change where the train goes. Drag a piece back into the toy box to put it away. The arrow button takes back the last thing you did (a piece added, a piece thrown away, a cleared table or a new shape). The circle-arrow button clears the table, but only when held for a second while its ring fills. The little track button shows ready-made tracks to pick from: simple shapes, then bigger ones with crossings, bridges and side tracks. The plus tile gives an empty table to build your own. The small square crossing piece lets one track cross another: crossing, straight, six curves, straight makes a loop back to the crossing. Train: pick an engine, add cars, choose a color and tap a car to paint it. Scenery: tap or drag trees, houses and animals onto the table. The green button starts and stops the train. On a loop it goes round and round; at the end of a line it slows down, stops, and goes back. It also waits a moment at each station. Tap the train for a soft whistle. Your layout stays on this iPad. To open this menu later, press and hold the gear for 1 second. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
 </div></div>
 <script>
 "use strict";
@@ -122,7 +122,9 @@ const WOOD={edge:'#c49b63',top:'#e5c590',groove:'#ad8550',grain:'rgba(175,130,75
 /* ---------- track geometry ---------- */
 // Wooden-railway sizes in world units: a straight is 100 long, a curve is an
 // eighth of a circle (8 curves make a ring), the track is 40 wide.
-const S=100,R=126,A45=PI/4,TW=40,GROOVE=9;
+// A crossing is small: half of it plus one straight is exactly a curve's radius, so
+// crossing, straight, six curves, straight comes back to the crossing (a figure eight).
+const S=100,R=126,A45=PI/4,TW=40,GROOVE=9,XH=R-S;
 const GEO={};
 function geo(t){
   if(GEO[t])return GEO[t];
@@ -132,6 +134,8 @@ function geo(t){
   let G;
   if(t==='curve')G={conns:[{x:0,y:0,h:PI},cEnd],routes:[Object.assign({a:0,b:1},arc)]};
   else if(t==='switch')G={conns:[{x:0,y:0,h:PI},{x:S,y:0,h:0},cEnd],routes:[Object.assign({a:0,b:1},line(S)),Object.assign({a:0,b:2},arc)]};
+  else if(t==='cross')G={conns:[{x:0,y:0,h:PI},{x:2*XH,y:0,h:0},{x:XH,y:-XH,h:-PI/2},{x:XH,y:XH,h:PI/2}],
+    routes:[Object.assign({a:0,b:1},line(2*XH)),{len:2*XH,a:2,b:3,pt:d=>({x:XH,y:d-XH,h:PI/2})}]};
   else{const L=(t==='bridge'||t==='station')?2*S:S;G={conns:[{x:0,y:0,h:PI},{x:L,y:0,h:0}],routes:[Object.assign({a:0,b:1},line(L))]}}
   return GEO[t]=G;
 }
@@ -159,13 +163,13 @@ function poseCentered(t,m,x,y,h){
 let pieces=[],byId=new Map(),links=new Map(),nextId=1,scenery=[];
 const key=(id,k)=>id*4+k;
 let activeEnd=null; // {id,k}: where a tapped piece goes
-function relink(){
+function relink(tol=9){
   byId.clear();links.clear();for(const p of pieces){byId.set(p.id,p);prep(p)}
   const cand=[];
   for(let i=0;i<pieces.length;i++){const a=pieces[i];for(let j=i+1;j<pieces.length;j++){const b=pieces[j];
     if(Math.abs(a.cx-b.cx)>3*S||Math.abs(a.cy-b.cy)>3*S)continue;
     a.C.forEach((ca,ka)=>b.C.forEach((cb,kb)=>{const d=Math.hypot(ca.x-cb.x,ca.y-cb.y);
-      if(d<9&&Math.cos(ca.h-cb.h)<-0.98)cand.push({d,a:a.id,ka,b:b.id,kb})}))}}
+      if(d<tol&&Math.cos(ca.h-cb.h)<-0.98)cand.push({d,a:a.id,ka,b:b.id,kb})}))}}
   cand.sort((x,y)=>x.d-y.d);
   for(const c of cand){const k1=key(c.a,c.ka),k2=key(c.b,c.kb);if(links.has(k1)||links.has(k2))continue;links.set(k1,{id:c.b,k:c.kb});links.set(k2,{id:c.a,k:c.ka})}
   if(activeEnd&&(!byId.has(activeEnd.id)||links.has(key(activeEnd.id,activeEnd.k))))activeEnd=null;
@@ -193,7 +197,7 @@ function save(){
   }))}catch(e){}
 }
 function load(o){
-  pieces=(o.pieces||[]).filter(p=>GEO[p.t]||['straight','curve','switch','bridge','tunnel','station'].includes(p.t))
+  pieces=(o.pieces||[]).filter(p=>GEO[p.t]||['straight','curve','switch','bridge','tunnel','station','cross'].includes(p.t))
     .map(p=>({id:nextId++,t:p.t,x:+p.x,y:+p.y,h:+p.h,m:!!p.m,lever:p.l?1:0,lv:p.l?1:0}));
   scenery=(o.scenery||[]).filter(s=>SCEN[s.t]).map(s=>({t:s.t,x:+s.x,y:+s.y,a:+s.a||0,s:s.s||1,w:0}));
   if(o.train&&VK[o.train.engine])train={engine:o.train.engine,ec:PAINT[o.train.ec]?o.train.ec:'red',cars:(o.train.cars||[]).filter(c=>VK[c.t]&&!VK[c.t].engine).slice(0,MAXCARS).map(c=>({t:c.t,c:PAINT[c.c]?c.c:'blue'}))};
@@ -221,6 +225,34 @@ function build(spec){
     prep(p);pieces.push(p);made.push(p);
   }
   relink();return made;
+}
+// Bigger tracks are written as a path the train would drive, one letter a piece:
+// S straight, L/R curve left/right, T tunnel, B bridge, P/p station (platform on the
+// right/left), X a new crossing, - straight over a crossing that is already there,
+// Y/y a switch with a branch to the left/right, Z/z a branch joining from the left/right.
+const LETTERS={S:['straight',0],R:['curve',0],L:['curve',1],T:['tunnel',0],B:['bridge',0],P:['station',0],p:['station',1],
+  X:['cross',0],y:['switch',0],Y:['switch',1],Z:['switch',2],z:['switch',3]};
+// branches: [which switch (counting from 0), path], each starting from that switch's curved leg
+function lay(path,h,branches){
+  pieces=[];activeEnd=null;const sw=[];
+  const run=(str,E)=>{for(const ch of str){
+    if(ch==='-'){E={x:E.x+2*XH*Math.cos(E.h),y:E.y+2*XH*Math.sin(E.h),h:E.h};continue}
+    const [t,vi]=LETTERS[ch],[k,m]=vars(t)[vi],p=newPiece(t,poseAt(t,k,m,E));prep(p);pieces.push(p);if(t==='switch')sw.push(p);
+    E=p.C[k?0:1]}};
+  run(path,{x:0,y:0,h:h||0});
+  for(const [i,str] of branches||[])run(str,sw[i].C[2]);
+  settle();
+}
+// Real wooden track has a little play in every joint. Where a big loop would miss by
+// a few units, share that out so no single joint shows a gap.
+function settle(){
+  relink(14);const J=[];
+  for(const [k1,b] of links){const id=k1>>2,k=k1&3;if(id<b.id)J.push([byId.get(id),k,byId.get(b.id),b.k])}
+  for(let n=0;n<400;n++){let worst=0;for(const [a,ka,b,kb] of J){const ca=a.C[ka],cb=b.C[kb],dx=(cb.x-ca.x)/2,dy=(cb.y-ca.y)/2;
+    worst=Math.max(worst,Math.abs(dx),Math.abs(dy));
+    a.x+=dx;a.y+=dy;b.x-=dx;b.y-=dy;for(const c of a.C){c.x+=dx;c.y+=dy}for(const c of b.C){c.x-=dx;c.y-=dy}}
+    if(worst<.15)break}
+  relink();
 }
 const C4=[['curve',0],['curve',0],['curve',0],['curve',0]];
 const PRESETS={
@@ -252,10 +284,41 @@ const PRESETS={
   tunnel:{name:'Three tunnels',icon:'\u26F0\uFE0F',make(){
     build([['straight'],['tunnel'],['tunnel'],['tunnel'],['straight'],...C4,['straight'],['station',1],['straight'],['straight'],...C4]);
     scenery=[sc('pond',250,126),sc('duck',232,118),sc('cow',80,140),sc('tree',460,120),sc('pine',-260,100),sc('sheep',660,-70),sc('house',-150,-90),sc('flowers',520,330)]}},
+  eight:{name:'Figure eight',icon:'\u267E\uFE0F',make(){
+    lay('XSLPLLLLTSLS-SRSRRRRSRS',PI/4);
+    scenery=[sc('tree',-215,18),sc('pond',330,18),sc('duck',312,10),sc('house',18,-105),sc('cow',18,140),sc('flowers',-120,5),sc('pine',120,-150)]}},
+  overbridge:{name:'Over the bridge',icon:'\u{1F309}',make(){
+    lay('BSLPLLSLLTSLSSSSRSRRSRRSRS',PI/4);
+    scenery=[sc('barn',-190,75),sc('sheep',-270,130),sc('pond',430,75),sc('duck',412,67),sc('house',71,-65),sc('cow',71,215),sc('flowers',530,130),sc('tree',160,-120)]}},
+  caterpillar:{name:'Caterpillar',icon:'\u{1F41B}',make(){
+    lay('XSLPLSXSRRRRRRS-SLTSLS-SRRRRRRS',PI/4);
+    scenery=[sc('flowers',-160,18),sc('house',18,-105),sc('cow',18,140),sc('pond',300,20),sc('duck',282,12),sc('sheep',420,30),sc('pine',574,-105),sc('windmill',574,150),sc('tree',753,18)]}},
+  ears:{name:'Mouse ears',icon:'\u{1F42D}',make(){
+    lay('XSSSXSLLLLLLS-SSRRTRRSS-SLLLLLLS');
+    scenery=[sc('flowers',120,110),sc('flowers',285,110),sc('pond',202,225),sc('duck',184,217),sc('tree',202,-100),sc('sheep',-100,-126),sc('cow',504,-126),sc('house',-90,190),sc('pine',480,190)]}},
+  clover:{name:'Clover',icon:'\u{1F340}',make(){
+    lay('XPXSLLLLLLS-SSXSLLLLLLS-SSXSLLLLLLS-SS-SLLLLLLS');
+    scenery=[sc('pond',200,164),sc('duck',182,156),sc('tree',-100,-126),sc('windmill',404,-126),sc('sheep',404,378),sc('flowers',-100,378),sc('pine',202,-120),sc('cow',-90,126),sc('house',500,126),sc('tree',202,380)]}},
+  sidebyside:{name:'Side by side',icon:'\u{1F6A6}',make(){
+    lay('YSPSSZRRTRRYSPSSZRRSRR',0,[[0,'SRPRS'],[2,'SRSSRS']]);
+    scenery=[sc('pond',350,176),sc('duck',332,168),sc('windmill',140,176),sc('barn',560,176),sc('cow',320,424),sc('sheep',400,424),sc('tree',40,-110),sc('pine',680,-110),sc('house',30,465),sc('flowers',690,460)]}},
+  grand:{name:'Grand railway',icon:'\u{1F5FA}\uFE0F',make(){
+    lay('XSzYPSZySXSLLLLLLS-STTSXSLLLLLLS-SzBPSySXSLLLLLLS-SSSS-SLLLLLLS',0,[[1,'SRRS'],[3,'RSSR'],[5,'RSSR']]);
+    scenery=[sc('windmill',230,226),sc('pond',480,215),sc('duck',462,207),sc('barn',690,240),sc('cow',360,290),sc('sheep',590,180),sc('tree',-100,-126),sc('flowers',1104,-126),sc('sheep',1104,578),sc('pine',-100,578),sc('house',-100,226),sc('tree',1110,226),sc('pine',150,-130),sc('tree',880,-130),sc('house',500,570),sc('cow',340,560),sc('flowers',660,560),sc('flowers',452,-65)]}},
   empty:{name:'Build your own',icon:'⬜',make(){pieces=[];scenery=[];activeEnd=null;relink()}}
 };
 // the shapes a grown-up (or a child) can pick from the toy box, in order
 const SHAPES=['circle','oval','square','wheel','peanut','twostations','tunnel','line','fork','big'];
+// the bigger ones, in the second picture row
+const BIG_SHAPES=['eight','overbridge','caterpillar','ears','clover','sidebyside','grand'];
+// On a screen held upright, a wide big track is laid the tall way so it isn't tiny
+// (not the mouse, who would lie on its side).
+function usePresetPieces(k){
+  PRESETS[k].make();if(!BIG_SHAPES.includes(k)||k==='ears'||innerWidth>=innerHeight)return;
+  for(const o of pieces.concat(scenery)){const x=o.x;o.x=-o.y;o.y=x}
+  for(const p of pieces)p.h=normA(p.h+PI/2);
+  relink();
+}
 function sc(t,x,y){return{t,x,y,a:rr(-.4,.4),s:(rnd()*1e6)|0||1,w:0}}
 
 /* ---------- the train ---------- */
@@ -298,6 +361,7 @@ function placeTrain(){
   // keep the head clear of an open end ahead, then slide forward if the tail has no room behind
   const f=walk(pos,head);if(f.left>0)pos=back(f.pos,head).pos;
   const b=back(pos,total+tail);if(b.left>0){const w=walk(b.pos,total+tail);pos=w.pos}
+  back(pos,total+tail,pushSwitch); // a switch under the waiting train points the way the train is standing
   tpos[0]=pos;
   for(let i=1;i<consist.length;i++){const w=back(tpos[i-1],spacing(i-1));if(w.left>0.5)break;tpos[i]=w.pos}
   lastHeadId=pos.id;
@@ -338,8 +402,11 @@ function trainStep(dt){
     else if(kind==='st'){waitT=3.2;ignoreSt=sc.stId;ding()}
   }
 }
+// A train joining from either leg pushes the switch over to its own side, so the
+// cars behind (and the way back) follow the same leg.
+function pushSwitch(p,r,d,dir){if(p.t==='switch'&&dir<0)p.lever=r}
 function moveTrain(ds){
-  for(let i=0;i<tpos.length;i++)if(tpos[i])tpos[i]=(fwd?walk(tpos[i],ds):back(tpos[i],ds)).pos;
+  for(let i=0;i<tpos.length;i++)if(tpos[i])tpos[i]=(fwd?walk(tpos[i],ds,pushSwitch):back(tpos[i],ds,pushSwitch)).pos;
   // chuffs and the little click of wheels over each joint
   const e=consist[0];chugAcc+=ds;
   if(chugAcc>34){chugAcc=0;if(e.kind!=='diesel'){chuff();puff(false)}}
@@ -348,7 +415,8 @@ function moveTrain(ds){
 function vehPose(i){
   const pos=tpos[i];if(!pos)return null;const ax=consist[i].len*.3;
   const f=walk(pos,ax).pos,b=back(pos,ax).pos,pf=routePt(byId.get(f.id),f.r,f.d),pb=routePt(byId.get(b.id),b.r,b.d);
-  return{x:(pf.x+pb.x)/2,y:(pf.y+pb.y)/2,a:Math.atan2(pf.y-pb.y,pf.x-pb.x),bridge:byId.get(pos.id).t==='bridge'};
+  return{x:(pf.x+pb.x)/2,y:(pf.y+pb.y)/2,a:Math.atan2(pf.y-pb.y,pf.x-pb.x),
+    bridge:[pos,walk(pos,consist[i].len/2).pos,back(pos,consist[i].len/2).pos].some(o=>byId.get(o.id).t==='bridge')}; // even its nose on the bridge rides on top
 }
 
 /* ---------- layout, camera, high-DPR canvas ---------- */
@@ -362,15 +430,19 @@ function viewRect(){return{l:14,r:W-14,t:88,b:H-trayH-14}}
 function camTarget(){
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   const add=(x,y,m)=>{x0=Math.min(x0,x-m);y0=Math.min(y0,y-m);x1=Math.max(x1,x+m);y1=Math.max(y1,y+m)};
-  for(const p of pieces){for(const pl of p.poly)for(let j=0;j<pl.length;j+=3)add(pl[j].x,pl[j].y,36);const e=pl0(p);add(e.x,e.y,36)}
+  for(const p of pieces){const m=p.t==='tunnel'?60:36;for(const pl of p.poly)for(let j=0;j<pl.length;j+=3)add(pl[j].x,pl[j].y,m);const e=pl0(p);add(e.x,e.y,m);
+    if(p.t==='station'){const a=toW(p,S,TW/2+28,0);add(a.x,a.y,34)}}
   for(const s of scenery)add(s.x,s.y,SCEN[s.t].r+8);
   if(x0===Infinity){x0=-2*S;x1=2*S;y0=-1.5*S;y1=1.5*S}
-  const vr=viewRect(),vw=Math.max(100,vr.r-vr.l),vh=Math.max(100,vr.b-vr.t);
-  const zmax=Math.min(W,H)/(5.2*S);
-  let z=Math.min(vw/(x1-x0),vh/(y1-y0),zmax);z=Math.max(z,.12);
-  const cx=(x0+x1)/2,cy=(y0+y1)/2;
-  // world point cx,cy sits at the middle of the free area
-  return{z,x:cx-((vr.l+vr.r)/2-W/2)/z,y:cy-((vr.t+vr.b)/2-H/2)/z};
+  const zmax=Math.min(W,H)/(5.2*S),cx=(x0+x1)/2,cy=(y0+y1)/2;
+  const fit=vr=>{const vw=Math.max(100,vr.r-vr.l),vh=Math.max(100,vr.b-vr.t),z=Math.max(.12,Math.min(vw/(x1-x0),vh/(y1-y0),zmax));
+    // world point cx,cy sits at the middle of the free area
+    return{z,x:cx-((vr.l+vr.r)/2-W/2)/z,y:cy-((vr.t+vr.b)/2-H/2)/z}};
+  const vr=viewRect(),full=fit(vr);
+  // if the green button would sit on the track, leave it a strip on the right or below, whichever shows the track bigger
+  const gx=(go.offsetLeft-8-W/2)/full.z+full.x-TW/2,gy=(go.offsetTop-8-H/2)/full.z+full.y-TW/2;
+  if(!pieces.some(p=>p.poly.some(pl=>pl.some(q=>q.x>gx&&q.y>gy))))return full;
+  const a=fit({...vr,r:go.offsetLeft-8}),b=fit({...vr,b:go.offsetTop-8});return a.z>=b.z?a:b;
 }
 function pl0(p){const pl=p.poly[p.poly.length-1];return pl[pl.length-1]}
 function camUpdate(dt,snap){
@@ -635,7 +707,7 @@ function boop(){if(!audioOK())return;const t=AC.currentTime;tone(t,392,.18,.08,'
 let mode=null; // null (just watching), 'track', 'train', 'scenery'
 let paint='red';
 const tray=$('tray');
-const TRACK_ITEMS=[['straight',0],['curve',1],['curve',0],['switch',0],['bridge',0],['tunnel',0],['station',0]];
+const TRACK_ITEMS=[['straight',0],['curve',1],['curve',0],['switch',0],['cross',0],['bridge',0],['tunnel',0],['station',0]];
 function soloPiece(t,vi){const [k,m]=vars(t)[vi];const p=newPiece(t,{x:0,y:0,h:0,m:!!m});nextId--;p.id=-1;if(k)Object.assign(p,poseAt(t,k,m,{x:0,y:0,h:PI}));prep(p);return p}
 function pieceIcon(t,vi,size){
   const p=soloPiece(t,vi);let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
@@ -664,8 +736,10 @@ function buildTray(){
     for(const [t,vi] of TRACK_ITEMS){const it=item(pieceIcon(t,vi,33));it.dataset.t=t;it.dataset.vi=vi;it.setAttribute('aria-label',t);wireDrag(it,'piece');r.appendChild(it)}
     r.appendChild(endEl());
     if(shapesOpen){const r2=row();
-      for(const k of ['empty'].concat(SHAPES)){const it=item(k==='empty'?BUILD_SVG:shapeThumb(k,48,33,true),'shape'+(k==='empty'?' icon':''));it.dataset.shape=k;it.setAttribute('aria-label',PRESETS[k].name);it.onclick=()=>pickShape(k);r2.appendChild(it)}
-      r2.appendChild(endEl())}
+      // the bigger tracks get a row of their own, or follow on in the same row where the screen is short
+      const tall=innerHeight>=600,r3=tall?row():r2;
+      for(const k of ['empty'].concat(SHAPES,BIG_SHAPES)){const it=item(k==='empty'?BUILD_SVG:shapeThumb(k,48,33,true),'shape'+(k==='empty'?' icon':''));it.dataset.shape=k;it.setAttribute('aria-label',PRESETS[k].name);it.onclick=()=>pickShape(k);(BIG_SHAPES.includes(k)?r3:r2).appendChild(it)}
+      r2.appendChild(endEl());if(tall)r3.appendChild(endEl())}
   }else if(mode==='train'){
     const r1=row();const strip=document.createElement('canvas');strip.id='strip';r1.appendChild(strip);
     const rm=item(BACK_SVG,'icon');rm.setAttribute('aria-label','Take off the last car');rm.onclick=removeCar;r1.appendChild(rm);r1.appendChild(endEl());
@@ -953,9 +1027,9 @@ function buildMenu(){
   grid('tableGrid',Object.keys(TABLES).map(k=>[k,TABLES[k].icon,TABLES[k].name]),cfg.table,v=>{cfg.table=v;setTheme()});
   grid('speedGrid',Object.keys(SPEEDS).map(k=>[k,SPEEDS[k].icon,SPEEDS[k].name]),cfg.speed,v=>{cfg.speed=v});
   grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;HubAudio.set(v,AC);if(v)whistle()});
-  grid('presetGrid',SHAPES.concat('empty').map(k=>[k,PRESETS[k].icon,PRESETS[k].name]),null,v=>{select(null);logAct({snap:snapshot()});usePreset(v);closeMenu()});
+  grid('presetGrid',SHAPES.concat(BIG_SHAPES,'empty').map(k=>[k,PRESETS[k].icon,PRESETS[k].name]),null,v=>{select(null);logAct({snap:snapshot()});usePreset(v);closeMenu()});
 }
-function usePreset(k){PRESETS[k].make();setRunning(false);placeTrain();camInit=false;save()}
+function usePreset(k){usePresetPieces(k);setRunning(false);placeTrain();camInit=false;save()}
 function setTheme(){const c=TABLES[cfg.table].bg;document.body.style.background=c;document.querySelector('meta[name=theme-color]').content=c}
 function openMenu(){buildMenu();menu.classList.add('open')}
 function closeMenu(){menu.classList.remove('open');showGear()}
@@ -982,7 +1056,7 @@ function tabIcons(){
 
 /* ---------- boot ---------- */
 let saved=null;try{saved=JSON.parse(localStorage.getItem('trainset.layout')||'null')}catch(e){}
-if(q.has('preset')&&PRESETS[q.get('preset')])PRESETS[q.get('preset')].make();
+if(q.has('preset')&&PRESETS[q.get('preset')])usePresetPieces(q.get('preset'));
 else if(saved&&!NOSAVE)load(saved);
 else PRESETS.big.make();
 placeTrain();tFade=1;
