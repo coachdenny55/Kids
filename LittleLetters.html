@@ -271,7 +271,7 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
 .seq .sq svg { width: 100%; height: 100%; display: block; color: var(--ink); }
 .seq .sq.q { background: rgba(255,255,255,.6); border-radius: 22%; font-family: var(--font-letter); font-weight: 700; color: var(--ink); }
 </style>
-<script src="hub.js?v=48"></script>
+<script src="hub.js?v=49"></script>
 </head>
 <body data-view="home" data-game="letters" data-text="1">
 <div id="home"><h1>What shall we play?</h1><div class="opts" id="home-by" role="group" aria-label="Arrange games"></div><div class="grid" id="home-grid"></div></div>
@@ -1907,9 +1907,8 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
       ["Think and count", ["counting", "bigsmall", "odd", "next", "memory", "pattern"]]
     ]
   };
-  /* Hub shelves: the hub opens this file with ?set=learn or ?set=read (?set=play is
-     kept so old Home Screen links still work)
-     to show only that shelf's games. With no ?set, the full home shows as before. */
+  /* Old links only: the hub now opens every activity with ?game=<id>, but ?set=learn,
+     ?set=read and ?set=play still show their list for links saved before that. */
   var HUB_SETS = {
     learn: [
       ["Letters", ["learn", "letters", "listen-letters", "trace-letters", "firstsounds"]],
@@ -1925,8 +1924,7 @@ body:not([data-view="rhyme"]) .rhyme-only { display: none !important; }
     ]
   };
   var hubSet = HUB_SETS[new URLSearchParams(location.search).get("set")] || null;
-  /* ?game=<id> opens one game straight from its own hub tile (the thinking games
-     each have a tile on the hub's Games shelf), with no in-between list. */
+  /* ?game=<id> opens one activity straight from its own hub tile, with no in-between list. */
   (function () {
     var g = new URLSearchParams(location.search).get("game");
     if (g && HOME_TILES.some(function (t) { return t[0] === g; })) hubSet = [["", [g]]];
