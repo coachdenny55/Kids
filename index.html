@@ -31,7 +31,14 @@ h1 { font-size: 15px; font-weight: 600; letter-spacing: .08em; text-transform: u
 #shelves { display: block; }
 section { margin: 14px 0 18px; }
 h2 { font-size: 22px; font-weight: 700; margin: 0 4px 12px; }
+h3 { font-size: 16px; font-weight: 700; color: var(--soft); margin: 20px 4px 10px; }
+h2 + h3 { margin-top: 0; }
 .shelf { display: flex; flex-wrap: wrap; gap: 18px; }
+/* Grouped shelves hold many activities, so their tiles are smaller: five across, three on a phone. */
+.shelf.small { --tile: min(calc((100vw - 97px) / 5), 190px); gap: 14px; }
+.shelf.small a.tile { border-radius: 26px; }
+.shelf.small .name { font-size: clamp(14px, calc(var(--tile) * .1), 19px); padding: 0 6px; }
+@media (max-width: 600px) { .shelf.small { --tile: calc((100vw - 65px) / 3); gap: 12px; } }
 a.tile {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   width: var(--tile); aspect-ratio: 1 / 1; border-radius: 32px; text-decoration: none; color: var(--ink);
@@ -64,8 +71,14 @@ footer { color: var(--soft); font-size: 13px; line-height: 1.5; margin: 30px aut
     if (!apps.length) return; // empty shelves stay hidden
     var sec = document.createElement("section");
     var h = document.createElement("h2"); h.textContent = shelf.name; sec.appendChild(h);
-    var grid = document.createElement("div"); grid.className = "shelf";
+    var grid = null, group;
     apps.forEach(function (a) {
+      // A shelf is one run of tiles, or several under small headings when its apps have a group.
+      if (!grid || a.group !== group) {
+        group = a.group;
+        if (group) { var h3 = document.createElement("h3"); h3.textContent = group; sec.appendChild(h3); }
+        grid = document.createElement("div"); grid.className = group ? "shelf small" : "shelf"; sec.appendChild(grid);
+      }
       var t = document.createElement("a");
       t.className = "tile"; t.href = a.href || a.file; t.style.background = a.color;
       t.setAttribute("aria-label", a.name);
@@ -75,12 +88,18 @@ footer { color: var(--soft); font-size: 13px; line-height: 1.5; margin: 30px aut
       if (a.tag) { var g = document.createElement("span"); g.className = "tag"; g.textContent = a.tag; t.appendChild(g); }
       grid.appendChild(t);
     });
-    sec.appendChild(grid); root.appendChild(sec);
+    root.appendChild(sec);
   });
+  // The page is long, so coming back from an app returns to the spot it was opened from.
+  try {
+    var y = sessionStorage.getItem("hub.scroll"); sessionStorage.removeItem("hub.scroll");
+    if (y) window.scrollTo(0, +y);
+    root.addEventListener("click", function (e) { if (e.target.closest("a.tile")) sessionStorage.setItem("hub.scroll", window.scrollY); });
+  } catch (e) {}
   document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
   document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 })();
 </script>
-<script src="hub.js?v=48"></script>
+<script src="hub.js?v=49"></script>
 </body>
 </html>
