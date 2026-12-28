@@ -11,7 +11,7 @@
 self.HUB_NAME = "Window Seat";
 
 // Bump this whenever any file changes, so iPads pick up the new version.
-self.CACHE_VERSION = 50;
+self.CACHE_VERSION = 51;
 
 self.SHELVES = [
   { id: "watch", name: "Watch" },
@@ -152,7 +152,7 @@ self.SOUND_FILES = [
 ];
 
 // Pictures used inside the apps (in art/), cached for offline use like the apps.
-self.ART_FILES = ["art/road-trip-trees.webp", "art/road-trip-animals.webp"];
+self.ART_FILES = ["art/road-trip-trees.webp", "art/road-trip-animals.webp", "art/road-trip-desert-rocks.webp"];
 
 // Files every page needs, besides the apps themselves (and Train Set's 3D drawing).
 self.SHARED_FILES = ["./", "./index.html", "./apps.js", "./hub.js", "./train3d.js", "./manifest.webmanifest", "./icon.png"];
