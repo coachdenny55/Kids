@@ -63,9 +63,20 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 .item.shape{width:104px}
 .item.shape canvas{width:96px;height:66px}
 .item.open{box-shadow:inset 0 0 0 4px #7f9f72}
+#c3,#cab{position:fixed;left:0;top:0;width:100%;height:100%;display:none;pointer-events:none}
+#c3{opacity:0}
+#cab{z-index:3}
+#gauge{position:fixed;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 2px);width:80px;height:80px;margin-left:-40px;z-index:3;display:none;pointer-events:none}
+.riding #cab,.riding #gauge{display:block}
+#tabs{transition:opacity .4s}
+.riding #tabs{opacity:0;pointer-events:none}
+#look{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:calc(var(--trayH,0px) + max(16px,env(safe-area-inset-bottom)));width:72px;height:72px;border-radius:50%;background:rgba(255,251,244,.94);box-shadow:0 2px 6px rgba(80,60,30,.18);color:#8e8e93;z-index:5;display:flex;align-items:center;justify-content:center;transition:bottom .35s ease,transform .15s}
+#look:active{transform:translateY(2px)}
+#look svg{width:46px;height:46px;display:block}
+.grid button .view-icon{width:34px;height:34px;display:block;margin:0 auto 2px;color:#8e8e93}
 </style>
-<script src="hub.js?v=49"></script></head><body>
-<canvas id="c"></canvas>
+<script src="hub.js?v=50"></script></head><body>
+<canvas id="c"></canvas><canvas id="c3"></canvas>
 <div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="tabs">
   <div class="tab" id="tab-track" aria-label="Build track"><canvas width="96" height="96"></canvas></div>
@@ -73,18 +84,22 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
   <div class="tab" id="tab-scenery" aria-label="Add trees and animals"><canvas width="96" height="96"></canvas></div>
 </div>
 <div id="veil"></div><div id="del" aria-label="Take this piece away"></div>
+<canvas id="cab"></canvas><div id="gauge"></div>
+<div id="look"></div>
 <div id="go" aria-label="Go"></div>
 <div id="tray"></div>
 <div id="menu"><div class="panel">
 <h1>Train Set &#128642;</h1>
+<div id="viewPart"><h2>View</h2><div class="grid" id="viewGrid"></div></div>
 <h2>Table</h2><div class="grid" id="tableGrid"></div>
 <h2>Speed</h2><div class="grid" id="speedGrid"></div>
 <h2>Sound</h2><div class="grid" id="soundGrid"></div>
 <h2>Start over with</h2><div class="grid four" id="presetGrid"></div>
 <button id="back">Back to the trains</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">Three buttons in the top-right corner open the toy box. Track: tap a piece to add it to the glowing end, or drag it where you like. Pieces snap together, and a loop closes by itself. Tap a piece to pick it: a white outline and a trash can appear, and the trash can takes just that piece away. Tap a picked curve or switch at the end of the line again to turn it the other way. Tap a switch in the middle of the track to change where the train goes. Drag a piece back into the toy box to put it away. The arrow button takes back the last thing you did (a piece added, a piece thrown away, a cleared table or a new shape). The circle-arrow button clears the table, but only when held for a second while its ring fills. The little track button shows ready-made tracks to pick from: simple shapes, then bigger ones with crossings, bridges and side tracks. The plus tile gives an empty table to build your own. The small square crossing piece lets one track cross another: crossing, straight, six curves, straight makes a loop back to the crossing. Train: pick an engine, add cars, choose a color and tap a car to paint it. Scenery: tap or drag trees, houses and animals onto the table. The green button starts and stops the train. On a loop it goes round and round; at the end of a line it slows down, stops, and goes back. It also waits a moment at each station. Tap the train for a soft whistle. Your layout stays on this iPad. To open this menu later, press and hold the gear for 1 second. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
+<div class="tip">The round button in the bottom-left corner changes the view: from above, down at the table, then riding in the driver's seat, and back to above. Its picture shows the view that comes next. Track can be built from above or at the table. In the driver's seat the train goes a little slower, and a tap blows the whistle. Three buttons in the top-right corner open the toy box. Track: tap a piece to add it to the glowing end, or drag it where you like. Pieces snap together, and a loop closes by itself. Tap a piece to pick it: a white outline and a trash can appear, and the trash can takes just that piece away. Tap a picked curve or switch at the end of the line again to turn it the other way. Tap a switch in the middle of the track to change where the train goes. Drag a piece back into the toy box to put it away. The arrow button takes back the last thing you did (a piece added, a piece thrown away, a cleared table or a new shape). The circle-arrow button clears the table, but only when held for a second while its ring fills. The little track button shows ready-made tracks to pick from: simple shapes, then bigger ones with crossings, bridges and side tracks. The plus tile gives an empty table to build your own. The small square crossing piece lets one track cross another: crossing, straight, six curves, straight makes a loop back to the crossing. Train: pick an engine, add cars, choose a color and tap a car to paint it. Scenery: tap or drag trees, houses and animals onto the table. The green button starts and stops the train. On a loop it goes round and round; at the end of a line it slows down, stops, and goes back. It also waits a moment at each station. Tap the train for a soft whistle. Your layout stays on this iPad. To open this menu later, press and hold the gear for 1 second. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
 </div></div>
+<script src="train3d.js?v=50"></script>
 <script>
 "use strict";
 const q=new URLSearchParams(location.search);
@@ -100,10 +115,12 @@ const TABLES={
   rug: {name:'Rug',icon:'\u{1F9F6}',bg:'#cdd5d9',line:'rgba(80,95,110,.08)',grain:'rgba(255,255,255,.10)'}
 };
 const SPEEDS={slow:{v:50,name:'Slow',icon:'\u{1F422}'},gentle:{v:80,name:'Gentle',icon:'\u{1F343}'},brisk:{v:120,name:'Brisk',icon:'\u{1F4A8}'}};
-let cfg={table:'wood',speed:'gentle',snd:true};
+const VIEWS={top:'From above',table:'At the table',cab:"Driver's seat"};
+let cfg={table:'wood',speed:'gentle',view:'top',snd:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('trainset.cfg')||'{}'))}catch(e){}
 if(!TABLES[cfg.table])cfg.table='wood';if(!SPEEDS[cfg.speed])cfg.speed='gentle';
-for(const k of ['table','speed'])if(q.has(k))cfg[k]=q.get(k);
+for(const k of ['table','speed','view'])if(q.has(k))cfg[k]=q.get(k);
+if(!VIEWS[cfg.view])cfg.view='top';
 cfg.snd=true; // sound always starts on; Off in the grown-up menu lasts until the app is closed
 if(q.has('mute'))cfg.snd=false;
 function saveCfg(){if(!NOSAVE)try{localStorage.setItem('trainset.cfg',JSON.stringify(cfg))}catch(e){}}
@@ -387,7 +404,7 @@ function trainStep(dt){
   if(waitT>0){waitT-=dt;v=0;if(waitT<=0&&afterWait){const f=afterWait;afterWait=null;f()}return}
   const li=fwd?idx[0]:idx[idx.length-1],lp=fwd?tpos[li]:flip(tpos[li]);
   if(ignoreSt&&lp.id!==ignoreSt){const p=byId.get(ignoreSt);if(!p||!occupied().has(ignoreSt))ignoreSt=0}
-  const target=running?SPEEDS[cfg.speed].v:0;
+  const target=running?SPEEDS[cfg.speed].v*(shown==='cab'?.65:1):0; // riding along feels faster, so it goes gentler
   const sc=scan(lp,v*v/(2*ACC)+S*1.5);
   let lim=Infinity,kind=null;
   if(sc.end<Infinity){lim=sc.end-(consist[li].len/2+5);kind='end'}
@@ -425,6 +442,7 @@ function layout(){
   W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);
   const cap=3.6e6;if(W*H*DPR*DPR>cap)DPR=Math.sqrt(cap/(W*H));
   cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  if(T3D.ready){T3D.resize();paintCab()}
 }
 function viewRect(){return{l:14,r:W-14,t:88,b:H-trayH-14}}
 function camTarget(){
@@ -439,10 +457,17 @@ function camTarget(){
     // world point cx,cy sits at the middle of the free area
     return{z,x:cx-((vr.l+vr.r)/2-W/2)/z,y:cy-((vr.t+vr.b)/2-H/2)/z}};
   const vr=viewRect(),full=fit(vr);
-  // if the green button would sit on the track, leave it a strip on the right or below, whichever shows the track bigger
-  const gx=(go.offsetLeft-8-W/2)/full.z+full.x-TW/2,gy=(go.offsetTop-8-H/2)/full.z+full.y-TW/2;
-  if(!pieces.some(p=>p.poly.some(pl=>pl.some(q=>q.x>gx&&q.y>gy))))return full;
-  const a=fit({...vr,r:go.offsetLeft-8}),b=fit({...vr,b:go.offsetTop-8});return a.z>=b.z?a:b;
+  // if a corner button would sit on the track, leave room beside or above the buttons, whichever shows the track bigger
+  const hit=corners().filter(o=>{const l=(o.l-W/2)/full.z+full.x-TW/2,r=(o.r-W/2)/full.z+full.x+TW/2,t=(o.t-H/2)/full.z+full.y-TW/2;
+    return pieces.some(p=>p.poly.some(pl=>pl.some(q=>q.x>l&&q.x<r&&q.y>t)))});
+  if(!hit.length)return full;
+  const v={...vr};for(const o of hit)if(o.l>W/2)v.r=Math.min(v.r,o.l);else v.l=Math.max(v.l,o.r);
+  const a=fit(v),b=fit({...vr,b:Math.min(...hit.map(o=>o.t))});return a.z>=b.z?a:b;
+}
+// the green button (right) and the view button (left), with a little room round them
+function corners(){
+  const o=[{l:go.offsetLeft-8,r:W,t:go.offsetTop-8}];
+  if(T3D.ready)o.push({l:0,r:lookBtn.offsetLeft+lookBtn.offsetWidth+8,t:lookBtn.offsetTop-8});return o;
 }
 function pl0(p){const pl=p.poly[p.poly.length-1];return pl[pl.length-1]}
 function camUpdate(dt,snap){
@@ -451,8 +476,80 @@ function camUpdate(dt,snap){
   if(snap||!camInit){Z=t.z;camX=t.x;camY=t.y;camInit=true;return}
   const k=Math.min(1,dt*2.2);Z+=(t.z-Z)*k;camX+=(t.x-camX)*k;camY+=(t.y-camY)*k;
 }
-const toWorld=(sx,sy)=>({x:(sx-W/2)/Z+camX,y:(sy-H/2)/Z+camY});
-const toScreen=(wx,wy)=>({x:(wx-camX)*Z+W/2,y:(wy-camY)*Z+H/2});
+// A finger on the table: the place it touches, and where on the screen (sx, sy), because
+// in the low view things stand up and are found by how they look.
+const flat=(sx,sy)=>({x:(sx-W/2)/Z+camX,y:(sy-H/2)/Z+camY});
+const toWorld=(sx,sy)=>Object.assign(in3()?T3D.toWorld(sx,sy):flat(sx,sy),{sx,sy});
+const toScreen=(wx,wy)=>in3()?T3D.toScreen(wx,wy,8):{x:(wx-camX)*Z+W/2,y:(wy-camY)*Z+H/2};
+
+/* ---------- three ways to look: from above, down at the table, in the driver's seat ---------- */
+// cfg.view is the one picked; shown is the one on the screen. From above to the table the
+// 3D picture fades in over the flat one from the same spot, then tips down slowly. In and
+// out of the driver's seat the table fades out and back in, so nothing swoops.
+let shown='top',glA=0,tilt=0,snap3=true,cabFwd=true;
+const c3=$('c3'),cabCv=$('cab'),gauge=$('gauge'),lookBtn=$('look');
+const in3=()=>shown==='cab'||glA>.5;
+const ease=k=>k*k*(3-2*k);
+const VI=b=>'<svg class="view-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+b+'</svg>';
+const VIEW_SVG={
+  top:VI('<rect x="3.2" y="5" width="17.6" height="14" rx="7"/><rect x="7.4" y="9.2" width="9.2" height="5.6" rx="2.8"/>'),
+  table:VI('<ellipse cx="12" cy="15.4" rx="9.8" ry="4.6"/><ellipse cx="12" cy="15.4" rx="5" ry="1.7"/><path fill="currentColor" d="M8.2 9.6V4.4h3.2v2.2h4.4v3Z"/>'),
+  cab:VI('<rect x="2.6" y="3.6" width="18.8" height="16.8" rx="4"/><path d="M8 20.2L11 10.6M16 20.2L13 10.6M9.2 16.6h5.6M10.3 13.2h3.4"/>')
+};
+const nextView=()=>{const o=Object.keys(VIEWS);let v=o[(o.indexOf(cfg.view)+1)%3];if(v==='cab'&&!canRide())v='top';return v};
+const canRide=()=>T3D.leadIndex(fwd)>=0;
+let lookPic='';
+function paintLook(){const v=nextView();if(v===lookPic)return;lookPic=v;lookBtn.innerHTML=VIEW_SVG[v];lookBtn.setAttribute('aria-label','Look: '+VIEWS[v])}
+function setView(v,now){
+  if(!T3D.ready||v===cfg.view&&!now||v==='cab'&&!canRide())return;
+  if(!now&&(v==='cab'||shown==='cab')){if(veilSwap(()=>showView(v),450)){cfg.view=v;saveCfg()}return}
+  cfg.view=v;saveCfg();if(now)showView(v);
+}
+function showView(v){
+  shown=v;snap3=true;cabFwd=fwd;glA=v==='top'?0:1;tilt=v==='table'?1:0;
+  if(v==='cab'){select(null);if(mode){mode=null;buildTray();trayH=0}paintCab()}
+  document.body.classList.toggle('riding',v==='cab');
+}
+lookBtn.addEventListener('pointerdown',e=>{e.preventDefault();if(veilBusy)return;audioOK();setView(nextView());boop()});
+function view3(dt){
+  paintLook();
+  if(shown==='cab'){
+    // at the end of the line the driver walks to the other end of the train
+    if(cabFwd!==fwd&&!veilBusy)veilSwap(()=>{cabFwd=fwd;snap3=true},450);
+    if(!T3D.cabUpdate(dt,snap3,{t:0,b:H-dashH()},cabFwd)){cfg.view='table';showView('table')}
+    turnNeedle();
+  }
+  if(shown!=='cab'){
+    if(cfg.view!=='cab')shown=cfg.view;
+    if(shown==='table'){glA=Math.min(1,glA+dt/.5);if(glA===1)tilt=Math.min(1,tilt+dt/2)}
+    else if(tilt>0)tilt=Math.max(0,tilt-dt/1.6);else glA=Math.max(0,glA-dt/.5);
+    if(glA>0)T3D.tableUpdate(dt,ease(tilt),viewRect(),corners(),snap3,drag||ptr&&ptr.moved);
+  }
+  if(glA>0)snap3=false;
+  c3.style.display=glA>0?'block':'none';c3.style.opacity=glA;
+}
+function draw(dt){
+  if(T3D.ready)view3(dt);else glA=0;
+  if(glA<1)render();
+  if(glA>0)T3D.render();
+}
+// the cab round the window: light wood, with a dashboard in the engine's color
+const safeB=()=>{const b=parseFloat(getComputedStyle(gauge).bottom);return isNaN(b)?0:b-18};
+const dashH=()=>112+(paintCab.safe||0);
+function paintCab(){
+  paintCab.safe=Math.max(0,safeB());
+  const d=Math.min(devicePixelRatio||1,2),c=cabCv.getContext('2d'),y=H-dashH(),old=g;cabCv.width=Math.round(W*d);cabCv.height=Math.round(H*d);c.scale(d,d);g=c;
+  const col=PAINT[train.ec]||PAINT.red,m=12;
+  g.fillStyle='#d9ba88';g.fillRect(0,0,W,H);g.strokeStyle='rgba(150,105,55,.16)';g.lineWidth=1.5;
+  for(const x of [m*.35,m*.7,W-m*.7,W-m*.35]){g.beginPath();g.moveTo(x,0);g.lineTo(x,y);g.stroke()}
+  g.fillStyle='#b98f5a';rrect(m-4,m*.7-4,W-2*m+8,y-m*.7-4,34);g.fill();
+  g.globalCompositeOperation='destination-out';g.fillStyle='#000';rrect(m,m*.7,W-2*m,y-m*.7-12,30);g.fill();g.globalCompositeOperation='source-over';
+  g.fillStyle=shade(col,-.22);g.fillRect(0,y-4,W,H-y+4);g.fillStyle=col;g.fillRect(0,y+5,W,H-y);fillRR(shade(col,.22),0,y-4,W,7,0);
+  g=old;
+}
+gauge.innerHTML='<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="39" fill="#c9a24f"/><circle cx="40" cy="40" r="33" fill="#fbf6ea"/><g stroke="#8b8275" stroke-width="3" stroke-linecap="round">'+
+  [-120,-80,-40,0,40,80,120].map(a=>'<path d="M40 12v5" transform="rotate('+a+' 40 40)"/>').join('')+'</g><g id="needle"><path d="M40 44V18" stroke="#c85a45" stroke-width="4" stroke-linecap="round"/></g><circle cx="40" cy="40" r="5" fill="#47423e"/></svg>';
+function turnNeedle(){$('needle').setAttribute('transform','rotate('+(-120+240*Math.min(1,v/(SPEEDS.brisk.v*.65))).toFixed(1)+' 40 40)')}
 
 /* ---------- drawing helpers ---------- */
 function rrect(x,y,w,h,r){r=Math.min(r,w/2,h/2);g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
@@ -619,14 +716,14 @@ let puffs=[];
 function puff(big){
   if(!tpos[0])return;const e=consist[0];if(e.kind==='diesel')return;const vp=vehPose(0);if(!vp)return;
   const off=e.len/2-13,x=vp.x+Math.cos(vp.a)*off,y=vp.y+Math.sin(vp.a)*off;
-  puffs.push({x,y,t:0,r:big?9:6,life:big?2:1.4});if(puffs.length>14)puffs.shift();
+  puffs.push({x,y,z:T3D.veh3(0).z+28,t:0,r:big?9:6,life:big?2:1.4});if(puffs.length>14)puffs.shift();
 }
 
 /* ---------- render ---------- */
 function drawTable(){
   const tb=TABLES[cfg.table];g.setTransform(1,0,0,1,0,0);g.fillStyle=tb.bg;g.fillRect(0,0,cv.width,cv.height);
   g.setTransform(DPR*Z,0,0,DPR*Z,DPR*(W/2-camX*Z),DPR*(H/2-camY*Z));
-  const a=toWorld(0,0),b=toWorld(W,H);
+  const a=flat(0,0),b=flat(W,H);
   if(cfg.table==='wood'){
     g.strokeStyle=tb.line;g.lineWidth=2/Z*1.2;const P=150;
     for(let y=Math.floor(a.y/P)*P;y<b.y;y+=P){g.beginPath();g.moveTo(a.x,y);g.lineTo(b.x,y);g.stroke()}
@@ -794,13 +891,13 @@ function shapeThumb(k,w,h,withScen){
 }
 // the table fades to its own color, the change happens, and it fades back
 const veil=$('veil');let veilBusy=false;
-function veilSwap(fn){
-  if(veilBusy)return false;veilBusy=true;veil.style.background=TABLES[cfg.table].bg;veil.classList.add('on');
-  setTimeout(()=>{fn();camUpdate(0,true);veil.classList.remove('on');veilBusy=false},320);return true;
+function veilSwap(fn,ms){
+  if(veilBusy)return false;veilBusy=true;ms=ms||300;veil.style.background=TABLES[cfg.table].bg;veil.style.transitionDuration=ms+'ms';veil.classList.add('on');
+  setTimeout(()=>{fn();camUpdate(0,true);snap3=true;veil.classList.remove('on');veilBusy=false},ms+20);return true;
 }
 function pickShape(k){select(null);const snap=snapshot();if(veilSwap(()=>{logAct({snap});usePreset(k)}))boop()}
 function clearTable(){select(null);const snap=snapshot();if(veilSwap(()=>{logAct({snap});usePreset('empty')}))tock()}
-function restoreSnap(snap){veilSwap(()=>{load(snap);setRunning(false);placeTrain();camInit=false;save()})}
+function restoreSnap(snap){veilSwap(()=>{load(snap);setRunning(false);placeTrain();camInit=false;snap3=true;save()})}
 function wireHold(el){
   // a grown-up holds the button for a second while a ring fills; a quick tap does nothing
   let tm=0;const stop=()=>{clearTimeout(tm);el.classList.remove('holding')};
@@ -904,16 +1001,18 @@ let noShake=null;function wiggleNo(p){noShake={p,t:0}}
 
 /* ---------- hit testing ---------- */
 function hitPiece(w,slack){
+  if(in3())return T3D.hitPiece(w.sx,w.sy,TW/2+(slack||8));
   let best=null,bd=(TW/2+(slack||8));
   for(const p of pieces)for(const pl of p.poly)for(const q of pl){const d=Math.hypot(q.x-w.x,q.y-w.y);if(d<bd){bd=d;best=p}}
   return best;
 }
 function hitVehicle(w){
+  if(in3())return T3D.hitVehicle(w.sx,w.sy);
   for(let i=0;i<consist.length;i++){const p=vehPose(i);if(!p)continue;const dx=w.x-p.x,dy=w.y-p.y,ca=Math.cos(p.a),sa=Math.sin(p.a);
     const lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca;if(Math.abs(lx)<consist[i].len/2+8&&Math.abs(ly)<24)return i}
   return -1;
 }
-function hitScen(w){let best=null,bd=1e9;for(const s of scenery){const d=Math.hypot(s.x-w.x,s.y-w.y),r=Math.max(SCEN[s.t].r,22);if(d<r&&d<bd){bd=d;best=s}}return best}
+function hitScen(w){if(in3())return T3D.hitScen(w.sx,w.sy);let best=null,bd=1e9;for(const s of scenery){const d=Math.hypot(s.x-w.x,s.y-w.y),r=Math.max(SCEN[s.t].r,22);if(d<r&&d<bd){bd=d;best=s}}return best}
 function hitEnd(w){const r=30/Z+6;let best=null,bd=r;for(const e of openEnds()){const x=e.x+Math.cos(e.h)*14,y=e.y+Math.sin(e.h)*14,d=Math.hypot(x-w.x,y-w.y);if(d<bd){bd=d;best=e}}return best}
 
 /* ---------- dragging pieces and scenery ---------- */
@@ -987,8 +1086,8 @@ function tapAction(P,e){
   }else if(P.kind==='scen'){P.target.w=1}
 }
 function placeScenery(t){
-  const vr=viewRect(),a=toWorld(vr.l+40,vr.t+40),b=toWorld(vr.r-40,vr.b-40);let best=null,bs=-1;
-  for(let i=0;i<50;i++){const x=rr(a.x,b.x),y=rr(a.y,b.y);let d=1e9;
+  const vr=viewRect();let best=null,bs=-1;
+  for(let i=0;i<50;i++){const {x,y}=toWorld(rr(vr.l+40,vr.r-40),rr(vr.t+40,vr.b-40));let d=1e9;
     for(const p of pieces)for(const pl of p.poly)for(let j=0;j<pl.length;j+=2)d=Math.min(d,Math.hypot(pl[j].x-x,pl[j].y-y)-TW/2-SCEN[t].r);
     for(const s of scenery)d=Math.min(d,Math.hypot(s.x-x,s.y-y)-SCEN[s.t].r-SCEN[t].r);
     if(d>bs){bs=d;best={x,y}}}
@@ -996,6 +1095,7 @@ function placeScenery(t){
 }
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault();audioOK();if(ptr)return;
+  if(shown==='cab'){const s=T3D.hitScen(e.clientX,e.clientY);if(s&&e.clientY<H-dashH()){s.w=1;return}whistle();puff(true);setTimeout(()=>puff(true),450);return}
   const w=toWorld(e.clientX,e.clientY);
   const vi=hitVehicle(w);if(vi>=0){whistle();puff(true);setTimeout(()=>puff(true),450);return}
   if(mode==='track'){
@@ -1024,12 +1124,14 @@ function grid(id,items,cur,set){const el=$(id);el.innerHTML='';
   items.forEach(it=>{const b=document.createElement('button');b.innerHTML=(String(it[1]).charAt(0)==='<'?it[1]:'<span>'+it[1]+'</span>')+it[2];
     if(cur===it[0])b.className='sel';b.onclick=()=>{set(it[0]);saveCfg();buildMenu()};el.appendChild(b)})}
 function buildMenu(){
+  $('viewPart').style.display=T3D.ready?'':'none';
+  grid('viewGrid',Object.keys(VIEWS).map(k=>[k,VIEW_SVG[k],VIEWS[k]]),cfg.view,v=>setView(v));
   grid('tableGrid',Object.keys(TABLES).map(k=>[k,TABLES[k].icon,TABLES[k].name]),cfg.table,v=>{cfg.table=v;setTheme()});
   grid('speedGrid',Object.keys(SPEEDS).map(k=>[k,SPEEDS[k].icon,SPEEDS[k].name]),cfg.speed,v=>{cfg.speed=v});
   grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;HubAudio.set(v,AC);if(v)whistle()});
   grid('presetGrid',SHAPES.concat(BIG_SHAPES,'empty').map(k=>[k,PRESETS[k].icon,PRESETS[k].name]),null,v=>{select(null);logAct({snap:snapshot()});usePreset(v);closeMenu()});
 }
-function usePreset(k){usePresetPieces(k);setRunning(false);placeTrain();camInit=false;save()}
+function usePreset(k){usePresetPieces(k);setRunning(false);placeTrain();camInit=false;snap3=true;save()}
 function setTheme(){const c=TABLES[cfg.table].bg;document.body.style.background=c;document.querySelector('meta[name=theme-color]').content=c}
 function openMenu(){buildMenu();menu.classList.add('open')}
 function closeMenu(){menu.classList.remove('open');showGear()}
@@ -1060,10 +1162,11 @@ if(q.has('preset')&&PRESETS[q.get('preset')])usePresetPieces(q.get('preset'));
 else if(saved&&!NOSAVE)load(saved);
 else PRESETS.big.make();
 placeTrain();tFade=1;
-addEventListener('resize',()=>{layout();requestAnimationFrame(measureTray)});
+if(!T3D.init(c3)){lookBtn.style.display='none';cfg.view='top'}
+addEventListener('resize',()=>{layout();snap3=true;requestAnimationFrame(measureTray)});
 layout();setTheme();tabIcons();setRunning(q.has('run'));
 if(q.has('mode')){mode=q.get('mode')}buildTray();
-measureTray();camUpdate(0,true);
+measureTray();camUpdate(0,true);if(cfg.view!=='top')setView(cfg.view,true);
 const STILL=q.has('still');
 function update(dt){
   T+=dt;trainStep(dt);
@@ -1077,11 +1180,11 @@ if(q.has('t')){const n=+q.get('t')*30;for(let i=0;i<n;i++)update(1/30)}
 if(q.has('menu'))openMenu();
 if(q.has('nogear'))gear.style.display='none';else showGear();
 function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);
-  if(!STILL&&!menu.classList.contains('open'))update(dt);camUpdate(dt);render();placeDel()}
+  if(!STILL&&!menu.classList.contains('open'))update(dt);camUpdate(dt);draw(dt);placeDel()}
 requestAnimationFrame(frame);
 // for testing: TS.step(seconds), TS.add(type,variant), TS.state()
 window.TS={select(i){select(pieces[i])},del(){if(sel)deletePiece(sel)},undo,pickShape,clearTable,get sel(){return sel},get acts(){return acts},
-  step(s){for(let i=0;i<s*30;i++)update(1/30);camUpdate(1,true);render()},add:addAtActive,setRunning,placeTrain,preset:usePreset,
+  step(s){for(let i=0;i<s*30;i++)update(1/30);camUpdate(1,true);draw(s)},add:addAtActive,setRunning,placeTrain,preset:usePreset,setView,get shown(){return shown},get tilt(){return tilt},
   get pieces(){return pieces},get links(){return links},get tpos(){return tpos},get train(){return train},openEnds,toScreen,vehPose,
   state(){return{pieces:pieces.length,links:links.size/2,open:openEnds().length,v,fwd,waitT,running,cars:tpos.filter(Boolean).length+'/'+consist.length}}};
 </script></body></html>
