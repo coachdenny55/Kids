@@ -361,7 +361,7 @@ const overPose=()=>({x:camX,y:camY,D:focal()/Z,p:OVER,fp:focal(),ox:0,oy:0});
 // the low view that fits the whole layout in the free part of the screen; avoid = buttons to keep clear of
 function lowPose(vr,avoid){
   const pts=[],trk=[];
-  for(const p of pieces){const e=ends(p),R=geo(p.t).routes;p.poly.forEach((pl,ri)=>{for(let j=0;;j+=4){j=Math.min(j,pl.length-1);const q=pl[j],z=TOP+lift(p.t,e,R[ri].len,R[ri].len*j/(pl.length-1)),n=TW/2;
+  for(const p of onTable()){const e=ends(p),R=geo(p.t).routes;p.poly.forEach((pl,ri)=>{for(let j=0;;j+=4){j=Math.min(j,pl.length-1);const q=pl[j],z=TOP+lift(p.t,e,R[ri].len,R[ri].len*j/(pl.length-1)),n=TW/2;
       for(const s of [-n,n]){const a=[q.x-Math.sin(q.h)*s,q.y+Math.cos(q.h)*s,z];pts.push(a);trk.push(a)}if(j===pl.length-1)break}});
     if(p.t==='tunnel')pts.push([p.cx,p.cy,80]);if(p.t==='station'){for(const x of [20,180]){const a=toW(p,x,TW/2+48,0);pts.push([a.x,a.y,0],[a.x,a.y,40])}}}
   for(const s of scenery){const r=SCEN[s.t].r;pts.push([s.x-r,s.y,0],[s.x+r,s.y,0],[s.x,s.y+r*.6,0],[s.x,s.y,TALL[s.t]]);if(s.t==='windmill')pts.push([s.x-30,s.y+18,95],[s.x+30,s.y+18,95])}
@@ -443,8 +443,9 @@ function list(){
       if(s.t==='windmill'){const r=T*.35+ph,c=Math.cos(r),n=Math.sin(r),m=M(0,18,64);D.push([mesh('blades',blades),mul(m,new Float32Array([c,0,n,0,0,1,0,0,-n,0,c,0,0,0,0,1])),al==null?1:al])}}
   };
   for(const s of scenery)if(s!==dragScen)scen(s);
-  // half-there things last: pieces fading away, a piece or a tree under the finger
+  // half-there things last: pieces fading in or away, a piece or a tree under the finger
   for(const f of fading){const a=1-f.t/.35;if(a>0)put(f.p,a)}
+  if(laying)laying.list.forEach((o,i)=>{const a=layAlpha(i);if(a>0)put(o.p,a)});
   if(drag&&drag.kind==='piece'&&drag.ghost)put(drag.ghost,drag.out?.4:.6);
   if(dragScen)scen(dragScen,dragScen.out?.45:1);
   return D;
@@ -472,7 +473,7 @@ function render(){
   common(PR.toy);draw(PR.toy);
   // see-through things on top
   gv=[];const wh=[1,1,1],pul=.5+.5*Math.sin(T*3.2);
-  if(mode==='track'){
+  if(mode==='track'&&!laying){
     if(sel){const e=ends(sel),al=.65+.3*pul,Rt=geo(sel.t).routes,o=TW/2+6;
       sel.poly.forEach((pl,ri)=>{for(const s of [-o,o])strip(pl.map((q,j)=>[q.x-Math.sin(q.h)*s,q.y+Math.cos(q.h)*s,TOP+1+lift(sel.t,e,Rt[ri].len,Rt[ri].len*j/(pl.length-1))]),4.5,wh,al)});
       sel.C.forEach((c,i)=>{const nx=-Math.sin(c.h)*o,ny=Math.cos(c.h)*o,z=TOP+1+(i<2?e[i]:0);strip([[c.x+nx,c.y+ny,z],[c.x-nx,c.y-ny,z]],4.5,wh,al)})}
