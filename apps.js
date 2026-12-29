@@ -11,7 +11,7 @@
 self.HUB_NAME = "Window Seat";
 
 // Bump this whenever any file changes, so iPads pick up the new version.
-self.CACHE_VERSION = 51;
+self.CACHE_VERSION = 52;
 
 self.SHELVES = [
   { id: "watch", name: "Watch" },

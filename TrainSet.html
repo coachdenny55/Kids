@@ -62,6 +62,9 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 .item.hold.holding .rg circle{stroke-dashoffset:0;transition:stroke-dashoffset 1s linear}
 .item.shape{width:104px}
 .item.shape canvas{width:96px;height:66px}
+.item.icon svg{transition:opacity .4s}
+.item.off svg{opacity:.35}
+@media (max-width:430px){.item.icon:not(.shape),#shapes{width:60px}#shapes canvas{width:54px;height:54px}}
 .item.open{box-shadow:inset 0 0 0 4px #7f9f72}
 #c3,#cab{position:fixed;left:0;top:0;width:100%;height:100%;display:none;pointer-events:none}
 #c3{opacity:0}
@@ -75,7 +78,7 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 #look svg{width:46px;height:46px;display:block}
 .grid button .view-icon{width:34px;height:34px;display:block;margin:0 auto 2px;color:#8e8e93}
 </style>
-<script src="hub.js?v=51"></script></head><body>
+<script src="hub.js?v=52"></script></head><body>
 <canvas id="c"></canvas><canvas id="c3"></canvas>
 <div id="ring"></div><div id="gear" aria-label="Hold for grown-up menu"></div>
 <div id="tabs">
@@ -97,9 +100,9 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 <h2>Start over with</h2><div class="grid four" id="presetGrid"></div>
 <button id="back">Back to the trains</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">The round button in the bottom-left corner changes the view: from above, down at the table, then riding in the driver's seat, and back to above. Its picture shows the view that comes next. Track can be built from above or at the table. In the driver's seat the train goes a little slower, and a tap blows the whistle. Three buttons in the top-right corner open the toy box. Track: tap a piece to add it to the glowing end, or drag it where you like. Pieces snap together, and a loop closes by itself. Tap a piece to pick it: a white outline and a trash can appear, and the trash can takes just that piece away. Tap a picked curve or switch at the end of the line again to turn it the other way. Tap a switch in the middle of the track to change where the train goes. Drag a piece back into the toy box to put it away. The arrow button takes back the last thing you did (a piece added, a piece thrown away, a cleared table or a new shape). The circle-arrow button clears the table, but only when held for a second while its ring fills. The little track button shows ready-made tracks to pick from: simple shapes, then bigger ones with crossings, bridges and side tracks. The plus tile gives an empty table to build your own. The small square crossing piece lets one track cross another: crossing, straight, six curves, straight makes a loop back to the crossing. Train: pick an engine, add cars, choose a color and tap a car to paint it. Scenery: tap or drag trees, houses and animals onto the table. The green button starts and stops the train. On a loop it goes round and round; at the end of a line it slows down, stops, and goes back. It also waits a moment at each station. Tap the train for a soft whistle. Your layout stays on this iPad. To open this menu later, press and hold the gear for 1 second. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
+<div class="tip">The round button in the bottom-left corner changes the view: from above, down at the table, then riding in the driver's seat, and back to above. Its picture shows the view that comes next. Track can be built from above or at the table. In the driver's seat the train goes a little slower, and a tap blows the whistle. Three buttons in the top-right corner open the toy box. Track: tap a piece to add it to the glowing end, or drag it where you like. Pieces snap together, and a loop closes by itself. Tap a piece to pick it: a white outline and a trash can appear, and the trash can takes just that piece away. Tap a picked curve or switch at the end of the line again to turn it the other way. Tap a switch in the middle of the track to change where the train goes. Drag a piece back into the toy box to put it away. The arrow button takes back the last thing you did (a piece added, a piece thrown away, a cleared table, a new shape or a finished track). The half-built ring button finishes the track: the app adds the pieces that join the open ends, and leaves yours where they are. An end with no partner joins the side of a straight, which becomes a switch. If there is no room, the button gives a small shake and nothing changes. The broom button clears the table, but only when held for a second while its ring fills. The little track button shows ready-made tracks to pick from: simple shapes, then bigger ones with crossings, bridges and side tracks. The plus tile gives an empty table to build your own. The small square crossing piece lets one track cross another: crossing, straight, six curves, straight makes a loop back to the crossing. Train: pick an engine, add cars, choose a color and tap a car to paint it. Scenery: tap or drag trees, houses and animals onto the table. The green button starts and stops the train. On a loop it goes round and round; at the end of a line it slows down, stops, and goes back. It also waits a moment at each station. Tap the train for a soft whistle. Your layout stays on this iPad. To open this menu later, press and hold the gear for 1 second. For a toddler-proof setup, turn on Guided Access (triple-click the side button).</div>
 </div></div>
-<script src="train3d.js?v=51"></script>
+<script src="train3d.js?v=52"></script>
 <script>
 "use strict";
 const q=new URLSearchParams(location.search);
@@ -215,7 +218,7 @@ function save(){
 }
 function load(o){
   pieces=(o.pieces||[]).filter(p=>GEO[p.t]||['straight','curve','switch','bridge','tunnel','station','cross'].includes(p.t))
-    .map(p=>({id:nextId++,t:p.t,x:+p.x,y:+p.y,h:+p.h,m:!!p.m,lever:p.l?1:0,lv:p.l?1:0}));
+    .map(p=>({id:p.id||nextId++,t:p.t,x:+p.x,y:+p.y,h:+p.h,m:!!p.m,lever:p.l?1:0,lv:p.l?1:0}));
   scenery=(o.scenery||[]).filter(s=>SCEN[s.t]).map(s=>({t:s.t,x:+s.x,y:+s.y,a:+s.a||0,s:s.s||1,w:0}));
   if(o.train&&VK[o.train.engine])train={engine:o.train.engine,ec:PAINT[o.train.ec]?o.train.ec:'red',cars:(o.train.cars||[]).filter(c=>VK[c.t]&&!VK[c.t].engine).slice(0,MAXCARS).map(c=>({t:c.t,c:PAINT[c.c]?c.c:'blue'}))};
   activeEnd=null;relink();
@@ -223,11 +226,12 @@ function load(o){
 
 /* ---------- taking things back ---------- */
 // Adding a piece logs 'add'. Deleting a piece logs the piece itself, and clearing
-// the table or picking a shape logs a snapshot, so the take-back button can
+// the table or picking a shape logs a snapshot (with the pieces' ids, so older steps can
+// still be taken back after it). Finishing the track logs which pieces it added. So the take-back button can
 // bring back whatever was there just before.
 let acts=[];
 function logAct(a){acts.push(a);if(acts.length>40)acts.shift()}
-function snapshot(){return{pieces:pieces.map(p=>({t:p.t,x:p.x,y:p.y,h:p.h,m:p.m?1:0,l:p.lever})),scenery:scenery.map(s=>({t:s.t,x:s.x,y:s.y,a:s.a,s:s.s}))}}
+function snapshot(){return{pieces:pieces.map(p=>({id:p.id,t:p.t,x:p.x,y:p.y,h:p.h,m:p.m?1:0,l:p.lever})),scenery:scenery.map(s=>({t:s.t,x:s.x,y:s.y,a:s.a,s:s.s}))}}
 
 /* ---------- starter layouts ---------- */
 function build(spec){
@@ -448,7 +452,8 @@ function viewRect(){return{l:14,r:W-14,t:88,b:H-trayH-14}}
 function camTarget(){
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   const add=(x,y,m)=>{x0=Math.min(x0,x-m);y0=Math.min(y0,y-m);x1=Math.max(x1,x+m);y1=Math.max(y1,y+m)};
-  for(const p of pieces){const m=p.t==='tunnel'?60:36;for(const pl of p.poly)for(let j=0;j<pl.length;j+=3)add(pl[j].x,pl[j].y,m);const e=pl0(p);add(e.x,e.y,m);
+  const track=onTable();
+  for(const p of track){const m=p.t==='tunnel'?60:36;for(const pl of p.poly)for(let j=0;j<pl.length;j+=3)add(pl[j].x,pl[j].y,m);const e=pl0(p);add(e.x,e.y,m);
     if(p.t==='station'){const a=toW(p,S,TW/2+28,0);add(a.x,a.y,34)}}
   for(const s of scenery)add(s.x,s.y,SCEN[s.t].r+8);
   if(x0===Infinity){x0=-2*S;x1=2*S;y0=-1.5*S;y1=1.5*S}
@@ -459,7 +464,7 @@ function camTarget(){
   const vr=viewRect(),full=fit(vr);
   // if a corner button would sit on the track, leave room beside or above the buttons, whichever shows the track bigger
   const hit=corners().filter(o=>{const l=(o.l-W/2)/full.z+full.x-TW/2,r=(o.r-W/2)/full.z+full.x+TW/2,t=(o.t-H/2)/full.z+full.y-TW/2;
-    return pieces.some(p=>p.poly.some(pl=>pl.some(q=>q.x>l&&q.x<r&&q.y>t)))});
+    return track.some(p=>p.poly.some(pl=>pl.some(q=>q.x>l&&q.x<r&&q.y>t)))});
   if(!hit.length)return full;
   const v={...vr};for(const o of hit)if(o.l>W/2)v.r=Math.min(v.r,o.l);else v.l=Math.max(v.l,o.r);
   const a=fit(v),b=fit({...vr,b:Math.min(...hit.map(o=>o.t))});return a.z>=b.z?a:b;
@@ -741,6 +746,7 @@ function render(){
   for(const s of scenery)if(SCEN[s.t].flat&&s!==dragScen)drawScen(s);
   drawTrack(ground,1);
   for(const f of fading){const a=1-f.t/.35;if(a>0){g.globalAlpha=a;drawTrack([f.p],a);g.globalAlpha=1}}
+  if(laying)laying.list.forEach((o,i)=>{const a=layAlpha(i);if(a>0&&o.p.t!=='bridge'){g.globalAlpha=a;drawTrack([o.p],a);g.globalAlpha=1}});
   // the piece being dragged, where it would land
   if(drag&&drag.kind==='piece'&&drag.ghost&&!drag.out){g.globalAlpha=.6;const gp=drag.ghost;gp.ghost=2;drawTrack([gp],.6);if(gp.t==='tunnel')drawTunnel(gp);g.globalAlpha=1}
   const vp=consist.map((c,i)=>vehPose(i));
@@ -750,6 +756,7 @@ function render(){
   g.globalAlpha=1;
   for(const p of pieces)if(p.t==='tunnel')drawTunnel(p);
   drawTrack(bridges,1);
+  if(laying)laying.list.forEach((o,i)=>{const a=layAlpha(i);if(a>0&&o.p.t==='bridge'){g.globalAlpha=a;drawTrack([o.p],a);g.globalAlpha=1}});
   if(sel&&mode==='track'){ // a soft white outline round the picked piece
     const pul=.5+.5*Math.sin(T*3.2);g.strokeStyle='rgba(255,255,255,'+(.65+.3*pul)+')';g.lineWidth=4.5;g.lineCap='round';
     for(const pl of sel.poly){strokePoly(pl,TW/2+6);strokePoly(pl,-TW/2-6)}
@@ -760,7 +767,7 @@ function render(){
   const tall=scenery.filter(s=>!SCEN[s.t].flat&&s!==dragScen).sort((a,b)=>a.y-b.y);
   for(const s of tall)drawScen(s);
   for(const p of puffs){const k=p.t/p.life;g.globalAlpha=.4*(1-k);fillC('#ffffff',p.x+k*8,p.y-k*10,p.r*(1+k*1.6))}g.globalAlpha=1;
-  if(mode==='track'){
+  if(mode==='track'&&!laying){
     const pul=.5+.5*Math.sin(T*3.2);
     for(const e of openEnds()){const ux=Math.cos(e.h),uy=Math.sin(e.h),act=activeEnd&&e.id===activeEnd.id&&e.k===activeEnd.k;
       g.strokeStyle=act?'rgba(255,255,255,'+(.55+.35*pul)+')':'rgba(255,255,255,.45)';g.lineWidth=act?5:3;circ(e.x+ux*14,e.y+uy*14,act?22+pul*4:16);g.stroke();
@@ -828,6 +835,8 @@ function buildTray(){
     const u=item(BACK_SVG,'icon');u.setAttribute('aria-label','Take back');u.onclick=undo;r.appendChild(u);
     const rs=item(RESET_SVG+'<svg class="rg" viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="32"/></svg>','icon hold');rs.id='reset';
     rs.setAttribute('aria-label','Hold to clear the table');wireHold(rs);r.appendChild(rs);
+    const fi=item(FINISH_SVG,'icon');fi.id='finish';fi.setAttribute('aria-label','Finish the track');
+    fi.onclick=()=>{if(veilBusy)return;if(autoFinish())boop();else{fi.classList.remove('shake');void fi.offsetWidth;fi.classList.add('shake')}};r.appendChild(fi);
     const sh=item(shapeThumb('circle',33,33,false),shapesOpen?'open':'');sh.id='shapes';sh.setAttribute('aria-label','Track shapes');
     sh.onclick=()=>{shapesOpen=!shapesOpen;buildTray();boop()};r.appendChild(sh);r.appendChild(gapEl());
     for(const [t,vi] of TRACK_ITEMS){const it=item(pieceIcon(t,vi,33));it.dataset.t=t;it.dataset.vi=vi;it.setAttribute('aria-label',t);wireDrag(it,'piece');r.appendChild(it)}
@@ -858,7 +867,7 @@ function buildTray(){
   }
   tray.classList.toggle('open',!!mode);
   for(const m of ['track','train','scenery'])$('tab-'+m).classList.toggle('on',mode===m);
-  requestAnimationFrame(measureTray);
+  paintFinish();requestAnimationFrame(measureTray);
 }
 function gapEl(){const d=document.createElement('div');d.className='gap';return d}
 function endEl(){const d=document.createElement('div');d.className='end';return d}
@@ -869,6 +878,10 @@ function setMode(m){mode=(mode===m)?null:m;select(null);buildTray();boop()}
 const RESET_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(32 12 12)"><rect x="10.9" y="0.6" width="2.2" height="11" rx="1.1" fill="currentColor"/><rect x="8.4" y="10.8" width="7.2" height="3" rx="1" fill="currentColor"/><path fill="currentColor" d="M8.2 14.4h7.6l3.6 8.2H4.6Z"/><path d="M10.2 16.2l-1.4 5.2M12 16.2v5.4M13.8 16.2l1.4 5.2" stroke="#ece6dc" stroke-width="1.1" stroke-linecap="round"/></g></svg>';
 const TRASH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.3 2.4h5.4l.9 1.9h4.1a1.1 1.1 0 0 1 0 2.2H4.3a1.1 1.1 0 0 1 0-2.2h4.1Z"/><path fill="currentColor" fill-rule="evenodd" d="M5.3 7.8h13.4l-1.2 12.4a2.1 2.1 0 0 1-2.1 1.9H8.6a2.1 2.1 0 0 1-2.1-1.9ZM9 10.4l.5 8.6h1.6l-.4-8.6ZM13.3 10.4l-.4 8.6h1.6l.5-8.6Z"/></svg>';
 const BUILD_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+// a ring of track, partly built, with dots where the rest will go
+const FINISH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><g fill="currentColor"><circle cx="15.9" cy="4.45" r="1.5"/><circle cx="19.55" cy="8.1" r="1.5"/></g></svg>';
+// the button rests, dimmed, while there is no open end to finish
+function paintFinish(){const b=$('finish');if(b)b.classList.toggle('off',!!laying||!pieces.some(p=>p.C.some((c,k)=>!links.has(key(p.id,k)))))}
 let shapesOpen=false;
 const thumbs={};
 function shapeThumb(k,w,h,withScen){
@@ -974,10 +987,11 @@ function addAtActive(t,vi){
 }
 function afterTrackChange(){tock();trainCheck();save()}
 function undo(){
-  select(null);
+  flushLay();select(null);
   const a=acts[acts.length-1];
   if(a&&a.snap){acts.pop();restoreSnap(a.snap);boop();return}
   if(a&&a.piece){acts.pop();if(pieces.length<MAXP){pieces.push(a.piece);fading=fading.filter(f=>f.p!==a.piece);relink();trainCheck();save();tock()}return}
+  if(a&&a.auto){acts.pop();undoAuto(a);return}
   if(a==='add')acts.pop();
   if(!pieces.length)return;const occ=occupied();
   // take back the newest piece the train is not on
@@ -998,6 +1012,147 @@ function toggleLever(p){
   p.lever^=1;tock();save();
 }
 let noShake=null;function wiggleNo(p){noShake={p,t:0}}
+
+/* ---------- finishing the track by itself ---------- */
+// From an open end, looks for the shortest run of straights and curves that reaches
+// another open end without bumping into anything (a bridge may cross over track that
+// is in the way). It is an A* search; the distance still to go is judged by the shortest
+// smooth drive to the goal (a Dubins path). An end with no partner joins the side of a
+// straight, which becomes a switch. The search only plans; layStep() puts the pieces down.
+const CLEAR=TW+4,JOIN=1.5;
+// shortest drive with turns of radius R from (0,0) heading 0 to (x,y) heading h, in units of S
+function drive(x,y,h){
+  const D=Math.hypot(x,y)/R,th=Math.atan2(y,x),a=normA(-th),b=normA(h-th),sa=Math.sin(a),sb=Math.sin(b),ca=Math.cos(a),cb=Math.cos(b),cab=Math.cos(a-b);
+  let m=Infinity,k,p,t;
+  k=2+D*D-2*cab+2*D*(sa-sb);if(k<1e-6)m=trn(b-a);else{t=Math.atan2(cb-ca,D+sa-sb);m=Math.min(m,trn(t-a)+Math.sqrt(k)+trn(b-t))}
+  k=2+D*D-2*cab+2*D*(sb-sa);if(k<1e-6)m=Math.min(m,trn(a-b));else{t=Math.atan2(ca-cb,D-sa+sb);m=Math.min(m,trn(a-t)+Math.sqrt(k)+trn(t-b))}
+  k=-2+D*D+2*cab+2*D*(sa+sb);if(k>=0){p=Math.sqrt(k);t=Math.atan2(-ca-cb,D+sa+sb)-Math.atan2(-2,p);m=Math.min(m,trn(t-a)+p+trn(t-b))}
+  k=-2+D*D+2*cab-2*D*(sa+sb);if(k>=0){p=Math.sqrt(k);t=Math.atan2(ca+cb,D-sa-sb)-Math.atan2(2,p);m=Math.min(m,trn(a-t)+p+trn(b-t))}
+  k=(6-D*D+2*cab+2*D*(sa-sb))/8;if(Math.abs(k)<=1){p=TAU-Math.acos(k);t=trn(a-Math.atan2(ca-cb,D-sa+sb)+p/2);m=Math.min(m,t+p+trn(a-b-t+p))}
+  k=(6-D*D+2*cab+2*D*(sb-sa))/8;if(Math.abs(k)<=1){p=TAU-Math.acos(k);t=trn(-a-Math.atan2(ca-cb,D+sa-sb)+p/2);m=Math.min(m,t+p+trn(b-a-t+p))}
+  return m*R/S;
+}
+const trn=a=>{a=normA(a);return a>TAU-.01?0:a}; // a hair under a full turn is no turn at all
+// the moves: [piece, way of attaching, eighths turned, cost, points along it]
+const MOVES=[['straight',0,0,1],['curve',0,1,1],['curve',1,-1,1],['bridge',0,0,4]].map(([t,vi,turn,cost])=>{
+  const m=vars(t)[vi][1],rt=geo(t).routes[0],n=Math.ceil(rt.len/20),pts=[];for(let i=1;i<=n;i++){const o=rt.pt(rt.len*i/n);pts.push([o.x,m?-o.y:o.y])}
+  return{t,vi,turn,cost,pts,end:pts[n-1]};
+});
+const plain=t=>t==='straight'||t==='curve';
+const underArch=(br,x,y)=>Math.abs((x-br.x)*Math.cos(br.h)+(y-br.y)*Math.sin(br.h)-S)<=24; // in the gap under a bridge's middle
+function findWay(from,goals,all,maxN){
+  const h0=from.h,CS=[...Array(8).keys()].map(i=>[Math.cos(h0+i*A45),Math.sin(h0+i*A45)]);
+  goals=goals.map(o=>{const a=(o.h+PI-h0)/A45,i=Math.round(a);return Math.abs(a-i)<.05?{...o,i:(i%8+8)%8,ah:i*A45}:null}).filter(Boolean);
+  if(!goals.length)return null;
+  // everything already on the table, sorted into squares so a look-up is quick
+  const G=new Map(),gk=(x,y)=>Math.floor(x/CLEAR)*4099+Math.floor(y/CLEAR);let x0=from.x,x1=x0,y0=from.y,y1=y0;
+  for(const p of all)for(const pl of p.t==='station'?[p.poly[0],[10,55,100,145,190].map(x=>toW(p,x,TW/2+24,0))]:p.poly)for(const o of pl){const k=gk(o.x,o.y);let c=G.get(k);if(!c)G.set(k,c=[]);c.push([o.x,o.y,p]);x0=Math.min(x0,o.x);x1=Math.max(x1,o.x);y0=Math.min(y0,o.y);y1=Math.max(y1,o.y)}
+  x0-=450;x1+=450;y0-=450;y1+=450;
+  // places better left alone: scenery, and the way out of every other open end
+  const soft=scenery.map(s=>[s.x,s.y,SCEN[s.t].r+TW/2,1.5]);for(const o of goals)if(!o.join)soft.push([o.x+Math.cos(o.h)*70,o.y+Math.sin(o.h)*70,60,.5]);
+  const left=(x,y,i)=>{const [c,s]=CS[i];let m=Infinity;for(const o of goals){const dx=o.x-x,dy=o.y-y;if(Math.hypot(dx,dy)/S+o.pen>=m)continue;m=Math.min(m,o.pen+drive(dx*c+dy*s,dy*c-dx*s,(o.i-i)*A45))}return m};
+  // what a move from node a would cost, or -1 if something is in the way
+  const cost=(a,mv,near)=>{
+    const [c,s]=CS[a.i],br=mv.t==='bridge'?{x:a.x,y:a.y,h:h0+a.i*A45}:null;let over=false,add=0;const hit=new Set();
+    for(const q of mv.pts){const x=a.x+c*q[0]-s*q[1],y=a.y+s*q[0]+c*q[1];
+      if(x<x0||x>x1||y<y0||y>y1)return-1;
+      const nearEnd=Math.hypot(x-from.x,y-from.y)<90||near.some(o=>Math.hypot(x-o.x,y-o.y)<90),r=nearEnd?30:CLEAR;
+      for(let gx=-1;gx<=1;gx++)for(let gy=-1;gy<=1;gy++){const cell=G.get(gk(x+gx*CLEAR,y+gy*CLEAR));if(cell)for(const o of cell){
+        if(Math.hypot(o[0]-x,o[1]-y)>=r)continue;const p=o[2];
+        if(!a.par&&p.id===from.id||near.some(z=>z.id===p.id&&Math.hypot(x-z.x,y-z.y)<60))continue;
+        if(br&&plain(p.t)&&underArch(br,o[0],o[1])){over=true;continue}
+        if(p.t==='bridge'&&plain(mv.t)&&underArch(p,x,y))continue;
+        return-1}}
+      // its own path so far (not the piece it grows from)
+      for(let b=a.par;b&&b.mv;b=b.par)for(const o of b.w)if(Math.hypot(o[0]-x,o[1]-y)<CLEAR)return-1;
+      soft.forEach((o,i)=>{if(!hit.has(i)&&Math.hypot(o[0]-x,o[1]-y)<o[2]){hit.add(i);add+=o[3]}});
+    }
+    if(br&&!over)return-1; // a bridge only where there is something to cross
+    return mv.cost+add+(a.mv&&a.mv.turn*mv.turn<0?.3:0);
+  };
+  const heap=[],push=n=>{let i=heap.push(n)-1;while(i){const j=(i-1)>>1;if(heap[j].f<=n.f)break;heap[i]=heap[j];i=j}heap[i]=n};
+  const pop=()=>{const r=heap[0],n=heap.pop();if(heap.length){let i=0;for(;;){let j=2*i+1;if(j>=heap.length)break;if(j+1<heap.length&&heap[j+1].f<heap[j].f)j++;if(heap[j].f>=n.f)break;heap[i]=heap[j];i=j}heap[i]=n}return r};
+  const seen=new Map();let best=null;
+  push({x:from.x,y:from.y,i:0,c:0,n:0,f:0});
+  for(let left0=30000;heap.length&&left0>0;left0--){
+    const a=pop();if(best&&a.f>best.score+.6)break;if(a.n>=maxN)continue;
+    for(const mv of MOVES){
+      const [c,s]=CS[a.i],x=a.x+c*mv.end[0]-s*mv.end[1],y=a.y+s*mv.end[0]+c*mv.end[1],i=(a.i+mv.turn+8)&7,n=a.n+1;
+      const near=goals.filter(o=>o.i===i&&Math.hypot(o.x-x,o.y-y)<=JOIN*(n+1)&&Math.hypot(o.x-x,o.y-y)<=16);
+      const sk=(Math.round(x/12)*4099+Math.round(y/12))*8+i,was=seen.get(sk);if(!near.length&&was<=a.c+mv.cost)continue;
+      const k=cost(a,mv,near);if(k<0)continue;
+      const b={x,y,i,c:a.c+k,n,par:a,mv,w:mv.pts.map(q=>[a.x+c*q[0]-s*q[1],a.y+s*q[0]+c*q[1]])};
+      for(const o of near){const score=b.c+o.pen+Math.hypot(o.x-x,o.y-y)/(n+1)*.4;if(!best||score<best.score)best={score,b,goal:o}}
+      if(near.length||was<=b.c)continue;seen.set(sk,b.c);b.f=b.c+left(x,y,i);push(b);
+    }
+  }
+  if(!best)return null;
+  // wooden track has a little play: share the last few units out over the new joints
+  const {b,goal}=best,ex=goal.x-b.x,ey=goal.y-b.y,out=[];
+  for(let a=b;a.mv;a=a.par){const [t,vi]=[a.mv.t,a.mv.vi],[k,m]=vars(t)[vi],p=newPiece(t,poseAt(t,k,m,{x:a.par.x,y:a.par.y,h:h0+a.par.i*A45})),q=a.n/(b.n+1);p.x+=ex*q;p.y+=ey*q;prep(p);out.unshift(p)}
+  return{list:out,goal,score:best.score};
+}
+// Plans the whole job: joins open ends two by two, nearest first, beginning with the glowing one.
+// If that leaves an end shut in, tries again beginning with another end and keeps the best plan.
+function planFinish(){
+  const t0=performance.now();let best=null;const ends=openEnds();if(!ends.length)return null;
+  if(activeEnd){const i=ends.findIndex(e=>e.id===activeEnd.id&&e.k===activeEnd.k);if(i>0)ends.unshift(ends.splice(i,1)[0])}
+  for(let turn=0;turn<ends.length;turn++){
+    let open=ends.slice(turn).concat(ends.slice(0,turn)),all=pieces.slice(),list=[],stuck=0,score=0;
+    while(open.length){
+      const e=open.shift(),room=MAXP-all.length;
+      let w=findWay(e,open.map(o=>({...o,pen:0})),all,room);
+      if(!w){ // no partner: join the side of a straight
+        const J=[];for(const p of all){if(p.t!=='straight'||p.id===e.id||touches(p,all,'bridge'))continue;const pen=touches(p,all,'switch')?3:0; // rather not two switches in a row
+          for(const rev of [0,1])for(const m of [false,true]){const h=normA(p.h+rev*PI),s={id:p.id,t:'switch',x:rev?p.C[1].x:p.x,y:rev?p.C[1].y:p.y,h,m,lever:0,lv:0};prep(s);const c=s.C[2];J.push({x:c.x,y:c.y,h:c.h,id:p.id,pen,join:s,old:p})}}
+        J.sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y));w=findWay(e,J.slice(0,24),all,room)}
+      if(!w){stuck++;continue}
+      score+=w.score;for(const p of w.list){all.push(p);list.push({p})}
+      const {join,old}=w.goal;
+      if(join){all[all.indexOf(old)]=join;const mine=list.find(o=>o.p===old);if(mine)mine.p=join;else list.push({p:join,old})}
+      else open=open.filter(o=>o.id!==w.goal.id||o.k!==w.goal.k);
+    }
+    if(!best||stuck<best.stuck||stuck===best.stuck&&score<best.score)best={list,stuck,score};
+    if(!best.stuck||performance.now()-t0>400)break;
+  }
+  return best;
+}
+const touches=(p,all,t)=>all.some(b=>b.t===t&&b.C.some(c=>p.C.some(d=>Math.hypot(c.x-d.x,c.y-d.y)<9)));
+// The new pieces fade in one after another, each with a wooden tock.
+const LAY_GAP=.2,LAY_FADE=.35;
+let laying=null;
+const onTable=()=>laying?pieces.concat(laying.list.map(o=>o.p)):pieces;
+const layAlpha=i=>Math.max(0,Math.min(1,(laying.t-(laying.done+i)*LAY_GAP)/LAY_FADE));
+function autoFinish(){
+  flushLay();select(null);const plan=planFinish();if(!plan||!plan.list.length)return false;
+  // the train may be anywhere, so a straight that turns into a switch keeps its id
+  for(const o of plan.list)o.p.ghost=2;
+  logAct({auto:plan.list.filter(o=>!o.old).map(o=>o.p.id),swaps:plan.list.filter(o=>o.old).map(o=>[o.old,o.p])});
+  laying={list:plan.list,t:0,done:0};return true;
+}
+function swapPiece(a,b){
+  // b takes a's place under the train: same rails, maybe pointing the other way
+  const i=pieces.indexOf(a);if(i<0)return;pieces[i]=b;const rev=Math.cos(a.h-b.h)<0;
+  tpos=tpos.map(p=>!p||p.id!==a.id?p:p.r?null:{id:p.id,r:0,d:rev?S-p.d:p.d,dir:rev?-p.dir:p.dir});
+}
+function layOne(){
+  const o=laying.list.shift();laying.done++;delete o.p.ghost;
+  if(o.old)swapPiece(byId.get(o.old.id),o.p);else pieces.push(o.p);
+  if(!laying.list.length)laying=null;relink();
+}
+function layStep(dt){
+  if(!laying)return;laying.t+=dt;let n=0;
+  while(laying&&layAlpha(0)>=1){layOne();n++}
+  if(n){tock();trainCheck();if(!laying)save()}
+}
+function flushLay(){if(!laying)return;while(laying)layOne();trainCheck();save()} // any touch puts the rest down at once
+function undoAuto(a){
+  const ids=new Set(a.auto);
+  for(const [old,sw] of a.swaps){const p=byId.get(sw.id);if(p&&p.t==='switch'&&Math.hypot(p.x-sw.x,p.y-sw.y)<1&&Math.cos(p.h-sw.h)>.99&&p.m===sw.m){fading.push({p,t:0});swapPiece(p,old)}}
+  pieces=pieces.filter(p=>{if(!ids.has(p.id))return true;fading.push({p,t:0});return false});
+  activeEnd=null;relink();trainCheck();save();boop();
+}
+document.addEventListener('pointerdown',flushLay,true);
 
 /* ---------- hit testing ---------- */
 function hitPiece(w,slack){
@@ -1173,6 +1328,7 @@ function update(dt){
   for(const p of pieces){const t=p.lever;if(p.lv!==t){p.lv+=(t-p.lv)*Math.min(1,dt*9);if(Math.abs(p.lv-t)<.01)p.lv=t}}
   for(const s of scenery)if(s.w>0)s.w=Math.max(0,s.w-dt*1.4);
   for(let i=puffs.length-1;i>=0;i--){puffs[i].t+=dt;if(puffs[i].t>puffs[i].life)puffs.splice(i,1)}
+  layStep(dt);paintFinish();
   for(const f of fading)f.t+=dt;fading=fading.filter(f=>f.t<.35);
   if(sel){selT+=dt;if(selT>8||mode!=='track'||!byId.has(sel.id))select(null)}
 }
@@ -1183,7 +1339,7 @@ function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.
   if(!STILL&&!menu.classList.contains('open'))update(dt);camUpdate(dt);draw(dt);placeDel()}
 requestAnimationFrame(frame);
 // for testing: TS.step(seconds), TS.add(type,variant), TS.state()
-window.TS={select(i){select(pieces[i])},del(){if(sel)deletePiece(sel)},undo,pickShape,clearTable,get sel(){return sel},get acts(){return acts},
+window.TS={autoFinish,planFinish,flushLay,load,get laying(){return laying},select(i){select(pieces[i])},del(){if(sel)deletePiece(sel)},undo,pickShape,clearTable,get sel(){return sel},get acts(){return acts},
   step(s){for(let i=0;i<s*30;i++)update(1/30);camUpdate(1,true);draw(s)},add:addAtActive,setRunning,placeTrain,preset:usePreset,setView,get shown(){return shown},get tilt(){return tilt},
   get pieces(){return pieces},get links(){return links},get tpos(){return tpos},get train(){return train},openEnds,toScreen,vehPose,
   state(){return{pieces:pieces.length,links:links.size/2,open:openEnds().length,v,fwd,waitT,running,cars:tpos.filter(Boolean).length+'/'+consist.length}}};
