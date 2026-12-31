@@ -41,16 +41,18 @@ h1{margin:0 0 4px;font-size:26px}h2{margin:16px 0 8px;font-size:14px;letter-spac
 <h1>Under the Hood</h1>
 <h2>Level</h2><div class="steps" id="levelGrid"></div><div id="stepNote"></div>
 <h2>Move up by itself</h2><div class="grid two" id="growGrid"></div>
-<h2>Start with</h2><div class="grid two" id="startGrid"></div>
+<h2 id="startH">Start with</h2><div class="grid two" id="startGrid"></div>
 <h2>Talking</h2><div class="grid two" id="voiceGrid"></div>
 <h2>Sound</h2><div class="grid two" id="soundGrid"></div>
 <button id="go">Back to the car</button>
 <button id="hub" data-hub-exit>Hold for all apps</button>
-<div class="tip">Drag each part from the tray to its matching shape in the car. Tap a part, in the tray or in the car, to hear its name and see what it does. When every part is in, four buttons appear:<br><br><b>Key:</b> start the engine, then tap parts while it runs. The pedal makes it go a little faster while it is held. Tap the key again to stop.<br><b>Toolbox:</b> a small job, such as filling the washer bottle or changing the battery. From level 3 there is more than one thing in the tray, so your child picks the right one.<br><b>Magnifying glass:</b> the iPad asks for a part ("Where is the battery?") and your child taps it. After two other taps, the part glows.<br><b>Round arrow:</b> take the parts out and build it again.<br><br>With "Move up by itself" on, three finished builds move up one level the next time the parts come out. Tap a level to jump to it at any time. Settings stay on this iPad only. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above.<br><br>Under a real hood, some parts get very hot and the fan can start by itself, so look together with a grown-up.</div>
+<div class="tip"><span id="tipHow">Drag each part from the tray to its matching shape in the car. Tap a part, in the tray or in the car, to hear its name and see what it does. When every part is in, four buttons appear:<br><br><b>Key:</b> start the engine, then tap parts while it runs. The pedal makes it go a little faster while it is held. Tap the key again to stop.<br><b>Toolbox:</b> a small job, such as filling the washer bottle or changing the battery. From level 3 there is more than one thing in the tray, so your child picks the right one.<br><b>Magnifying glass:</b> the iPad asks for a part ("Where is the battery?") and your child taps it. After two other taps, the part glows.<br><b>Round arrow:</b> take the parts out and build it again.</span><br><br>With "Move up by itself" on, <span id="tipUp">three</span> finished <span id="tipWhat">builds</span> move up one level the next time around. Tap a level to jump to it at any time. Settings stay on this iPad only. To open this menu later, press and hold the gear in the top-left corner for 1 second. To go back to the list of all apps, press and hold the button above.<br><br>Under a real hood, some parts get very hot and the fan can start by itself, so look together with a grown-up.</div>
 </div></div>
 <script>
 "use strict";
 const q=new URLSearchParams(location.search);
+// one file, six activities, each with its own tile on the hub: ?go=outside, inside, tire, gas or wash (nothing = under the hood)
+const GO=['outside','inside','tire','gas','wash'].includes(q.get('go'))?q.get('go'):'hood';
 const $=id=>document.getElementById(id);
 const cv=$('c');let g=cv.getContext('2d'); // g is swapped for a moment when a part is drawn on its own (glow, empty shapes)
 
@@ -127,12 +129,12 @@ const TOOLS={jugBlue:'Washer fluid',jugOil:'Oil',jugPink:'Coolant',jugGold:'Brak
 const toolName=t=>TOOLS[t]||nameOf(t);
 
 /* ---------- settings (kept on this iPad only) ---------- */
-const KEY='underhood.cfg';
+const KEY=GO==='hood'?'underhood.cfg':'truck.'+GO+'.cfg',NLEV={hood:5,outside:4,inside:4,tire:4,gas:3,wash:3}[GO];
 let cfg={level:0,grow:true,start:'out',voice:true,snd:true,builds:0};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(q.has('level')){cfg.level=+q.get('level')-1;cfg.builds=0}
 if(q.has('built'))cfg.start='in';
-cfg.level=Math.max(0,Math.min(LEVELS.length-1,cfg.level|0));
+cfg.level=Math.max(0,Math.min(NLEV-1,cfg.level|0));
 cfg.snd=cfg.voice=true; // sound and talking always start on; Off in the grown-up menu lasts until the app is closed
 if(q.has('mute'))cfg.snd=false;
 if(q.has('novoice'))cfg.voice=false;
@@ -142,11 +144,11 @@ function rnd(){seed^=seed<<13;seed>>>=0;seed^=seed>>>17;seed^=seed<<5;seed>>>=0;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* ---------- state ---------- */
-const LV=()=>LEVELS[cfg.level],inside=()=>!!LV().inside;
+const LV=()=>SETS[GO].levels[cfg.level],inside=()=>!!LV().inside;
 let phase='build',T=0,tray=[],placed={},off={},drag=null,back=[],card=null,paint=0,lights=0,lightsOn=false,
     running=false,rev=0,gas=false,ang=0,flow=0,job=null,lastJob='',find=null,lastFind='',zoneT=-9,wob={};
 // how full or worn each part is, eased toward what it should be
-const FULL={washer:.8,coolant:.7,brake:.75,oil:1,pan:.62},care={washer:.8,coolant:.7,brake:.75,oil:1,pan:.62,battery:0,air:0,belt:0,spark:0,radiator:0},want=Object.assign({},care);
+const FULL={washer:.8,coolant:.7,brake:.75,oil:1,pan:.62},care={washer:.8,coolant:.7,brake:.75,oil:1,pan:.62,battery:0,air:0,belt:0,spark:0,radiator:0,wheelF:0,lamp:0,windshield:0},want=Object.assign({},care);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k,ease=k=>1-Math.pow(1-clamp(k,0,1),3),smooth=k=>{k=clamp(k,0,1);return k*k*(3-2*k)};
 const TAU=Math.PI*2;
 function startLevel(out){
@@ -154,11 +156,12 @@ function startLevel(out){
   for(const k in care)care[k]=want[k]=k in FULL?FULL[k]:0;
   tray=[];LV().order.forEach(o=>tray.push(...shuffle(o.slice())));
   // with several groups, the engine (or crankshaft) comes first, since the rest goes on it
-  if(cfg.level>0){const f=inside()?'crank':'engine';tray=[f].concat(tray.filter(t=>t!==f))}
+  if(cfg.level>0&&GO==='hood'){const f=inside()?'crank':'engine';tray=[f].concat(tray.filter(t=>t!==f))}
   if(cfg.start==='in'&&!out){tray.forEach(id=>{placed[id]=true});tray=[];phase='ready'}
+  if(LV().steps){tray.forEach(id=>{placed[id]=true});startJob()}
   zoneT=T;layout();
 }
-const ids=()=>inside()?Z5:Z.filter(id=>LV().R[id]);
+const ids=()=>LV().z||(inside()?Z5:Z.filter(id=>LV().R[id]));
 const centre=id=>{const r=LV().R[id];return[r[0]+r[2]/2,r[1]+r[3]/2]};
 
 /* ---------- layout: the car fills the screen, with a tray at the bottom (tall) or on the right (wide) ---------- */
@@ -171,8 +174,9 @@ function layout(){
   wide=W>H*1.05;const m=Math.min(W,H),z=clamp(m*.2,104,170);U=clamp(m/800,.5,1.15);
   if(wide){ZN={x:W-ir-z-8,y:it+8,w:z,h:H-it-ib-16};A={x:il,y:it,w:ZN.x-il-6,h:H-it-ib}}
   else{ZN={x:il+8,y:H-ib-z-8,w:W-il-ir-16,h:z};A={x:il,y:it,w:W-il-ir,h:ZN.y-it-6}}
-  S=Math.min(A.w/1010,A.h/960);
-  SX=A.x+(A.w-1000*S)/2;const spare=A.h-960*S;SY=A.y+spare*.7;
+  const SH=LV().size||960;const out=SH===600; // the truck leaves room behind it for the open tailgate
+  S=Math.min(A.w/(out?1080:1010),A.h/SH);
+  SX=A.x+(A.w-(out?1076:1000)*S)/2;const spare=A.h-SH*S;SY=A.y+spare*(LV().size?GO==='inside'?.42:.5:.7);B={S,x:SX,y:SY};if(LV().steps)moveCam();
   if(drag){drag=null}back=[];ghosts={};paintBack();
 }
 const toStage=(x,y)=>[(x-SX)/S,(y-SY)/S];
@@ -439,7 +443,7 @@ function paintBack(){
   const floor=SY+790*S;
   g.fillStyle='#e9e2d6';g.fillRect(0,0,W,H);g.fillStyle='#d9cfc0';g.fillRect(0,floor,W,H);g.fillStyle='#cfc4b3';g.fillRect(0,floor,W,3);
   g.translate(SX,SY);g.scale(S,S);
-  inside()?backSide():backFront();
+  if(!LV().live)inside()?backSide():backFront();
   g=keep;
 }
 function backFront(){
@@ -554,19 +558,423 @@ function drawAt(id,x,y,k){
   g.restore();
 }
 function fitK(id,s){if(TOOL[id])return s*.74/112;const r=LV().R[id];return Math.min(s*.8/r[2],s*.8/r[3])}
-const fullK=id=>TOOL[id]?S*1.5:S;
+const fullK=id=>TOOL[id]?S*(TS[id]||1.5):S;
 // the empty shape where a part goes, or a warm glow behind one: the part drawn alone, then filled with one colour
 function tint(id,col,cvs){
-  const r=LV().R[id],m=60,w=Math.ceil((r[2]+m*2)*S*DPR),h=Math.ceil((r[3]+m*2)*S*DPR),c=cvs||document.createElement('canvas');c.width=w;c.height=h;
+  const r=LV().R[id],m=LV().m||60,w=Math.ceil((r[2]+m*2)*S*DPR),h=Math.ceil((r[3]+m*2)*S*DPR),c=cvs||document.createElement('canvas');c.width=w;c.height=h;
   const keep=g;g=c.getContext('2d');g.scale(S*DPR,S*DPR);g.translate(m-r[0],m-r[1]);drawPart(id);
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';g=keep;
   return{c,x:r[0]-m,y:r[1]-m,w:w/S/DPR,h:h/S/DPR};
 }
-function ghost(id){return ghosts[id]||(ghosts[id]=tint(id,'#a9bac8'))}
+function ghost(id){return ghosts[id]||(ghosts[id]=tint(id,GO==='outside'?'#eef4f7':'#a9bac8'))}
 let glowCv=null;
 function glow(id,a){
   const t=tint(id,'#ffdf94',glowCv||(glowCv=document.createElement('canvas')));
   g.save();g.globalAlpha=a;g.shadowColor='#ffd978';g.shadowBlur=16*DPR;for(let i=0;i<2;i++)g.drawImage(t.c,t.x,t.y,t.w,t.h);g.restore();
+}
+
+/* ================= the rest of the truck =================
+   ?go=outside and ?go=inside use the same tray, find game and levels as the engine bay.
+   ?go=tire, ?go=gas and ?go=wash are jobs done in order on the same truck; each level adds more of the real steps.
+   The truck faces left on a 1000 x 600 stage, standing on the ground at y = 530. */
+const WF=[215,455],WB=[790,455],WR=75,GROUND=530;
+const OUT={wheelF:[140,380,150,150],wheelB:[715,380,150,150],door:[398,104,210,294],hood:[58,228,262,74],
+  lamp:[42,276,62,44],taillight:[916,262,34,72],mirror:[350,192,62,56],windshield:[322,104,128,130],
+  bumper:[26,350,118,52],tailgate:[950,248,26,152],gascap:[676,276,48,48],handle:[546,254,50,22],
+  signal:[44,324,52,20],step:[412,404,200,20],pipe:[872,408,104,22],spare:[622,410,88,36]};
+const ZOUT=['spare','pipe','hood','windshield','door','handle','mirror','lamp','signal','bumper','gascap','tailgate','taillight','step','wheelB','wheelF'];
+const DASH={wheel:[112,268,316,316],gasPedal:[322,592,74,138],brakePedal:[178,600,112,112],belt2:[772,470,206,284],
+  speed:[182,304,92,92],shifter:[560,440,92,180],radio:[492,312,220,112],mirror2:[396,28,208,72],
+  signal2:[34,362,118,62],start:[434,262,52,52],vents:[500,258,204,42],cup:[556,640,150,94],
+  fuel:[284,318,70,70],lights:[28,268,64,64],park:[474,520,62,190],glove:[762,322,206,112]};
+const ZIN=['signal2','speed','fuel','wheel','lights','start','vents','radio','glove','mirror2','belt2','brakePedal','gasPedal','park','shifter','cup'];
+const pickR=(R,l)=>{const o={};l.forEach(k=>o[k]=R[k]);return o};
+function ladder(R,z,base,names,groups,notes){return names.map((name,i)=>{const o=groups.slice(0,i+1);return Object.assign({name,note:notes[i],R:pickR(R,[].concat(...o)),z:z.filter(k=>[].concat(...o).includes(k)),order:o},base)})}
+const TRUCKSET={size:600,live:()=>{scenery();if(LV().steps)jobBehind();truckPose();truckBody()},m:150};
+const DO=(name,note,steps,extra)=>Object.assign({name,note,steps,R:OUT,z:ZOUT,order:[Object.keys(OUT)]},TRUCKSET,extra);
+const SETS={
+  hood:{title:'Under the Hood',levels:LEVELS},
+  outside:{title:'Truck Outside',levels:ladder(OUT,ZOUT,TRUCKSET,['First Parts','More Parts','Helper Parts','The Whole Truck'],
+    [['wheelF','wheelB','door','hood'],['lamp','taillight','mirror','windshield'],['bumper','tailgate','gascap','handle'],['signal','step','pipe','spare']],
+    ['4 big parts: two wheels, door, hood','8 parts: adds the headlight, taillight, mirror and windshield','12 parts: adds the bumper, tailgate, gas door and door handle','16 parts: adds the turn signal, side step, tailpipe and spare tire']),
+    hello:"Let's put the truck together.",tip:'Tapping a part also shows it at work: the hood lifts, the tailgate drops, the lights shine.'},
+  inside:{title:'Truck Inside',levels:ladder(DASH,ZIN,{size:770,live:()=>cabin(),m:60},['First Parts','More Parts','Helper Parts','The Whole Cab'],
+    [['wheel','gasPedal','brakePedal','belt2'],['speed','shifter','radio','mirror2'],['signal2','start','vents','cup'],['fuel','lights','park','glove']],
+    ['4 parts: steering wheel, gas pedal, brake pedal, seat belt','8 parts: adds the speedometer, gear shifter, radio and mirror','12 parts: adds the turn signal, start button, air vents and cup holder','16 parts: adds the gas gauge, light switch, parking brake and glove box']),
+    hello:"Let's put the inside of the truck together.",tip:'This is the view from the driver\u2019s side of a truck in the United States. Turn the key and the road goes by.'},
+  tire:{title:'Change a Tire',job:true,up:2,levels:[
+    DO('Off and On','Flat tire off, spare on, and count the five nuts',['off','on','nutsOn']),
+    DO('Lift It Up','Adds the jack, and taking the nuts off',['jack','pump','nutsOff','off','on','nutsOn','lower']),
+    DO('Every Step','Adds the wedge, loosening the nuts first, and tightening them at the end',['chock','loosen','jack','pump','nutsOff','off','on','nutsOn','lower','tighten']),
+    DO('What Comes Next?','Every step, with all the tools to choose from, and the nuts tightened in a star. The next step is only said after a wait or a wrong try',['chock','loosen','jack','pump','nutsOff','off','on','nutsOn','lower','star'],{quiet:true})],
+    tools:['chock','wrench','jack','spareT'],done:'All done! The truck is ready to roll.',
+    tip:'The steps are the real ones, in the real order: wedge a wheel, loosen the nuts while the tire is on the ground, jack the truck up, swap the tire, lower it, then tighten the nuts in a star. A real jack is a job for grown-ups: use the lifting points in the truck\u2019s manual, on flat ground, away from cars, and never reach under a lifted truck.'},
+  gas:{title:'Fill Up',job:true,up:2,levels:[
+    DO('Just the Pump','Put the pump in and hold to fill',['nozzle','fill']),
+    DO('Open and Close','Adds the little door and the gas cap',['gdoor','cap','nozzle','fill','capOn','gshut']),
+    DO('Every Step','Adds turning the engine off first, putting the pump back, and picking the right thing from the tray',['engineOff','gdoor','cap','nozzle','fill','hang','capOn','gshut'])],
+    tools:['nozzle','jugBlue','jugOil'],done:'All full! Ready to go.',
+    tip:'Your child holds a finger on the pump to fill the tank, and can let go and start again. At a real gas station a grown-up does the pumping, with the engine off.'},
+  wash:{title:'Wash the Truck',job:true,up:2,levels:[
+    DO('Rinse','Spray the mud away with the hose',['rinse']),
+    DO('Soap and Rinse','Scrub with a soapy sponge, then rinse',['soap','rinse2']),
+    DO('Every Step','Rinse, soap, rinse again, then dry, with all three things in the tray to choose from',['rinse1','soap','rinse2','dry'])],
+    tools:['hoseT','sponge','towel'],done:'So shiny! Good work.',
+    tip:'Drag the hose, sponge or towel from the tray and rub it over the truck. Lifting the finger is fine; it can be picked up again.'}
+};
+Object.assign(PARTS,{
+  wheelF:['Front wheel','It rolls, and it steers.','The front wheels roll, and they turn to steer the truck.'],
+  wheelB:['Back wheel','It rolls and rolls.','On many trucks, the engine turns the back wheels to push it along.'],
+  door:['Door','You climb in here.','You climb in here. It shuts tight to keep you safe.'],
+  hood:['Hood','The engine is under here.','It lifts up, so you can reach the engine.'],
+  lamp:['Headlight','It lights up the road.','It shines on the road, so you can see at night.'],
+  taillight:['Taillight','It glows red.','It glows red, and gets brighter when the truck slows down.'],
+  mirror:['Side mirror','It helps you see behind.','The driver looks here to see what is behind and beside the truck.'],
+  windshield:['Windshield','You look out of this window.','This strong window keeps out the wind, rain and bugs.'],
+  bumper:['Bumper','It takes the bumps.','It takes small bumps, so the rest of the truck stays safe.'],
+  tailgate:['Tailgate','It opens the back.','It folds down, so you can load big things into the bed.'],
+  gascap:['Gas door','Gas goes in here.','Behind this little door is the gas cap, where the gas goes in.'],
+  handle:['Door handle','Pull it to open the door.','Pull it, and the door unlatches.'],
+  signal:['Turn signal','Blink, blink. I am turning!','It blinks to tell everyone which way the truck will turn.'],
+  step:['Side step','Step up here.','Trucks are tall, so you step here to climb in.'],
+  pipe:['Tailpipe','The used air comes out here.','Used air from the engine goes out here. It gets very hot.'],
+  spare:['Spare tire','An extra tire, just in case.','On many trucks it hangs under the bed, ready for a flat tire.'],
+  bed:['Truck bed','It carries big things.','It carries big things, like dirt, wood and bikes.'],
+  wheel:['Steering wheel','Turn it to turn the truck.','Turn it left or right, and the front wheels turn too.'],
+  gasPedal:['Gas pedal','Push it to go.','The right foot pushes it to go faster.'],
+  brakePedal:['Brake pedal','Push it to stop.','The right foot pushes it to slow down and stop.'],
+  belt2:['Seat belt','Click! It keeps you safe.','It holds you snug in your seat. Everyone wears one, every time.'],
+  speed:['Speedometer','It shows how fast you go.','The needle points to how many miles you would go in an hour.'],
+  shifter:['Gear shifter','Park, back, or go.','P is for park, R is for reverse, and D is for drive.'],
+  radio:['Radio','It plays music.','It plays music, and can show a map.'],
+  mirror2:['Rearview mirror','It shows what is behind.','The driver looks up here to see out of the back window.'],
+  signal2:['Turn signal lever','Click, clack. Time to turn!','Push it up to blink right, and down to blink left.'],
+  start:['Start button','Push it to wake the truck.','Push it to start the engine. Some trucks use a key instead.'],
+  vents:['Air vents','Warm air or cool air.','They blow warm air in winter and cool air in summer.'],
+  cup:['Cup holder','A place for your drink.','It holds a drink, so it does not spill.'],
+  fuel:['Gas gauge','It shows how much gas is left.','E is for empty, and F is for full.'],
+  lights:['Light switch','It turns on the headlights.','Turn it to switch on the headlights when it gets dark.'],
+  park:['Parking brake','It keeps the truck still.','Pull it up when you park, so the truck cannot roll.'],
+  glove:['Glove box','A little place to keep things.','It holds papers, a flashlight, and the truck\u2019s book.']
+});
+Object.assign(TOOLS,{chock:'Wedge',wrench:'Lug wrench',jack:'Jack',spareT:'Spare tire',nozzle:'Gas pump',hoseT:'Hose',sponge:'Soapy sponge',towel:'Towel',pumpT:'Air pump',bulb:'New light'});
+Object.assign(JOBS,{
+  wheelF:{tool:'pumpT',kind:'pump',say:'This tire is low. Can you fill it with air?',done:'Nice and round!'},
+  lamp:{tool:'bulb',say:'This headlight is worn out. Can you put in a new light?',done:'Nice and bright!'},
+  windshield:{tool:'sponge',kind:'wipe',say:'The windshield is muddy. Can you wash it?',done:'Now we can see!'}
+});
+const TS={chock:.62,wrench:1.15,jack:1.02,spareT:WR/52,nozzle:.8,hoseT:1.1,sponge:.95,towel:1.1,pumpT:1,bulb:.6};
+
+/* ---------- how far a part has moved while its card shows (0 to 1 and back) ---------- */
+function act(id){if(!card||card.id!==id)return 0;const t=T-card.t0;return smooth(t/.7)*(1-smooth((t-3.5)/.7))}
+const since=id=>card&&card.id===id?T-card.t0:0;
+const body=()=>PAINTS[paint];
+function poly(c,...p){g.fillStyle=c;g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill()}
+let scroll=0,scroll0=0; // scroll0: where the job began, so the pump or the old tire stays behind when the truck drives off
+/* ---------- outdoors ---------- */
+function wrapX(x,sp){const w=2600;return((x+scroll*sp)%w+w)%w-800}
+function scenery(){
+  const L=-3000,WW=7000;
+  const l=g.createLinearGradient(0,-300,0,470);l.addColorStop(0,'#cfe1ea');l.addColorStop(1,'#eef0e6');g.fillStyle=l;g.fillRect(L,-4000,WW,4500);
+  for(const c of[[100,-60,1],[900,20,.8],[1700,-120,1.1],[2300,0,.7]]){const x=wrapX(c[0],.05),y=c[1],s=c[2]*60;g.fillStyle='rgba(255,255,255,.75)';for(const o of[[-1,0,.6],[0,-.25,.85],[1,0,.6]])disc(x+o[0]*s,y+o[1]*s,o[2]*s,'rgba(255,255,255,.7)');}
+  g.fillStyle='#bfd3bd';for(let i=0;i<5;i++){const x=wrapX(i*520,.12);g.beginPath();g.ellipse(x,480,420,190,0,0,TAU);g.fill()}
+  g.fillStyle='#a9c4a0';g.fillRect(L,452,WW,90);
+  for(let i=0;i<6;i++){const x=wrapX(i*433+60,.5),h=70+i%3*26;box(x-6,452-h*.5,12,h*.55,4,'#8a6f56');disc(x,452-h,h*.42,'#7fa877');disc(x-h*.2,452-h*.75,h*.32,'#8bb383')}
+  g.fillStyle='#8f979e';g.fillRect(L,498,WW,3000);g.fillStyle='#a7aeb3';g.fillRect(L,498,WW,7);
+  for(let i=0;i<13;i++)box(wrapX(i*200,1),600,100,9,4,'#e9e4d6');
+}
+/* ---------- the truck, side on ---------- */
+// lift: how far the front is off the ground (jack), or a little below when its tire is flat
+function truckPose(){
+  const b=rev>.02?Math.sin(T*17)*.8*Math.min(1.3,rev):0;g.fillStyle='rgba(40,45,50,.2)';g.beginPath();g.ellipse(500,GROUND+2,490,13,0,0,TAU);g.fill();
+  g.translate(0,b);const a=tiltA();if(a){g.translate(WB[0],GROUND);g.rotate(a);g.translate(-WB[0],-GROUND)}
+}
+const tiltA=()=>w.lift/(WB[0]-WF[0]);
+const hub=()=>{const a=tiltA(),x=WF[0]-WB[0],y=WF[1]-GROUND;return[WB[0]+x*Math.cos(a)-y*Math.sin(a),GROUND+x*Math.sin(a)+y*Math.cos(a)]};
+function truckBody(){
+  const c=body(),dk=shade(c,-.42);
+  box(96,392,850,34,8,'#3f4a54');box(300,420,34,14,4,'#56636f');                     // frame, with a lifting point
+  // back wall of the bed, then cab and body
+  g.fillStyle=c;g.beginPath();g.moveTo(50,300);g.quadraticCurveTo(48,262,84,256);g.lineTo(318,230);g.lineTo(420,102);g.quadraticCurveTo(430,90,448,90);g.lineTo(622,88);g.quadraticCurveTo(646,88,648,112);g.lineTo(652,250);g.lineTo(952,250);g.lineTo(952,404);g.lineTo(52,404);g.closePath();
+  const l=g.createLinearGradient(0,90,0,410);l.addColorStop(0,shade(c,.16));l.addColorStop(.55,c);l.addColorStop(1,shade(c,-.16));g.fillStyle=l;g.fill();
+  box(652,246,302,13,6,shade(c,.2));box(662,268,280,5,2,shade(c,-.12));box(60,344,880,5,2,shade(c,-.1));
+  box(646,250,8,152,2,shade(c,-.2));
+  // the places parts go into
+  poly(dk,[66,264],[318,236],[318,298],[62,300]);solid(130,258,120,38,8,'#8794a1');solid(150,250,78,16,6,'#d17a63');
+  poly('#39444e',[330,232],[424,110],[448,110],[394,232]);
+  poly('#39444e',[402,236],[458,110],[604,108],[604,396],[424,396],[402,378]);
+  solid(500,250,86,120,18,'#8a7362');solid(560,170,34,150,14,'#9b8371');box(418,232,14,60,6,'#56636f');  // seat inside
+  disc(700,300,21,dk);disc(700,300,12,'#2f3841');
+  box(46,280,54,38,10,dk);box(48,327,44,15,6,dk);box(920,266,28,66,6,dk);
+  // wheel arches
+  for(const p of[WF,WB]){g.fillStyle='#2f3841';g.beginPath();g.arc(p[0],p[1]-6,WR+15,Math.PI,TAU);g.lineTo(p[0]+WR+15,p[1]);g.lineTo(p[0]-WR-15,p[1]);g.fill()}
+  line([[640,92],[660,30]],3,'#56636f');
+}
+function tireAt(x,y,r,a,o){
+  o=o||{};const f=o.flat||0;
+  g.save();g.translate(x,y);
+  if(f>.01){ // low on air: the rubber sags out along the ground
+    g.fillStyle='#343d46';g.beginPath();g.arc(0,0,r,Math.PI*.82,Math.PI*2.18);g.quadraticCurveTo(r*(1+.12*f),r*(.98-.13*f),r*.6,r*(1-.13*f));g.lineTo(-r*.6,r*(1-.13*f));g.quadraticCurveTo(-r*(1+.12*f),r*(.98-.13*f),Math.cos(Math.PI*.82)*r,Math.sin(Math.PI*.82)*r);g.fill();
+  }else disc(0,0,r,'#343d46');
+  disc(0,0,r*.9*(1-f*.06),'#414b55');
+  g.save();g.rotate(a);if(f<.05)for(let i=0;i<18;i++){g.rotate(TAU/18);box(-r*.05,-r*.985,r*.1,r*.09,2,'#2a323a')}g.restore();
+  disc(0,0,r*.64,'#98a5b0');disc(0,0,r*.6,'#c3ccd4');
+  g.save();g.rotate(a);for(let i=0;i<5;i++){g.rotate(TAU/5);box(-r*.07,-r*.55,r*.14,r*.17,r*.05,'#7d8a97')}
+  disc(0,0,r*.13,'#8794a1');
+  for(let i=0;i<5;i++){const b=i*TAU/5-Math.PI/2,nx=Math.cos(b)*r*.31,ny=Math.sin(b)*r*.31,n=o.nuts?o.nuts[i]:1;disc(nx,ny,r*.05,'#5d6875');if(n>.01){g.globalAlpha=Math.min(1,n);nut(nx,ny,r*.088*(1+(1-n)*.8),(o.turn||0)+i);g.globalAlpha=1}}
+  g.restore();g.restore();
+}
+function nut(x,y,r,a){g.fillStyle='#5d6875';g.beginPath();for(let i=0;i<6;i++)g.lineTo(x+Math.cos(a+i*TAU/6)*r*1.15,y+Math.sin(a+i*TAU/6)*r*1.15);g.fill();disc(x,y,r*.72,'#dfe5ea');disc(x,y,r*.34,'#8794a1')}
+function studs(x,y){disc(x,y,WR*.36,'#6d7a86');disc(x,y,WR*.5,'rgba(109,122,134,.55)');disc(x,y,WR*.13,'#aeb8c2');for(let i=0;i<5;i++){const b=i*TAU/5-Math.PI/2;disc(x+Math.cos(b)*WR*.31,y+Math.sin(b)*WR*.31,WR*.05,'#dfe5ea')}}
+const GLASS='#cfe3ec';
+Object.assign(DRAW,{
+  wheelF(x,y){
+    const a=-scroll/WR-(card&&card.id==='wheelF'?since('wheelF')*1.6*(phase==='build'?0:1):0);
+    if(GO==='tire'){if(!w.off)tireAt(...WF,WR,0,{flat:w.flat*clamp(-w.lift/9,.28,1),nuts:w.nuts,turn:w.turn});else if(w.on)tireAt(...WF,WR,a,{nuts:w.nuts,turn:w.turn});else studs(...WF);return}
+    tireAt(...WF,WR,a,{flat:care.wheelF})},
+  wheelB(){tireAt(...WB,WR,-scroll/WR-since('wheelB')*1.6)},
+  hood(){const k=act('hood'),c=body();g.save();g.translate(318,238);g.rotate(k*.55);g.translate(-318,-238);
+    g.fillStyle=shade(c,.1);g.beginPath();g.moveTo(58,303);g.quadraticCurveTo(56,264,86,258);g.lineTo(319,232);g.lineTo(319,303);g.closePath();g.fill();
+    g.fillStyle=shade(c,.26);g.beginPath();g.moveTo(74,268);g.quadraticCurveTo(80,260,92,258);g.lineTo(318,233);g.lineTo(318,243);g.closePath();g.fill();g.restore()},
+  windshield(){poly('#4b5762',[326,234],[424,104],[450,104],[396,234]);poly(GLASS,[338,229],[427,110],[443,110],[391,229]);poly('rgba(255,255,255,.5)',[362,214],[420,136],[426,136],[372,214]);
+    const m=care.windshield;if(m>.01){const o=g.globalAlpha;g.globalAlpha=o*m;[[372,200,12],[392,176,9],[408,150,10],[390,212,8],[422,126,8]].forEach(p=>disc(p[0],p[1],p[2],'#9a7f5c'));g.globalAlpha=o}},
+  door(){const k=Math.max(act('door'),act('handle')),c=body();g.save();g.translate(402,0);g.scale(1-k*.62,1);g.translate(-402,0);
+    g.fillStyle=shade(c,.07);g.beginPath();g.moveTo(402,236);g.lineTo(458,108);g.lineTo(606,105);g.lineTo(606,396);g.lineTo(426,396);g.quadraticCurveTo(402,392,402,372);g.fill();
+    poly(shade(c,-.25),[416,232],[466,118],[596,116],[596,232]);poly(GLASS,[424,228],[470,123],[591,121],[591,228]);poly('rgba(255,255,255,.45)',[462,214],[502,132],[522,132],[482,214]);
+    box(414,344,184,5,2,shade(c,-.08));box(414,290,184,4,2,shade(c,.2));g.restore()},
+  handle(){const k=act('handle'),d=Math.max(act('door'),k);g.save();g.translate(402,0);g.scale(1-d*.62,1);g.translate(-402,0);box(548,258,46,16,7,shade(body(),-.3));solid(550,256-k*4,42,11,5,'#dfe5ea');g.restore()},
+  mirror(){box(386,222,22,12,5,'#46525e');solid(352,194,46,50,13,'#46525e');box(358,200,34,38,9,mix(GLASS,'#ffffff',.6*act('mirror')));box(364,204,7,28,3,'rgba(255,255,255,.7)')},
+  lamp(){const k=Math.max(act('lamp'),running?.8:0),o=care.lamp;if(k>.01&&placed.lamp){const l=g.createRadialGradient(60,298,8,-60,310,240);l.addColorStop(0,'rgba(255,228,150,'+.6*k+')');l.addColorStop(1,'rgba(255,228,150,0)');g.fillStyle=l;g.beginPath();g.moveTo(60,284);g.lineTo(-230,220);g.lineTo(-230,430);g.lineTo(60,314);g.fill()}
+    solid(44,278,58,42,13,'#aeb8c2');box(49,283,48,32,10,mix(mix('#e6edf1','#ffe9a8',k),'#a39a83',o));box(76,287,14,24,6,mix('rgb(255,255,255)','#b5ab92',o))},
+  signal(){const k=act('signal')*(Math.sin(since('signal')*4.2)>-.2?1:.15);if(k>.02)disc(68,334,34*k,'rgba(255,190,90,.35)');solid(46,325,48,18,7,mix('#e0a04c','#ffd27a',k))},
+  bumper(){solid(28,352,114,46,16,'#aeb8c2');box(40,360,92,8,4,'rgba(255,255,255,.45)');box(50,378,50,10,5,'#56636f')},
+  taillight(){const k=Math.max(act('taillight'),running&&!gas?.35:0);if(k>.02)disc(933,298,64*k,'rgba(232,110,95,.28)');solid(918,264,30,68,8,mix('#b9574c','#f08a78',k));box(922,302,22,14,4,'#f3ddd3')},
+  tailgate(){const k=act('tailgate');g.save();g.translate(958,398);g.rotate(k*1.5);g.translate(-958,-398);solid(952,249,20,150,6,shade(body(),-.12));box(955,262,14,20,4,'#46525e');g.restore()},
+  gascap(){const k=GO==='gas'?w.gd:act('gascap'),c=body();
+    if(k>.02&&(GO!=='gas'||w.cap>.01)){const o=g.globalAlpha,q=GO==='gas'?w.cap:1;g.globalAlpha=o*q;disc(700+(1-q)*34,300+(1-q)*12,14,'#3b444d');box(690+(1-q)*34,296+(1-q)*12,20,8,3,'#7d8a97');g.globalAlpha=o}
+    g.save();g.translate(722,300);g.scale(1-k*1.75,1);g.translate(-722,-300);disc(700,300,23,shade(c,-.22));disc(700,300,20.5,shade(c,.1));box(683,296,8,9,3,shade(c,-.18));g.restore()},
+  step(){solid(414,406,196,15,7,'#aeb8c2');for(let i=0;i<8;i++)box(430+i*22,409,12,4,2,'#6d7a86')},
+  pipe(){bar(874,411,100,16,7,'#aeb8c2');box(964,412,10,14,4,'#46525e');const k=Math.max(act('pipe'),running?.6:0);if(k>.02)for(let i=0;i<3;i++){const u=loop(T+i*.6,1.8),o=g.globalAlpha;g.globalAlpha=o*k*.45*Math.sin(u*Math.PI);disc(984+u*60,417-u*16,7+u*13,'#dfe5ea');g.globalAlpha=o}},
+  spare(){solid(624,412,84,32,14,'#343d46');box(640,420,52,16,6,'#8794a1');box(660,402,10,14,2,'#6d7a86')}
+});
+
+/* ---------- inside, from the driver's side ---------- */
+function cabin(){
+  const c=body();
+  // the road ahead
+  const hz=170;g.save();
+  g.fillStyle='#d8cec1';g.fillRect(-3000,-3000,7000,7000);g.fillStyle='#8b96a0';g.fillRect(-3000,300,7000,140);g.fillStyle='#333d46';g.fillRect(-3000,430,7000,4000);
+  path(-14,-6,1028,290,56);g.clip();
+  const l=g.createLinearGradient(0,0,0,hz);l.addColorStop(0,'#cfe1ea');l.addColorStop(1,'#eef0e6');g.fillStyle=l;g.fillRect(-20,-20,1040,hz+20);
+  g.fillStyle='#bfd3bd';for(const x of[80,420,800])  {g.beginPath();g.ellipse(x,hz+14,240,58,0,0,TAU);g.fill()}
+  g.fillStyle='#a9c4a0';g.fillRect(-20,hz,1040,140);
+  poly('#8f979e',[388,hz],[412,hz],[900,300],[-100,300]);
+  for(let i=0;i<5;i++){const u=((i/5+scroll/900)%1+1)%1,v=u*u,v2=Math.min(1,(u+.07)**2),y=t=>hz+t*130;poly('#efe9da',[400-1-v*7,y(v)],[400+1+v*7,y(v)],[400+1+v2*7,y(v2)],[400-1-v2*7,y(v2)])}
+  for(let i=0;i<6;i++){const u=((i/6+scroll/1500)%1+1)%1,v=u*u*u,s=i%2?1:-1,x=400+s*(40+v*760),y=hz+2+v*120,h=8+v*150;box(x-h*.05,y-h*.5,h*.1,h*.5,2,'#8a6f56');disc(x,y-h*.75,h*.36,'#7fa877')}
+  const lk=Math.max(act('lights'),0);if(lk>.01){g.globalAlpha=.35*lk;g.fillStyle='#24384f';g.fillRect(-20,-20,1040,320);g.globalAlpha=.6*lk;poly('#ffeeb8',[330,300],[470,300],[430,hz+10],[372,hz+10]);g.globalAlpha=1}
+  solid(-40,262,1080,60,30,c);g.restore();
+  // dashboard, center column and footwell
+  box(-30,430,1060,360,0,'#333d46');box(-30,470,500,300,0,'#2d363f');
+  solid(-30,240,1060,222,38,'#6b7681');box(-30,246,1060,14,7,'#7d8893');box(-10,436,1020,8,4,'#56616c');
+  box(150,284,240,130,46,'#3b454f');                                      // the hood over the dials
+  solid(462,424,290,400,34,'#5b6670');box(480,448,254,340,24,'#4c5761');
+  solid(772,462,210,330,34,'#a58e7b');solid(800,440,154,60,24,'#b39c89'); // the other seat
+  box(172,722,250,60,14,'#3a444d');
+}
+Object.assign(DRAW,{
+  wheel(){const cx=270,cy=426,r=145,k=act('wheel'),a=k?Math.sin(since('wheel')*1.9)*.6*k:rev*Math.sin(T*.9)*.09;g.save();g.translate(cx,cy);g.rotate(a);
+    g.lineCap='round';for(const s of[[-1,.02],[1,.02],[0,1]])line([[s[0]*38,s[1]*34],[s[0]*(r-6),s[1]*(r-6)+8*(1-s[1])]],30,'#4c5761');
+    g.strokeStyle='#39434d';g.lineWidth=27;g.beginPath();g.arc(0,0,r,0,TAU);g.stroke();g.strokeStyle='#56626d';g.lineWidth=9;g.beginPath();g.arc(0,-2,r+3,0,TAU);g.stroke();
+    solid(-50,-34,100,78,28,'#5b6670');disc(0,4,17,'#c3ccd4');box(-9,1,18,6,3,'#6d7a86');g.restore()},
+  gasPedal(){pedal(322,592,74,138,Math.max(act('gasPedal'),gas?1:0),'#8794a1')},
+  brakePedal(){pedal(178,606,112,96,act('brakePedal'),'#a9767a')},
+  belt2(){const k=act('belt2'),t=since('belt2'),in_=card&&card.id==='belt2'?smooth(t/1.2):1;const ex=lerp(812,952,in_),ey=lerp(560,700,in_);
+    line([[806,476],[ex,ey]],24,'#6f7f8d');line([[806,476],[ex,ey]],4,'#8b9aa7');solid(784,470,40,26,8,'#46525e');solid(926,696,44,54,9,'#46525e');box(934,704,28,14,4,'#cf5b50');solid(ex-17,ey-12,34,24,6,'#dfe5ea')},
+  speed(){dial(228,350,45,Math.max(act('speed')*.8,rev*.42),8)},
+  fuel(){dial(319,353,34,.12+.76*(act('fuel')?act('fuel'):.72),4);g.fillStyle='#e9eef1';g.font=FONT(13);g.textAlign='center';g.textBaseline='middle';g.fillText('E',303,366);g.fillText('F',335,366)},
+  shifter(){const k=card&&card.id==='shifter'?act('shifter'):Math.min(1,rev);box(566,520,80,98,14,'#39434d');['P','R','D'].forEach((s,i)=>{g.fillStyle=Math.round(k*2)===i?'#ffe39a':'#93a0ac';g.font=FONT(20);g.textAlign='center';g.textBaseline='middle';g.fillText(s,630,542+i*27)});const y=k*46;line([[592,590],[592,506+y]],12,'#aeb8c2');solid(566,442+y,54,66,22,'#2f3841');box(576,450+y,12,34,6,'#5b6670')},
+  radio(){solid(494,314,216,108,16,'#39434d');box(506,324,150,88,9,'#cfe3ec');for(const y of[344,390]){disc(683,y,17,'#6d7a86');disc(683,y,12,'#aeb8c2')}
+    const k=act('radio');for(let i=0;i<7;i++){const h=10+(k?k*28*(.5+.5*Math.sin(T*3.1+i*1.3)):0);box(518+i*19,396-h,12,h,3,i%2?'#6b97cf':'#d9776a')}},
+  mirror2(){box(492,14,16,30,5,'#46525e');solid(398,34,204,62,26,'#46525e');g.save();path(407,42,186,46,20);g.clip();g.fillStyle='#dbe8ec';g.fillRect(400,40,200,50);g.fillStyle='#a9c4a0';g.fillRect(400,66,200,30);poly('#8f979e',[494,66],[506,66],[560,92],[440,92]);const u=act('mirror2')?loop(since('mirror2'),4):.4,s=4+u*13;box(500-s,74-s*1.1+u*6,s*2,s*1.3,s*.4,'#cf6f5e');g.restore()},
+  signal2(){const k=act('signal2');g.save();g.translate(150,404);g.rotate(k*.35);line([[0,0],[-92,-18]],15,'#39434d');solid(-114,-32,40,24,10,'#56626d');g.restore();if(k>.02&&Math.sin(since('signal2')*4.2)>-.2){poly('#8dd08a',[258,302],[258,320],[244,311]);}},
+  start(){const k=act('start');disc(460,288,26,'#39434d');disc(460,288,21-k*1.5,mix('#7d8a97','#8dbf7a',Math.max(k,Math.min(1,rev))));g.strokeStyle='#fff';g.lineWidth=3.5;g.lineCap='round';g.beginPath();g.arc(460,289,8,-1,4.14);g.stroke();line([[460,278],[460,287]],3.5,'#fff')},
+  vents(){for(const x of[502,606]){solid(x,260,96,38,10,'#39434d');for(let i=0;i<3;i++)box(x+8,267+i*9,80,5,2,'#7d8a97')}const k=act('vents');if(k>.01)for(let i=0;i<4;i++){const u=loop(T+i*.5,2),o=g.globalAlpha;g.globalAlpha=o*k*Math.sin(u*Math.PI);curve([526+i*50,300+u*30,518+i*50,318+u*30,540+i*50,330+u*30,530+i*50,350+u*30],6,'#a9d3e8');g.globalAlpha=o}},
+  cup(){solid(558,668,146,64,24,'#39434d');box(570,676,56,46,20,'#262e36');box(636,676,56,46,20,'#262e36');const y=act('cup')*-26;solid(576,642+y,44,66,9,'#7fb7d9');solid(572,634+y,52,14,6,'#e9eff2');line([[602,634+y],[610,612+y]],5,'#d9776a');box(570,704,56,18,9,'#39434d')},
+  lights(){const k=act('lights');disc(60,300,30,'#39434d');g.save();g.translate(60,300);g.rotate(-.8+k*1.6);disc(0,0,23,'#7d8a97');box(-4,-21,8,18,4,'#fff');g.restore()},
+  park(){const k=act('park');box(480,660,50,46,12,'#39434d');g.save();g.translate(506,684);g.rotate(.28-k*.3);bar(-9,-150,18,150,8,'#56626d',true);solid(-14,-164,28,74,13,'#39434d');box(-6,-170,12,12,5,'#cf5b50');g.restore()},
+  glove(){const k=act('glove');box(766,328,198,102,12,'#2f3841');if(k>.02){box(790,372,90,44,5,'#e9dfc8');box(800,380,60,5,2,'#b9ad95');bar(888,388,56,18,6,'#e0a04c')}g.save();g.translate(0,428);g.scale(1,1-k*.72);g.translate(0,-428);solid(764,324,202,108,14,'#7a8590');box(838,340,54,13,6,'#4c5761');g.restore()}
+});
+function pedal(x,y,pw,h,k,c){g.save();g.translate(x+pw/2,y);g.scale(1-k*.05,1-k*.13);g.translate(-x-pw/2,-y);line([[x+pw/2,y-14],[x+pw/2,y+30]],14,'#56616c');solid(x,y,pw,h,14,c);for(let i=0;i<Math.floor(h/20)-1;i++)box(x+pw*.16,y+16+i*20,pw*.68,8,4,shade(c,-.25));g.restore()}
+function dial(x,y,r,k,n){disc(x,y,r,'#2a323a');for(let i=0;i<=n;i++){const a=Math.PI*(.8+1.4*i/n);line([[x+Math.cos(a)*r*.74,y+Math.sin(a)*r*.74],[x+Math.cos(a)*r*.87,y+Math.sin(a)*r*.87]],3,'#dfe6ea')}const a=Math.PI*(.8+1.4*clamp(k,0,1));line([[x,y],[x+Math.cos(a)*r*.68,y+Math.sin(a)*r*.68]],4,'#e8846f');disc(x,y,r*.13,'#e8846f')}
+
+/* ---------- things to pick up ---------- */
+Object.assign(TOOL,{
+  chock(){poly('#e0a04c',[-52,38],[52,38],[-34,-36],[-52,-30]);poly('#c98a38',[-52,38],[52,38],[40,28],[-52,28]);for(let i=0;i<3;i++)line([[-38+i*18,-14+i*14],[-38+i*18,20]],5,'#c98a38')},
+  wrench(){bar(-52,-8,104,16,7,'#93a0ac');bar(-8,-52,16,104,7,'#93a0ac',true);for(const p of[[-52,0],[52,0],[0,-52],[0,52]]){disc(p[0],p[1],11,'#6d7a86');disc(p[0],p[1],5,'#39434d')}},
+  jack(){drawJack(0)},
+  spareT(){tireAt(0,0,52,0,{nuts:[0,0,0,0,0]})},
+  flatT(){tireAt(0,0,52,0,{flat:.28,nuts:[0,0,0,0,0]})},
+  nozzle(){g.strokeStyle='#39434d';g.lineWidth=9;g.lineCap='round';g.beginPath();g.moveTo(36,40);g.quadraticCurveTo(40,60,54,50);g.stroke();bar(-56,-22,52,13,6,'#aeb8c2');solid(-12,-34,56,34,11,'#5d9468');solid(18,-10,26,58,10,'#5d9468');g.strokeStyle='#39434d';g.lineWidth=6;g.beginPath();g.moveTo(-2,0);g.quadraticCurveTo(-4,30,18,32);g.stroke();line([[6,2],[8,20]],6,'#aeb8c2')},
+  hoseT(){curve([44,54,60,20,40,6,22,2],14,'#6fa877');solid(-10,-14,38,30,9,'#e0a04c');bar(-44,-9,38,20,6,'#6d7a86');box(-52,-13,12,28,5,'#46525e')},
+  sponge(){solid(-46,-24,92,54,16,'#e9c45c');[[-24,-6,7],[4,8,6],[24,-8,5],[-8,16,4],[30,14,4]].forEach(p=>disc(p[0],p[1],p[2],'#cfa63f'));[[-34,-28,13],[-12,-34,16],[12,-32,14],[32,-26,11]].forEach(p=>disc(p[0],p[1],p[2],'#f7fbfd'))},
+  towel(){solid(-46,-34,92,72,12,'#8fb9d6');box(-46,-22,92,7,2,'#f3f7f9');box(-46,18,92,7,2,'#f3f7f9');solid(-46,-38,92,14,7,'#a9cbe2')},
+  pumpT(){solid(-34,36,68,14,6,'#46525e');bar(-13,-16,26,54,6,'#cf6f5e',true);bar(-4,-42,8,30,3,'#aeb8c2',true);solid(-26,-52,52,14,6,'#46525e');curve([12,30,50,30,52,0,38,-14],7,'#39434d')},
+  bulb(){solid(-16,14,32,30,6,'#8794a1');disc(0,-10,33,'#ffe9a8');disc(-9,-18,10,'#fff8e0');line([[-8,10],[-6,-8],[0,0],[6,-8],[8,10]],4,'#d9a45c')}
+});
+// up: 0 folded, 1 raised
+function drawJack(up){const h=lerp(26,62,up),y=44;solid(-46,y,92,12,5,'#b9574c');for(const s of[-1,1]){line([[-34*s,y],[34*s*(1-up*.2),y-h]],10,s>0?'#cf6f5e':'#c4665a')}disc(0,y-h/2,7,'#46525e');solid(-26,y-h-12,52,13,5,'#8794a1');line([[34,y-4],[64,y-14]],7,'#93a0ac')}
+
+/* ---------- jobs done in order ---------- */
+// what has happened so far, eased toward wt (what should be)
+let w={lift:0,nuts:[1,1,1,1,1]},wt={},mud=[],di=0,stepT=0,missed=0,hinted=false,cam=0,camTo=0,B={S:1,x:0,y:0},gone=[];
+const MUD=[[110,330],[250,320],[330,350],[440,330],[520,380],[575,300],[660,340],[760,300],[840,300],[900,370],[500,170],[560,110],[380,300],[160,290]];
+function startJob(){
+  const L=cfg.level,first=LV().steps;
+  w={lift:0,nuts:[1,1,1,1,1],flat:0,off:false,on:false,turn:0,chock:0,jack:0,up:0,gd:0,cap:1,nz:0,fuel:.12,eng:0};gone=[0,0,0,0,0];
+  if(GO==='tire'){w.flat=1;w.lift=-9;if(L===0){w.nuts=[0,0,0,0,0];gone=[1,1,1,1,1];w.up=1;w.jack=1;w.lift=30}}
+  if(GO==='gas'){if(L===0){w.gd=1;w.cap=0}if(first[0]==='engineOff')w.eng=1}
+  wt={lift:w.lift,flat:w.flat,turn:0,chock:0,jack:w.jack,up:w.up,gd:w.gd,cap:w.cap,nz:0,eng:w.eng};
+  mud=MUD.map(p=>({x:p[0],y:p[1],d:1,f:0,r:0}));   // dirt, foam, water drops
+  di=0;missed=0;hinted=false;stepT=T;scroll0=scroll;phase='do';camTo=STEPS[first[0]].wide?0:1;cam=camTo;setTray();
+}
+const JACKX=317,nutPos=i=>{const h=hub(),b=i*TAU/5-Math.PI/2+tiltA();return[h[0]+Math.cos(b)*WR*.31,h[1]+Math.sin(b)*WR*.31]};
+const COUNT=['One','Two','Three','Four','Five'],STAR=[0,2,4,1,3];
+// tool: dragged from the tray to at(). tap: tap the glowing thing (n times). pull: drag the wheel itself. hold: keep a finger down.
+// rub: rub the tool over the truck. wide: show the whole truck instead of coming close.
+const STEPS={
+  chock:{tool:'chock',wide:true,at:()=>[884,510],say:'First, put the wedge behind the back wheel, so the truck can not roll.',end(){wt.chock=1}},
+  loosen:{tool:'wrench',at:hub,say:'Loosen the nuts a little, while the tire is still on the ground.',end(){wt.turn=-1.4;spinT=T},wait:1.6},
+  jack:{tool:'jack',at:()=>[JACKX,490],say:'Put the jack under the truck.',end(){wt.jack=1}},
+  pump:{tap:3,at:()=>[JACKX,490],say:'Tap the jack to lift the truck up.',each(i){wt.up=(i+1)/3;wt.lift=lerp(-9,30,(i+1)/3)}},
+  nutsOff:{tap:5,nuts:true,at:hub,say:'Take off the nuts. Tap each one.',each(i,k){gone[k]=1}},
+  off:{pull:true,at:hub,say:'Pull the flat tire off.',end(){w.off=true}},
+  on:{tool:'spareT',at:hub,say:'Put the spare tire on.',end(){w.on=true}},
+  nutsOn:{tap:5,nuts:true,at:hub,say:'Put the nuts back on. Tap each one.',each(i,k){gone[k]=0}},
+  lower:{tap:3,at:()=>[JACKX,490],say:'Tap the jack to let the truck down.',each(i){wt.up=1-(i+1)/3;wt.lift=30*(1-(i+1)/3)},end(){wt.jack=0}},
+  tighten:{tool:'wrench',at:hub,say:'Last, make the nuts nice and tight.',end(){wt.turn+=1.4;spinT=T},wait:1.6},
+  star:{tap:5,nuts:true,order:STAR,at:hub,say:'Tighten the nuts in a star. Tap the one that glows.',each(i,k){tightT[k]=T}},
+  engineOff:{tap:1,wide:true,at:()=>[440,275],say:'First, turn the engine off.',end(){wt.eng=0}},
+  gdoor:{tap:1,at:()=>[700,300],say:'Open the little gas door.',end(){wt.gd=1}},
+  cap:{tap:1,at:()=>[700,300],say:'Twist off the gas cap.',end(){wt.cap=0}},
+  nozzle:{tool:'nozzle',at:()=>[700,300],say:'Put the gas pump in.',end(){wt.nz=1}},
+  fill:{hold:true,at:()=>[738,300],say:'Hold your finger on the pump to fill the tank.',end(){if(cfg.level<2)wt.nz=0}},
+  hang:{tap:1,at:()=>[738,300],say:'Tap the pump to put it back.',end(){wt.nz=0}},
+  capOn:{tap:1,at:()=>[715,304],say:'Put the gas cap back on.',end(){wt.cap=1}},
+  gshut:{tap:1,at:()=>[715,300],say:'Close the little door.',end(){wt.gd=0}},
+  rinse:{tool:'hoseT',rub:'r0',wide:true,say:'The truck is muddy. Spray it with the hose!'},
+  rinse1:{tool:'hoseT',rub:'r1',wide:true,say:'First, rinse the truck with the hose.'},
+  soap:{tool:'sponge',rub:'s',wide:true,say:'Scrub the truck with the soapy sponge.'},
+  rinse2:{tool:'hoseT',rub:'r2',wide:true,say:'Now rinse the soap away.'},
+  dry:{tool:'towel',rub:'d',wide:true,say:'Last, dry it with the towel.'}
+};
+let spinT=-9,tightT=[-9,-9,-9,-9,-9],taps=0,used=[],holdPid=-1,busy=0;
+const cur=()=>phase==='do'?STEPS[LV().steps[di]]:null;
+const choosy=()=>cfg.level>=(GO==='tire'?3:2);
+function setTray(){
+  const s=cur();taps=0;used=[];busy=0;
+  tray=!s?[]:choosy()?SETS[GO].tools.filter(t=>t===s.tool||!(t==='chock'&&wt.chock||t==='jack'&&wt.jack||t==='spareT'&&w.on||t==='nozzle'&&wt.nz)):s.tool?[s.tool]:[];
+}
+const stepSay=()=>LV().quiet&&!hinted?(di?'What comes next?':'The tire is flat. What comes first?'):cur().say;
+function wrongStep(x){missed++;hinted=true;tick();speak((x||'Not yet. ')+cur().say)}
+function endStep(){
+  const s=cur();if(s.end)s.end();chime2();busy=1;const id=LV().steps[di];
+  later(s.wait||1.1,()=>{
+    if(phase!=='do'||LV().steps[di]!==id)return;
+    di++;stepT=T;hinted=false;missed=0;
+    if(di>=LV().steps.length){camTo=0;wt.chock=0;tray=[];phase='wait';cfg.builds++;saveCfg();chime();speak(SETS[GO].done);later(2.2,()=>{phase='ready';zoneT=T});return}
+    camTo=cur().wide?0:1;setTray();zoneT=T;speak(stepSay());
+  });
+}
+function doTap(p,pid){
+  const s=cur();if(!s||busy)return;const m=Math.max(0,30/S);
+  if(s.pull){const h=hub();if(Math.hypot(p[0]-h[0],p[1]-h[1])<WR+m){const c=[SX+h[0]*S,SY+h[1]*S];w.off=true;const pt=[SX+p[0]*S,SY+p[1]*S];drag={id:'flatT',x:c[0],y:c[1],ox:pt[0],oy:pt[1],gx:c[0]-pt[0],gy:c[1]-pt[1],k:1,k0:S*WR/52,moved:false,pid,pull:true}}else again();return}
+  if(s.hold){const a=s.at();if(Math.hypot(p[0]-a[0],p[1]-a[1])<70+m)holdPid=pid;else again();return}
+  // a tap anywhere else says the step again (not more than every few seconds)
+  const again=()=>{missed++;hinted=true;if(T-spokeT>2.5)speak(s.say)};
+  if(!s.tap){again();return}
+  if(s.nuts){let b=-1,bd=1e9;for(let i=0;i<5;i++){if(used.includes(i))continue;const q=nutPos(i),d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<bd){bd=d;b=i}}
+    if(b<0||bd>Math.max(26,34/S)){again();return}
+    if(s.order&&b!==s.order[taps]){missed++;tick();return}
+    used.push(b);s.each(taps,b);count(taps);taps++;
+  }else{const a=s.at();if(Math.hypot(p[0]-a[0],p[1]-a[1])>Math.max(62,44/S)){again();return}if(s.each)s.each(taps);tick();taps++}
+  if(taps>=s.tap)endStep();
+}
+function count(i){tone2(i);speak(COUNT[i])}
+function doDrop(d,p){ // a tool let go over the truck. true if it was used
+  const s=cur();if(!s||busy)return false;
+  if(d.pull){const h=hub();if(Math.hypot(p[0]-h[0],p[1]-h[1])>70){w.fx=p[0];w.fy=p[1];s.end();clunk();endStep();return true}w.off=false;return true}
+  if(d.id!==s.tool){if(p[0]>0&&p[0]<1000&&p[1]>40)wrongStep('That is the '+toolName(d.id).toLowerCase()+'. ');return false}
+  if(s.rub)return false;
+  const a=s.at();if(Math.hypot(p[0]-a[0],p[1]-a[1])>Math.max(105,60/S))return false;
+  tray=tray.filter(t=>t!==d.id);clunk();endStep();return true;
+}
+function rubAt(p){const s=cur();if(!s||!s.rub||busy||!drag||drag.id!==s.tool)return;
+  let left=0;for(const m of mud){const near=Math.hypot(m.x-p[0],m.y-p[1])<Math.max(78,46/S);
+    if(near){if(s.rub==='r0')m.dt=0;if(s.rub==='r1'){m.dt=.55;m.wet=1}if(s.rub==='s'){m.dt=0;m.ft=1}if(s.rub==='r2'){m.ft=0;m.rt=cfg.level>1?1:0}if(s.rub==='d')m.rt=0;m.hit=di}
+    if(m.hit!==di)left++}
+  rubbing=.3;if(!left)endStep()}
+let rubbing=0;
+function updateJob(dt){
+  const e=(k,r)=>{if(wt[k]!==undefined)w[k]+=(wt[k]-w[k])*(1-Math.exp(-dt*r))};
+  e('lift',5);e('up',5);e('chock',7);e('jack',7);e('turn',3.2);e('gd',6);e('cap',6);e('nz',7);e('eng',3);
+  if(w.off&&wt.flat)wt.flat=.35;e('flat',4);
+  for(let i=0;i<5;i++)w.nuts[i]+=clamp((gone[i]?0:1)-w.nuts[i],-dt*4,dt*4);
+  if(w.off&&w.fx!==undefined){w.fx+=(62-w.fx)*(1-Math.exp(-dt*4));w.fy+=(468-w.fy)*(1-Math.exp(-dt*4))}
+  rubbing=Math.max(0,rubbing-dt);
+  for(const m of mud){if(m.dt!==undefined)m.d+=clamp(m.dt-m.d,-dt*1.8,0);if(m.ft!==undefined)m.f+=clamp(m.ft-m.f,-dt*2.2,dt*2.2);if(m.rt!==undefined)m.r+=clamp(m.rt-m.r,-dt*2.2,dt*2.2)}
+  if(phase!=='do')return;
+  const s=cur();
+  if(s.hold&&holdPid>=0&&!busy){w.fuel=Math.min(.97,w.fuel+dt*.17);if(w.fuel>=.97){holdPid=-1;endStep()}}
+  // on the last level the next step is only said after a wait
+  if(LV().quiet&&!hinted&&!busy&&T-stepT>10){hinted=true;speak(s.say)}
+}
+function moveCam(){
+  const big=GO==='gas'?[738,236,430,400]:[232,436,440,330],z=Math.min(A.w/big[2],A.h/big[3]),k=smooth(cam);
+  const s=lerp(B.S,z,k),cx=lerp(538,big[0],k),cy=lerp(300,big[1],k),px=A.x+A.w/2,py=lerp(B.y+300*B.S,A.y+A.h*.53,k);
+  S=s;SX=px-cx*S;SY=py-cy*S;
+}
+function ringAt(x,y,r){g.save();g.globalAlpha=.45+.4*Math.sin(T*3);g.strokeStyle='#ffd978';g.lineWidth=6;g.beginPath();g.arc(x,y,r,0,TAU);g.stroke();g.restore()}
+// drawn behind the truck
+function jobBehind(){
+  if(GO==='gas'&&scroll-scroll0<2600){g.save();g.translate(scroll-scroll0,0);solid(770,40,120,480,16,'#e9e2d6');box(770,40,120,34,14,'#cf6f5e');box(784,88,92,92,10,'#39434d');box(794,98,30,72,5,'#56636f');const h=72*w.fuel;box(794,170-h,30,h,5,'#8dbf7a');drop(850,138,15,AMBER);g.restore()}
+  if(GO==='tire'&&w.jack>.02){g.save();g.globalAlpha=w.jack;g.translate(JACKX,GROUND-44*1.02-11);g.scale(1.02,1.02);drawJack(w.up*.95+.05);g.restore()}
+}
+// drawn in front of the truck, in stage units
+function jobFront(){
+  const s=cur();
+  if(GO==='tire'){
+    if(w.chock>.02){g.save();g.globalAlpha=w.chock;g.translate(884,GROUND-24);g.scale(.62,.62);TOOL.chock();g.restore()}
+    // nuts wait in a row on the ground
+    for(let i=0;i<5;i++)if(w.nuts[i]<.99){g.globalAlpha=1-w.nuts[i];nut(374+i*16,GROUND-5,6.4,i);g.globalAlpha=1}
+    if(w.off&&w.fx!==undefined&&!(drag&&drag.pull)){tireAt(w.fx+Math.min(4000,scroll-scroll0),w.fy,68,0,{flat:.35,nuts:[0,0,0,0,0]})}
+    const k=(T-spinT)/1.5;if(k>=0&&k<1){const h=hub();g.save();g.globalAlpha=Math.min(1,k*6,(1-k)*6);g.translate(h[0],h[1]);g.rotate(smooth(k)*(wt.turn<0?-1.6:1.6));g.scale(.95,.95);TOOL.wrench();g.restore()}
+    for(let i=0;i<5;i++){const u=(T-tightT[i])/.7;if(u>=0&&u<1){const q=nutPos(i);g.globalAlpha=1-u;g.strokeStyle='#ffd978';g.lineWidth=4;g.beginPath();g.arc(q[0],q[1],9+u*8,0,TAU);g.stroke();g.globalAlpha=1}}
+  }
+  if(GO==='gas'){
+    if(w.nz>.02){const x=746+(1-w.nz)*90,y=306+(1-w.nz)*-40;g.save();g.globalAlpha=w.nz;curve([x+44,y+46,x+100,y+90,x+130,y-20,860,190],9,'#39434d');g.translate(x,y);g.scale(.8,.8);TOOL.nozzle();g.restore();
+      if(holdPid>=0)for(let i=0;i<3;i++){const u=loop(T+i*.25,.75);g.globalAlpha=Math.sin(u*Math.PI);disc(lerp(850,760,u),lerp(200,290,u*u),5,AMBER);g.globalAlpha=1}}
+    if(w.eng>.02){for(let i=0;i<3;i++){const u=loop(T+i*.6,1.8);g.globalAlpha=w.eng*.5*Math.sin(u*Math.PI);disc(984+u*60,417-u*16,7+u*13,'#dfe5ea')}g.globalAlpha=1}
+    if(s&&LV().steps[di]==='engineOff'){softDisc(440,275);g.save();g.translate(440,275);g.scale(.8,.8);ICON.key();g.restore()}
+  }
+  if(GO==='wash'){
+    for(const m of mud){const o=(m.x*7+m.y)%5;
+      if(m.d>.01){g.globalAlpha=Math.min(1,m.d)*.92;g.save();g.translate(m.x,m.y);g.rotate(m.x*1.7);const z=.85+o*.09;g.scale(z,z);disc(0,0,25,'#a0866a');disc(-20,9,15,'#a0866a');disc(17,-10,17,'#a0866a');disc(9,19,12,'#a0866a');disc(-3,-20,11,'#a0866a');disc(38,-4+o,5,'#a0866a');disc(-39,-12,4+o*.6,'#a0866a');disc(4,34,4,'#a0866a');disc(-3,2,13,'#927859');g.restore()}
+      if(m.f>.01){g.globalAlpha=m.f*.95;const b=Math.sin(T*1.5+m.x)*1.5;[[0,0,24],[-24,8,17],[24,4,18],[-10,-18,15],[14,-17,14],[4,20,14]].forEach((q,i)=>{disc(m.x+q[0],m.y+q[1]+b,q[2],i%2?'#f3f9fc':'#fff')})}
+      if(m.r>.01){g.globalAlpha=m.r*.9;for(let i=0;i<4;i++)drop(m.x-24+i*16,m.y+((i*13+o*5)%26)-10,5,'#7fc0e6')}
+      g.globalAlpha=1}
+    if(phase==='ready'||phase==='wait')for(let i=0;i<4;i++){const q=[[130,275],[470,160],[720,290],[560,330]][i],a=Math.max(0,Math.sin(T*1.5+i*1.6));glint(q[0],q[1],20*a)}
+  }
+  if(!s||busy)return;
+  if((cfg.level<2||hinted&&T-stepT>.8||T-stepT>10||cfg.level<3&&GO==='tire')&&!s.rub){
+    if(s.nuts){for(let i=0;i<5;i++)if(!used.includes(i)&&(!s.order||s.order[taps]===i)){const q=nutPos(i);ringAt(q[0],q[1],12)}}
+    else{const a=s.at();ringAt(a[0],a[1],s.pull||s.at===hub?WR+8:GO==='gas'&&!s.wide?s.hold?46:34:46)}
+  }else if(s.order){const q=nutPos(s.order[taps]);ringAt(q[0],q[1],12)}
+}
+function softDisc(x,y){disc(x,y,46,'rgba(255,253,249,.94)')}
+function glint(x,y,r){if(r<1)return;g.fillStyle='rgba(255,255,255,.9)';g.beginPath();for(let i=0;i<8;i++){const a=i*TAU/8,q=i%2?r*.22:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.fill()}
+function drawSpray(){ // water from the hose while it is held over the truck
+  if(!drag||drag.id!=='hoseT'||phase!=='do')return;const k=drag.k,s=fullK('hoseT')*k;if(k<.5)return;
+  for(let i=0;i<9;i++){const u=loop(T*1.3+i*.111,.5);g.globalAlpha=.85*(1-u*.7);disc(drag.x-s*(56+u*62),drag.y+s*(2+((i*17)%23-11)*u*2.2),s*(4+u*4),'#8fcbea')}g.globalAlpha=1;
 }
 
 /* ---------- things that happen a moment later ---------- */
@@ -578,6 +986,8 @@ const SPIN={engine:1,fan:1,belt:1,alternator:1,radiator:1,hose:1,coolant:1,crank
 function show(id,extra){
   card={id,t0:T,title:nameOf(id),text:lineOf(id),until:T+4.6,out:-1};
   if(id==='horn'&&placed.horn)honk();
+  if(id==='radio')tune();
+  if(id==='signal'||id==='signal2')for(let i=0;i<4;i++)later(.1+i*.75,tick);
   if(id==='headlight')lightsOn=!lightsOn;
   speak((extra||'')+nameOf(id)+'. '+lineOf(id));
 }
@@ -589,13 +999,14 @@ function place(id){
   }
 }
 function apart(){
-  if(cfg.grow&&cfg.builds>=3&&cfg.level<LEVELS.length-1){cfg.level++;cfg.builds=0;saveCfg();startLevel(true);speak('You know all of those parts. Here are some new ones!')}
-  else{startLevel(true);speak("Let's put it back together.")}
+  if(cfg.grow&&cfg.builds>=(SETS[GO].up||3)&&cfg.level<NLEV-1){cfg.level++;cfg.builds=0;saveCfg();startLevel(true);speak(cur()?'You are good at this. Now with more steps! '+stepSay():'You know all of those parts. Here are some new ones!')}
+  else{startLevel(true);speak(cur()?stepSay():"Let's put it back together.")}
 }
+const hasJobs=()=>Object.keys(JOBS).some(k=>LV().R[k]);
 function newJob(want0){
   const l=Object.keys(JOBS).filter(k=>LV().R[k]);let id=want0;
   if(!id){const o=l.filter(k=>k!==lastJob);id=o[(rnd()*o.length)|0]}
-  lastJob=id;const J=JOBS[id];job={id,tool:J.tool,t:-1,kind:id==='radiator'?'wipe':/^jug/.test(J.tool)?'pour':'swap'};
+  lastJob=id;const J=JOBS[id];job={id,tool:J.tool,t:-1,kind:J.kind||id==='radiator'&&'wipe'||(/^jug/.test(J.tool)?'pour':'swap')};
   if(job.kind==='pour'){want[id]=care[id]=.1}else{want[id]=care[id]=1}
   // from level 3 there are other things in the tray too, so the right one has to be picked
   const others=shuffle([...new Set(l.map(k=>JOBS[k].tool))].filter(t=>t!==J.tool)).slice(0,cfg.level<2?0:cfg.level<3?1:2);
@@ -627,7 +1038,7 @@ function press(b){
   else if(b==='find'){find=null;newFind()}
   else if(b==='apart')apart();
   else if(b==='pedal')gas=true;
-  else if(b==='ask')askFind();
+  else if(b==='ask')cur()?speak(cur().say):askFind();
 }
 
 /* ---------- update ---------- */
@@ -636,9 +1047,10 @@ function update(dt){
   todo.filter(o=>T>=o.t).forEach(o=>{todo=todo.filter(x=>x!==o);o.f()});
   const demo=card&&card.out<0&&SPIN[card.id];
   const to=running?(gas?2.1:1):demo?.6:0;rev+=(to-rev)*(1-Math.exp(-dt*(to>rev?1.8:1.3)));if(rev<.002&&!to)rev=0;
-  ang+=dt*rev*(inside()?2.3:3.3);flow+=dt*rev;
+  ang+=dt*rev*(inside()?2.3:3.3);flow+=dt*rev;scroll+=dt*rev*170;
+  if(LV().steps){updateJob(dt);const c=cam;cam+=(camTo-cam)*(1-Math.exp(-dt*3.2));if(Math.abs(camTo-cam)<.002)cam=camTo;if(c!==cam)moveCam()}
   lights+=((lightsOn&&(inside()||placed.battery)?1:0)-lights)*(1-Math.exp(-dt*5));
-  for(const k in care)care[k]+=clamp(want[k]-care[k],-dt*(k==='radiator'?.42:1.6),dt*.34);
+  for(const k in care)care[k]+=clamp(want[k]-care[k],-dt*(k==='radiator'||k==='windshield'||k==='wheelF'?.42:1.6),dt*.34);
   if(job&&job.t>=0&&job.kind==='pour'&&T-job.t>.5)want[job.id]=FULL[job.id];
   for(const id in off){const o=off[id],k=Math.exp(-dt*11);o.x*=k;o.y*=k;if(Math.abs(o.x)+Math.abs(o.y)<.3)delete off[id]}
   if(drag)drag.k=Math.min(1,drag.k+dt*6);
@@ -658,15 +1070,16 @@ function render(){
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.drawImage(bg,0,0);
   if(bgOld){const k=(T-bgT)/.5;if(k<1&&bgOld.width===cv.width){g.globalAlpha=1-k;g.drawImage(bgOld,0,0);g.globalAlpha=1}else bgOld=null}
   stage();
-  if(inside())drawInsides();
+  const live=LV().live;if(live)live();
+  else if(inside())drawInsides();
   const list=ids(),pulse=.5+.5*Math.sin(T*2.6);
   for(const id of list)if(!placed[id]){const s=ghost(id);
     const hot=drag&&drag.id===id&&drag.k>.2;if(hot)glow(id,.25+.25*pulse);g.globalAlpha=hot?.5:.34;g.drawImage(s.c,s.x,s.y,s.w,s.h);g.globalAlpha=1;
     // on the first level the empty shape also shows a hint of the part's own colours
     if(cfg.level===0){g.globalAlpha=.22;drawPart(id);g.globalAlpha=1}
   }
-  if(!inside()&&rev>.02&&placed.engine)g.translate(0,Math.sin(T*19)*.9*Math.min(1.4,rev));
-  const shake=!inside()&&rev>.02;
+  if(!live&&!inside()&&rev>.02&&placed.engine)g.translate(0,Math.sin(T*19)*.9*Math.min(1.4,rev));
+  const shake=!live&&!inside()&&rev>.02;
   for(const id of list){if(!placed[id])continue;
     const fixed=!['engine','alternator','spark','oil','belt','fan','hose'].includes(id);
     g.save();if(shake&&fixed)stage();
@@ -677,13 +1090,16 @@ function render(){
   }
   stage();
   if(inside()){if(placed.pump&&placed.radiator){hoses()}}
-  drawLights();
+  if(!live)drawLights();
+  if(LV().steps)jobFront();
   if(job)drawJob();
   screen();
   drawZone();
   if(card)drawCard();
   for(const b of back){const sl=slot(Math.max(0,tray.indexOf(b.id)),Math.min(SLOTS,tray.length)),k=ease(b.t/.4);drawAt(b.id,lerp(b.x,sl.x,k),lerp(b.y,sl.y,k),lerp(b.k,fitK(b.id,sl.s),k))}
-  if(drag){const k=lerp(drag.k0,fullK(drag.id),ease(drag.k));drawAt(drag.id,drag.x,drag.y,k)}
+  drawSpray();
+  if(drag&&drag.pull)drawAt('flatT',drag.x,drag.y,S*WR/52);
+  else if(drag){const k=lerp(drag.k0,fullK(drag.id),ease(drag.k));drawAt(drag.id,drag.x,drag.y,k)}
 }
 function hoses(){
   pipe(HOSE_HOT,24,'#5a6773');pipe(HOSE_COOL,24,'#5a6773');flowDots(HOSE_HOT,HOT,5);flowDots(HOSE_COOL,COOL,5);
@@ -711,7 +1127,9 @@ function drawJob(){
     if(tilt>.8){const c={jugBlue:BLUE,jugOil:AMBER,jugPink:PINK,jugGold:GOLD}[job.tool];g.strokeStyle=c;g.lineWidth=13;g.lineCap='round';g.beginPath();g.moveTo(sx,sy);g.quadraticCurveTo(p[0],sy,p[0],Math.max(p[1],sy+4));g.stroke()}
     g.save();g.globalAlpha=a;g.translate(jx,jy);g.scale(1.7*m,1.7);g.rotate(an);TOOL[job.tool]();g.restore();
   }
-  if(job.kind==='wipe'&&k<2.8){const r=LV().R[job.id];g.save();g.globalAlpha=clamp((2.8-k)/.3,0,1);g.translate(r[0]+r[2]*(.12+.76*smooth(k/2.4)),r[1]+r[3]*.42+Math.sin(k*9)*12);g.scale(1.6,1.6);TOOL.brush();g.restore()}
+  if(job.kind==='pump'&&k<2.8){g.save();g.globalAlpha=clamp((2.8-k)/.3,0,1);g.translate(60,478);g.scale(1.1,1.1);const u=(Math.sin(k*5)+1)*7;TOOL.pumpT();solid(-26,-52-u,52,14,6,'#46525e');bar(-4,-42-u,8,30,3,'#aeb8c2',true);g.restore()}
+  if(job.kind==='wipe'&&job.tool==='sponge'&&k<2.8){g.save();g.globalAlpha=clamp((2.8-k)/.3,0,1);const u=.5-.5*Math.cos(k*2.6);g.translate(lerp(352,436,u),lerp(218,124,u));g.scale(.6,.6);TOOL.sponge();g.restore()}
+  else if(job.kind==='wipe'&&k<2.8){const r=LV().R[job.id];g.save();g.globalAlpha=clamp((2.8-k)/.3,0,1);g.translate(r[0]+r[2]*(.12+.76*smooth(k/2.4)),r[1]+r[3]*.42+Math.sin(k*9)*12);g.scale(1.6,1.6);TOOL.brush();g.restore()}
 }
 
 /* ---------- the tray and the buttons ---------- */
@@ -723,11 +1141,11 @@ const ICON={
   pedal(){const k=gas?.86:1;g.save();g.scale(1,k);solid(-20,-36,40,72,9,'#56636f');for(let i=0;i<5;i++)box(-13,-27+i*12,26,5,2.5,'#93a0ac');g.restore()},
   ask(){g.save();g.scale(2.6,2.6);g.translate(-11,-12);g.fillStyle='#6d7a86';g.fill(new Path2D('M2.5 8.5h4.2L12.5 3.8v16.4L6.7 15.5H2.5Z'));g.strokeStyle='#6d7a86';g.lineWidth=2.2;g.lineCap='round';g.stroke(new Path2D('M15.6 8.6a4.8 4.8 0 0 1 0 6.8M18.6 5.6a9 9 0 0 1 0 12.8'));g.restore()}
 };
-function buttons(){return phase==='ready'?running?['key','pedal']:['key','tools','find','apart']:phase==='find'?['ask']:[]}
+function buttons(){return phase==='ready'?running?['key','pedal']:LV().steps?['key','apart']:hasJobs()?['key','tools','find','apart']:['key','find','apart']:phase==='find'||phase==='do'&&!tray.length&&!busy?['ask']:[]}
 function drawZone(){
   shadowOn(true);box(ZN.x,ZN.y,ZN.w,ZN.h,26,'rgba(255,253,249,.94)');shadowOn(false);
   const a=ease((T-zoneT)/.4);
-  if(phase==='build'||phase==='job'){
+  if(phase==='build'||phase==='job'||phase==='do'&&tray.length){
     const vis=tray.slice(0,SLOTS);
     vis.forEach((id,i)=>{const s=slot(i,vis.length);
       g.globalAlpha=a;box(s.x-s.s*.45,s.y-s.s*.45,s.s*.9,s.s*.9,18,'#efe9de');
@@ -743,14 +1161,14 @@ function drawZone(){
 }
 function wrap(t,w){const o=[];let l='';t.split(' ').forEach(x=>{if(l&&g.measureText(l+' '+x).width>w){o.push(l);l=x}else l=l?l+' '+x:x});o.push(l);return o}
 function drawCard(){
-  const a=ease((T-card.t0)/.3)*(card.out<0?1:1-ease((T-card.out)/.35)),sc=SCENE[card.id]&&!inside();
+  const a=ease((T-card.t0)/.3)*(card.out<0?1:1-ease((T-card.out)/.35)),sc=SCENE[card.id]&&!inside()&&!LV().live;
   const f1=Math.round(clamp(Math.min(A.w,A.h)*.05,18,34)),f2=Math.round(f1*.68),pad=f1*.6,r=sc?clamp(Math.min(A.w,A.h)*.125,44,92):0;
   const max=Math.min(A.w-20,sc?r*2+f1*15:f1*19);
   g.font=FONT(f2,500);const tw=max-r*2-pad*(sc?3:2),ls=wrap(card.text,tw);const h=Math.max(r*2+pad*1.2,f1*1.25+ls.length*f2*1.32+pad*1.6);
   // at the top, unless that would cover the part itself; below the gear and house if it would touch them
   const p=LV().R[card.id],x=A.x+(A.w-max)/2;let y=A.y+(x<142?78:10);
   if(SY-A.y>h+84)y=SY-h-6;
-  if(p&&placed[card.id]&&y+h>SY+p[1]*S||inside()&&SY-A.y<h+84)y=A.y+A.h-h-8;
+  if(p&&placed[card.id]&&y+h>SY+p[1]*S||inside()&&SY-A.y<h+84||LV().live&&p&&SY-A.y<h+84&&p[1]+p[3]/2<(LV().size/2))y=A.y+A.h-h-8;
   g.globalAlpha=a;shadowOn(true);box(x,y,max,h,Math.min(30,h*.3),CARD);shadowOn(false);
   let tx=x+pad;
   if(sc){const cx=x+pad*.6+r,cy=y+h/2;g.save();g.beginPath();g.arc(cx,cy,r,0,TAU);g.clip();g.fillStyle='#eaf1f4';g.fillRect(cx-r,cy-r,r*2,r*2);g.translate(cx,cy);g.scale(r/104,r/104);SCENE[card.id](T-card.t0);g.restore();tx=cx+r+pad}
@@ -777,6 +1195,9 @@ function note(f,t,vol,dur,type){
 function tick(){if(!audioOK())return;note(440,AC.currentTime,.07,.12)}
 function clunk(){if(!audioOK())return;const t=AC.currentTime;note(150,t,.3,.16,'triangle');note(620,t+.03,.06,.12);note(392,t+.09,.12,.4)}
 function chime(){if(!audioOK())return;const t=AC.currentTime;[523.25,659.25,783.99].forEach((f,i)=>note(f,t+i*.16,.12,1.1))}
+function chime2(){if(!audioOK())return;const t=AC.currentTime;note(659.25,t,.1,.5);note(783.99,t+.12,.1,.7)}
+function tone2(i){if(!audioOK())return;note([392,440,523.25,587.33,659.25][i],AC.currentTime,.18,.5)}
+function tune(){if(!audioOK())return;const t=AC.currentTime+1.6;[523.25,523.25,783.99,783.99,880,880,783.99].forEach((f,i)=>note(f,t+i*.36,.09,.5,'triangle'))}
 function starter(){if(!audioOK())return;const t=AC.currentTime;for(let i=0;i<5;i++)note(105+i*5,t+i*.12,.14,.13,'triangle')}
 function honk(){honkT=T;if(!audioOK())return;try{const s=HubSounds.play(AC,HORN,{gain:.3});if(s)return}catch(e){}const t=AC.currentTime;[0,.32].forEach(d=>{note(349,t+d,.12,.26,'triangle');note(440,t+d,.1,.26,'triangle')})}
 let nbuf=null;
@@ -837,45 +1258,59 @@ document.addEventListener('visibilitychange',rearm);addEventListener('pageshow',
 /* ---------- touch ---------- */
 const menu=$('menu');
 const inR=(r,x,y,m)=>x>r[0]-m&&x<r[0]+r[2]+m&&y>r[1]-m&&y<r[1]+r[3]+m;
-// the smallest part under the finger, with some room around small ones
+// the smallest part right under the finger; if none, the nearest one, with some room around small parts
 function partAt(sx,sy){
-  let best=null,ba=1e12;const slop=Math.max(6,10/S);
-  for(const id of ids()){if(!placed[id])continue;const r=LV().R[id],small=Math.max(0,(48/S-Math.min(r[2],r[3]))/2);
-    if(inR(r,sx,sy,Math.min(slop,24)+small)){const a=r[2]*r[3];if(a<ba){ba=a;best=id}}}
-  return best;
+  let best=null,ba=1e12,near=null,nd=1e12;const slop=Math.min(24,Math.max(6,10/S));
+  for(const id of ids()){if(!placed[id])continue;const r=LV().R[id],a=r[2]*r[3],small=Math.max(0,(48/S-Math.min(r[2],r[3]))/2);
+    if(inR(r,sx,sy,0)){if(a<ba){ba=a;best=id}}
+    if(small&&inR(r,sx,sy,slop+small)){const d=Math.hypot(Math.max(r[0]-sx,0,sx-r[0]-r[2]),Math.max(r[1]-sy,0,sy-r[1]-r[3]));if(d<nd){nd=d;near=id}}
+    else if(!best&&inR(r,sx,sy,slop)&&slop<nd){nd=slop;near=id}}
+  // a small part just beside the finger wins over a much bigger one behind it
+  return best&&near&&near!==best&&nd<14/S&&LV().R[near][2]*LV().R[near][3]*6<ba?near:best||near;
 }
 function down(x,y,pid){
   audioOK();
   if(drag)return;
   if(x>ZN.x&&x<ZN.x+ZN.w&&y>ZN.y&&y<ZN.y+ZN.h){
-    if(phase==='build'||phase==='job'&&job.t<0){const vis=tray.slice(0,SLOTS);
+    if(phase==='build'||phase==='job'&&job.t<0||phase==='do'&&tray.length){const vis=tray.slice(0,SLOTS);
       vis.forEach((id,i)=>{const s=slot(i,vis.length);if(!drag&&Math.abs(x-s.x)<s.s*.52&&Math.abs(y-s.y)<s.s*.52){back=back.filter(b=>b.id!==id);drag={id,x:s.x,y:s.y,ox:x,oy:y,sx:s.x,sy:s.y,k:0,k0:fitK(id,s.s),moved:false,pid};}});
     }else{const bs=buttons();bs.some((b,i)=>{const s=slot(i,bs.length);if(Math.hypot(x-s.x,y-s.y)<s.s*.52){if(b==='pedal')gasPid=pid;press(b);return true}})}
     return;
   }
-  const p=toStage(x,y),id=partAt(p[0],p[1]);
+  const p=toStage(x,y);
+  if(phase==='do'){doTap(p,pid);return}
+  const id=partAt(p[0],p[1]);
   if(phase==='find'){if(id)tapFind(id);return}
   if(phase==='job'){if(id&&job.t<0){if(id===job.id)speak(JOBS[id].say);else show(id)}return}
   if(id){show(id);return}
   if(phase==='wait')return;
+  if(LV().live){
+    if(GO==='inside'){return}
+    if(inR([654,250,290,130],p[0],p[1],0)&&(GO!=='outside'||phase!=='find'))show('bed');
+    else if(inR([52,88,900,316],p[0],p[1],0))nextPaint();
+    return}
   // extras: headlights, gearbox, and the paint
   const light=inside()?inR([-40,540,80,150],p[0],p[1],20):inR([13,862,184,78],p[0],p[1],20)||inR([803,862,184,78],p[0],p[1],20);
   if(light){if(!inside()&&!placed.battery)speak('The headlight needs the battery first.');else show('headlight');return}
   if(inside()&&inR([852,490,124,238],p[0],p[1],0)){show('gearbox');return}
   const bay=inside()?inR([6,86,984,726],p[0],p[1],0):inR([6,34,988,824],p[0],p[1],0);
-  if(!bay&&(inside()?p[1]>60&&p[0]>-40:p[1]>30&&p[0]>-70&&p[0]<1070)&&p[1]<960){bgOld=bg;bgT=T;paint=(paint+1)%PAINTS.length;paintBack();tick()}
+  if(!bay&&(inside()?p[1]>60&&p[0]>-40:p[1]>30&&p[0]>-70&&p[0]<1070)&&p[1]<960)nextPaint()
 }
+function nextPaint(){bgOld=bg;bgT=T;paint=(paint+1)%PAINTS.length;try{localStorage.setItem('truck.paint',paint)}catch(e){}paintBack();tick()}
 let gasPid=-1;
-function move(x,y,pid){if(!drag||drag.pid!==pid)return;if(!drag.moved&&Math.hypot(x-drag.ox,y-drag.oy)<10)return;drag.moved=true;drag.x=x;drag.y=y}
+function move(x,y,pid){if(!drag||drag.pid!==pid)return;if(!drag.moved&&Math.hypot(x-drag.ox,y-drag.oy)<10)return;drag.moved=true;drag.x=x+(drag.gx||0);drag.y=y+(drag.gy||0);if(phase==='do')rubAt(toStage(x-(drag.id==='hoseT'?60*fullK('hoseT'):0),y))}
 function up(x,y,pid,cancelled){
   if(pid===gasPid){gas=false;gasPid=-1}
+  if(pid===holdPid)holdPid=-1;
   if(!drag||drag.pid!==pid)return;
   const d=drag;drag=null;
   const goBack=()=>back.push({id:d.id,x:d.x,y:d.y,k:lerp(d.k0,fullK(d.id),ease(d.k)),t:0});
+  if(d.pull){if(cancelled||!d.moved)w.off=false;else doDrop(d,toStage(d.x,d.y));return}
   if(cancelled){goBack();return}
   if(!d.moved){ // just a tap: say what it is, and show where it goes
     goBack();if(phase==='build')show(d.id);else speak(toolName(d.id));return}
   const p=toStage(d.x,d.y);
+  if(phase==='do'){if(!doDrop(d,p))goBack();return}
   if(phase==='build'){const c=centre(d.id),r=LV().R[d.id];
     if(Math.hypot(p[0]-c[0],p[1]-c[1])<Math.max(150,Math.min(r[2],r[3])*.75,60/S)){off[d.id]={x:p[0]-c[0],y:p[1]-c[1]};place(d.id)}else goBack();return}
   if(phase==='job'&&job.t<0){const r=LV().R[job.id],m=Math.max(90,55/S),pp=job.kind==='pour'?pourAt(job.id):null;
@@ -899,12 +1334,12 @@ function grid(id,items,cur,set){
 }
 function buildMenu(){
   const el=$('levelGrid');el.innerHTML='';
-  LEVELS.forEach((s,i)=>{const b=document.createElement('button');b.textContent=i+1;b.setAttribute('aria-label','Level '+(i+1)+', '+s.name);if(i===cfg.level)b.className='sel';
+  SETS[GO].levels.forEach((s,i)=>{const b=document.createElement('button');b.textContent=i+1;b.setAttribute('aria-label','Level '+(i+1)+', '+s.name);if(i===cfg.level)b.className='sel';
     b.onclick=()=>{cfg.level=i;cfg.builds=0;restart=true;saveCfg();buildMenu()};el.appendChild(b)});
-  $('stepNote').textContent=LEVELS[cfg.level].name+': '+LEVELS[cfg.level].note+'.';
+  $('stepNote').textContent=LV().name+': '+LV().note+'.';
   grid('growGrid',[[true,'↗️','On'],[false,'⏸️','Off']],cfg.grow,v=>{cfg.grow=v});
   grid('startGrid',[['out','\u{1F9E9}','Parts to put in'],['in','\u{1F697}','Every part in']],cfg.start,v=>{if(v!==cfg.start)restart=true;cfg.start=v});
-  grid('voiceGrid',[[true,'\u{1F5E3}\uFE0F','On'],[false,'—','Off']],cfg.voice,v=>{cfg.voice=v;speak(v?'Under the hood.':'')});
+  grid('voiceGrid',[[true,'\u{1F5E3}\uFE0F','On'],[false,'—','Off']],cfg.voice,v=>{cfg.voice=v;speak(v?SETS[GO].title+'.':'')});
   grid('soundGrid',[[true,HubIcons.svg('sound'),'On'],[false,HubIcons.svg('sound-off'),'Off']],cfg.snd,v=>{cfg.snd=v;if(!v)talking=false;HubAudio.set(v,AC);if(v)tick()});
 }
 function openMenu(){restart=false;gas=false;buildMenu();menu.classList.add('open')}
@@ -924,7 +1359,11 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 /* ---------- boot ---------- */
 addEventListener('resize',layout);
-function hello(){speak(firstLine=phase==='ready'?'Tap a part to see what it does.':inside()?"Let's put the engine together.":"Let's put the car together.")}
+function hello(){speak(firstLine=cur()?stepSay():phase==='ready'?'Tap a part to see what it does.':inside()?"Let's put the engine together.":SETS[GO].hello||"Let's put the car together.")}
+try{paint=(+localStorage.getItem('truck.paint')||0)%PAINTS.length}catch(e){}
+if(GO!=='hood'){const X=SETS[GO];document.title=X.title;document.querySelector('meta[name="apple-mobile-web-app-title"]').content=X.title;document.querySelector('.panel h1').textContent=X.title;$('go').textContent='Back to the truck';
+  $('tipHow').innerHTML=(X.job?'One job, done in order. The voice says each step, and a gold ring shows where. To hear it again, tap the speaker button, or tap the truck. ':'Drag each part from the tray to its matching shape. Tap a part to hear its name and what it does. When every part is in: the <b>key</b> starts the truck, the <b>magnifying glass</b> asks "Where is the...?", and the <b>round arrow</b> takes the parts out again. ')+X.tip;
+  if(X.job){$('startH').hidden=true;$('startGrid').hidden=true}$('tipUp').textContent=X.job?'two':'three';$('tipWhat').textContent=X.job?'jobs':'builds'}
 startLevel();hello();
 if(q.has('menu'))openMenu();
 if(q.has('nogear'))gear.style.display='none';else showGear();
@@ -932,8 +1371,8 @@ const STILL=q.has('still');
 function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:.016;lastTs=ts;dt=Math.min(dt,.05);if(!STILL){if(!menu.classList.contains('open'))update(dt);render()}}
 requestAnimationFrame(frame);
 // for testing (?level=1-5 &built &still &mute &novoice &seed= &menu &nogear)
-window.UH={step(s){for(let i=0;i<s*30;i++)update(1/30);render()},press,newJob,show,
-  slotOf(id){const v=phase==='build'||phase==='job'?tray.slice(0,SLOTS):buttons();const i=v.indexOf(id);return i<0?null:slot(i,v.length)},
-  at(id){const c=job&&id===job.id&&job.kind==='pour'?pourAt(id):centre(id);return[SX+c[0]*S,SY+c[1]*S]},
-  get state(){return{level:cfg.level+1,phase,tray:tray.slice(),placed:Object.keys(placed),running,rev,job:job&&{id:job.id,tool:job.tool},find:find&&{id:find.id,done:find.done.length},card:card&&card.id,spoken,builds:cfg.builds,care:Object.assign({},care),paint,lightsOn}}};
+window.UH={cur,nutPos,step(s){for(let i=0;i<s*30;i++)update(1/30);render()},press,newJob,show,
+  slotOf(id){const v=phase==='build'||phase==='job'||phase==='do'&&tray.length?tray.slice(0,SLOTS):buttons();const i=v.indexOf(id);return i<0?null:slot(i,v.length)},
+  at(id){const c=job&&id===job.id&&job.kind==='pour'?pourAt(id):typeof id==='string'?centre(id):id;return[SX+c[0]*S,SY+c[1]*S]},
+  get state(){return{level:cfg.level+1,phase,tray:tray.slice(),placed:Object.keys(placed),running,rev,job:job&&{id:job.id,tool:job.tool},find:find&&{id:find.id,done:find.done.length},card:card&&card.id,spoken,builds:cfg.builds,care:Object.assign({},care),paint,lightsOn,step:phase==='do'?LV().steps[di]:null,di,busy,w,mud}}};
 </script></body></html>

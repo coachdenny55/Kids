@@ -39,6 +39,11 @@ self.APPS = [
   { name: "Song Tiles",      file: "SongTiles.html",     shelf: "games", emoji: "\u{1F3B5}", color: "#D9CFE6" },
   { name: "Train Set",       file: "TrainSet.html",      shelf: "games", emoji: "\u{1F682}", color: "#E3CFAE" },
   { name: "Under the Hood",  file: "UnderTheHood.html",  shelf: "games", emoji: "\u{1F527}", color: "#CBD8DE", tag: "Learn" },
+  { name: "Truck Outside",   file: "UnderTheHood.html",  href: "UnderTheHood.html?go=outside", shelf: "games", art: "truck", color: "#D6E3CC", tag: "Learn" },
+  { name: "Truck Inside",    file: "UnderTheHood.html",  href: "UnderTheHood.html?go=inside", shelf: "games", art: "steering", color: "#E3D6C8", tag: "Learn" },
+  { name: "Change a Tire",   file: "UnderTheHood.html",  href: "UnderTheHood.html?go=tire", shelf: "games", art: "tire", color: "#E9DDB5", tag: "Learn" },
+  { name: "Fill Up",         file: "UnderTheHood.html",  href: "UnderTheHood.html?go=gas", shelf: "games", emoji: "\u26FD", color: "#D9D3E8", tag: "Learn" },
+  { name: "Wash the Truck",  file: "UnderTheHood.html",  href: "UnderTheHood.html?go=wash", shelf: "games", emoji: "\u{1F9FD}", color: "#BFDDE3", tag: "Learn" },
   { name: "Tic-Tac-Toe",     file: "TicTacToe.html",     shelf: "games", emoji: "\u2B55",    color: "#EBD9C6" },
   { name: "Four in a Row",   file: "FourInARow.html",    shelf: "games", emoji: "\u{1F7E1}", color: "#C8D7E8" },
   { name: "Ball Drop",       file: "BallDrop.html",      shelf: "games", emoji: "\u{1F9FA}", color: "#CDDCC6", art: "ballDrop" },
@@ -83,6 +88,14 @@ self.APPS = [
 // its emoji. Flat shapes only, colors taken from the app itself.
 // ballDrop: a drawn pencil line, the ball rolling on it, dots into the basket.
 self.TILE_ART = {
+  truck:
+    '<svg viewBox="0 0 100 100"><path d="M3 46L6 42L31 39L42 23Q43 21 46 21H63Q66 21 66 24V41H97V65H3Z" fill="#5f97ad"/>' +
+    '<path d="M37 39L45 26H60V39Z" fill="#cfe3ec"/><rect x="3" y="45" width="8" height="8" rx="2.5" fill="#ffe9a8"/><rect x="93" y="45" width="4" height="10" rx="1.5" fill="#b9574c"/><rect x="0" y="58" width="13" height="7" rx="3" fill="#aeb8c2"/>' +
+    '<g fill="#343d46"><circle cx="22" cy="68" r="13"/><circle cx="79" cy="68" r="13"/></g><g fill="#c3ccd4"><circle cx="22" cy="68" r="7"/><circle cx="79" cy="68" r="7"/></g></svg>',
+  steering:
+    '<svg viewBox="0 0 100 100"><path d="M12 50H88M50 50V88" stroke="#4c5761" stroke-width="12"/><circle cx="50" cy="50" r="40" fill="none" stroke="#39434d" stroke-width="11"/><rect x="33" y="38" width="34" height="27" rx="10" fill="#5b6670"/><circle cx="50" cy="51" r="6" fill="#c3ccd4"/></svg>',
+  tire:
+    '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#343d46"/><circle cx="50" cy="50" r="28" fill="#c3ccd4"/><circle cx="50" cy="50" r="7" fill="#8794a1"/><g fill="#5d6875"><circle cx="50" cy="33" r="4.4"/><circle cx="66.2" cy="44.7" r="4.4"/><circle cx="60" cy="63.8" r="4.4"/><circle cx="40" cy="63.8" r="4.4"/><circle cx="33.8" cy="44.7" r="4.4"/></g></svg>',
   ballDrop:
     '<svg viewBox="0 0 100 100">' +
     '<path d="M6 34 Q30 37 52 54" fill="none" stroke="#46536b" stroke-width="10" stroke-linecap="round"/>' +
